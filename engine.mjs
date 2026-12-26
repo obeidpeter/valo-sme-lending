@@ -9,6 +9,9 @@ export const users = {
 export const banks=['cedar','grove']
 export const months=['Jul','Aug','Sep','Oct','Nov','Dec']
 export const fields=['credits','transfers','duplicates','reversals','loans','expenses','debt']
+// Sandbox price ceiling. 12% flat for 90 days is about 100% effective annual cost on three instalments.
+// A placeholder policy. Live pricing limits need lender and counsel approval.
+export const maxBps=1200
 export const sample=[4800000,5100000,5000000,5300000,5200000,5600000].map(n=>[n+500000,200000,100000,50000,150000,3000000,200000])
 export function check(ok,msg='Action unavailable',status=400) {
   if(!ok) throw Object.assign(new Error(msg),{status})
@@ -37,7 +40,7 @@ export function assess(rows) {
 export function terms(amount,bps) {
   positive(amount,1000000000)
   check(amount%100===0,'Loan principal must use whole naira.')
-  check(Number.isInteger(bps)&&bps>=100&&bps<=2500,'Choose a 90-day rate between 1% and 25%.')
+  check(Number.isInteger(bps)&&bps>=100&&bps<=maxBps,'Choose a 90-day rate between 1% and '+maxBps/100+'%.')
   let fee=floor((amount*150+5000)/10000),charge=floor((amount*bps+5000)/10000),total=amount+charge
   let first=Math.round(total/3),interest=Math.round(charge/3)
   let instalments=[0,1,2].map(i=>({day:(i+1)*30,amount:i===2?total-2*first:first,interest:i===2?charge-2*interest:interest}))
@@ -66,7 +69,7 @@ export function summary(s) {
   let status=a?.status||'Draft'
   if(t)status=!outstanding?'Repaid':a.defaulted?'Default':lateDays?'Overdue':'Current'
   let booked=a?.chosen?a.offers[a.chosen]:null
-  return {status,paid,earned,deployed,due,lateDays,plan,outstanding,commitment:s.commitment,available:s.commitment-deployed-(booked&&!t?booked.amount:0),reserved:booked&&!t?booked.amount:0,projected:t?.charge||0,fee:t?.fee||0,atRisk:a?.defaulted?deployed:0,loss:a?.written||0,recovered:a?.recovered||0,principal:t?.amount||0}
+  return {status,paid,earned,deployed,due,lateDays,plan,outstanding,commitment:s.commitment,available:s.commitment-deployed-(booked&&!t?booked.amount:0),reserved:booked&&!t?booked.amount:0,projected:t?.charge||0,fee:t?.fee||0,atRisk:a?.defaulted&&!a.written?deployed:0,loss:a?.written||0,recovered:a?.recovered||0,principal:t?.amount||0}
 }
 // Journal perspective is the simulated funding lender. The fee is a separate expense.
 // Recognise interest on receipt in this cash-basis illustration. No accrual or ECL reporting.
@@ -143,6 +146,12 @@ export function change(previous,actor,d) {
       check(!s.paused.includes(d.bank),'This lender has been paused. Contact operations.')
       check(a.amount<=s.commitment,'Insufficient available capital.')
       a.chosen=d.bank;a.status='Accepted';event='Offer accepted';break
+    case 'cancel':
+      // Nothing is paid before release. Either party may back out and the case reopens for review.
+      requireRole(a?.status==='Accepted'&&(sme||actor===a.chosen))
+      if(bank){a.declines[actor]=line(d.reason);delete a.offers[actor]}
+      delete a.chosen;a.status='Review'
+      event=bank?'Funding declined before disbursement':'Acceptance cancelled before disbursement';break
     case 'release':
       requireRole(bank&&a?.chosen===actor&&a.status==='Accepted')
       a.funded=true;a.status='Funded'
@@ -215,6 +224,8 @@ export function project(s,actor) {
     return v
   }
   if(actor==='ops')return {...structuredClone(s),...v}
+  // The treasury envelope stays with treasury and operations.
+  for(const k of ['commitment','available','reserved'])delete v.stats[k]
   if(actor==='sme') {
     let copy=structuredClone(s)
     delete copy.journal;delete copy.commitment;delete copy.paused

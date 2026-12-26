@@ -56,6 +56,14 @@ test('zero, one and two separate offers with rival bid isolation',()=>{
 test('capital provider receives no borrower data',()=>{
  assert.deepEqual(Object.keys(project(seed('late'),'fund')).sort(),['actor','day','stats','version'])
 })
+test('treasury envelope stays out of borrower and lender views',()=>{
+ for(const s of [seed(),accept(),active(),seed('late')])for(const actor of ['sme','cedar','grove']){
+  const stats=project(s,actor).stats||{}
+  for(const k of ['commitment','available','reserved'])assert.equal(k in stats,false,actor+' can read '+k)
+ }
+ for(const actor of ['fund','ops'])assert.equal(project(accept(),actor).stats.reserved,2e8)
+ assert.equal(project(seed(),'fund').stats.commitment,1e9)
+})
 test('underwriter alone may offer and fund, operations cannot override',()=>{
  assert.throws(()=>offer(review(),'ops'));assert.throws(()=>edit(accept(),'ops','release'))
  assert.throws(()=>edit(accept(),'grove','release'))
@@ -75,9 +83,31 @@ test('stale revisions and repeated acceptance are rejected',()=>{
  assert.throws(()=>accept(offer(seed(),'cedar',1100)),/changed/)
  assert.throws(()=>accept(accept()));assert.throws(()=>edit(accept(),'sme','withdraw'))
 })
+test('either party can cancel an accepted offer before disbursement',()=>{
+ const s=accept()
+ assert.equal(project(s,'grove').case,undefined)
+ for(const actor of ['grove','ops','fund'])assert.throws(()=>edit(s,actor,'cancel',{reason:'Not my file'}))
+ let x=edit(s,'sme','cancel')
+ assert.equal(x.case.status,'Review');assert.equal(x.case.chosen,undefined);assert.equal(summary(x).reserved,0)
+ assert.deepEqual(Object.keys(project(x,'grove').case.offers),['grove'])
+ assert.equal(edit(x,'sme','accept',{bank:'grove',revision:5,confirm:true}).case.chosen,'grove')
+ assert.equal(accept(x).case.chosen,'cedar')
+ assert.throws(()=>edit(s,'cedar','cancel'))
+ x=edit(s,'cedar','cancel',{reason:'Final checks failed'})
+ assert.equal(x.case.status,'Review');assert.equal(x.case.offers.cedar,undefined)
+ assert.equal(x.case.declines.cedar,'Final checks failed')
+ assert.throws(()=>edit(x,'cedar','release'));assert.throws(()=>accept(x))
+ assert.equal(edit(decline(x,'grove'),'sme','withdraw').case,null)
+ assert.throws(()=>edit(seed(),'sme','cancel'))
+ assert.throws(()=>edit(active(),'sme','cancel'));assert.throws(()=>edit(active(),'cedar','cancel',{reason:'Too late'}))
+})
 test('price and instalment caps enforced at offer time',()=>{
  assert.throws(()=>offer(review(),'cedar',0))
- assert.throws(()=>offer(review({amount:260000000}),'cedar',2300))
+ assert.throws(()=>offer(review({amount:263300000}),'cedar',950),/instalment limit/)
+ assert.throws(()=>offer(review(),'cedar',1201),/between 1% and 12%/)
+ assert.throws(()=>offer(review(),'cedar',2500),/between 1% and 12%/)
+ const top=offer(review(),'cedar',1200).case.offers.cedar
+ assert.equal(top.total,224000000);assert.equal((top.annual*100).toFixed(2),'100.58')
 })
 test('terms reconcile to the kobo across 500 price and amount combinations',()=>{
  for(let i=0;i<500;i++){
@@ -121,9 +151,11 @@ test('missed payment, 90-day default threshold, write-off and recovery',()=>{
  assert.equal(summary(s).lateDays,89)
  assert.throws(()=>edit(s,'cedar','default',{reason:'Late'}))
  s=edit(advance(s,1),'cedar','default',{reason:'90 days overdue'})
- s=edit(s,'ops','writeoff');assert.equal(summary(s).loss,2e8)
+ assert.equal(summary(s).atRisk,2e8)
+ s=edit(s,'ops','writeoff');assert.equal(summary(s).loss,2e8);assert.equal(summary(s).atRisk,0)
  assert.throws(()=>edit(s,'ops','writeoff'))
  s=pay(s,56000000);assert.equal(summary(s).recovered,50000000);assert.equal(summary(s).deployed,15e7)
+ assert.equal(summary(s).atRisk,0)
 })
 test('complaint intake, response, and protected lender decision',()=>{
  let s=edit(seed(),'sme','ticket',{text:'Please review'})
@@ -145,7 +177,7 @@ let child
 async function start(register=false){
  child=spawn(process.execPath,['server.mjs',...(register?['--register']:[])],{env:{...process.env,PORT:String(port),VALO_DB:dbfile}})
  child.stderr.on('data',m=>process.stderr.write(m))
- await once(child.stdout,'data')
+ await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error('Server exited before it was ready.')})])
 }
 async function stop(){
  if(child&&child.exitCode===null){child.kill();await once(child,'exit')}
@@ -188,6 +220,13 @@ test('HTTP server, sessions, transactional controls and SQLite',async t=>{
      const repeated=await op(a,7,d,id)
      assert.equal(repeated.json.stats.paid,72666667)
      assert.equal((await op(a,8,d)).status,409)
+   })
+   await t.test('sign-in throttle is per account and leaves other accounts usable',async()=>{
+     for(let i=0;i<20;i++)assert.equal((await send('login',{account:'fund',pass:'wrong-'+i})).status,401)
+     assert.equal((await send('login',{account:'fund',pass:'treasury-27'})).status,429)
+     assert.equal((await send('login',{account:'ops',pass:'wrong'})).status,401)
+     assert.equal((await send('login',{account:'ops',pass:'desk-27'})).json.actor,'ops')
+     assert.equal((await send('login',{account:'no-such-id',pass:'wrong'})).status,401)
    })
    await stop();await start()
    await t.test('restart preserves one receipt and four posting pairs',async()=>{

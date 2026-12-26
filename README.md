@@ -52,11 +52,11 @@ Select **Register an SME account**, use invitation **GUDU-2027**, choose a lower
 1. For a blank case sign in as Operations and select **Demo controls → New case**. As the SME choose **My loan → Register business**. Save the fictional merchant.
 2. Under **Cash flow → Edit statement** use the sample, or import sample.csv. Six rows represent July to December 2026. Each row gives the month and whole naira for gross credits, transfers, duplicated settlements, reversals, loan proceeds, expenses and existing debt service. The file has no headers. Only synthetic, preclassified figures are supported.
 3. Under **My loan** request ₦2,000,000, select both lenders, consent and submit. Operations reviews the fictional registry information and verifies the case. Only selected lenders can review the application. The owner can withdraw before acceptance or use **Support** for correction or appeal.
-4. Sign in as Cedar, review the cash flow and issue a 9% flat 90-day offer. Repeat as Grove with 10.5%. Each lender can ask for clarification, revise or decline independently. Competing offers stay private to the opposing lender.
-5. As the owner accept the Cedar terms. Cedar must confirm simulated disbursement. Grove loses access after acceptance. The full principal goes to the owner. Cedar separately pays the platform fee.
+4. Sign in as Cedar, review the cash flow and issue a 9% flat 90-day offer. Repeat as Grove with 10.5%. Each lender can ask for clarification, revise or decline independently. Competing offers stay private to the opposing lender. Offers are limited to 12% flat for 90 days, about 100% effective annual cost. That ceiling is a sandbox placeholder set as maxBps in engine.mjs.
+5. As the owner accept the Cedar terms. Cedar must confirm simulated disbursement. Grove loses access after acceptance. Until disbursement the owner can cancel the acceptance and Cedar can decline to fund with a reason. Either step reopens the case to the selected lenders. The full principal goes to the owner. Cedar separately pays the platform fee.
 6. As Operations advance 30 days. As the SME select **Simulate payment**, check the amount and record it. Repeat this cycle twice. Advance exactly 30 days each time for the reference case. Payment references must be unique.
 7. Open **Operations → Ledger** to reconcile principal, interest, expense and repayments. Switch to Naira Treasury to check deployed capital, liquidity, defaults and realised interest after fees.
-8. Explore alternative scenarios. **One payment** loads a current balance. **91 days late** loads a missed second payment. Cedar can mark a default after 90 days past due. Operations may then write off principal. A partial or full payment subsequently illustrates recovery. An accounting write-off leaves the legal claim in this simulation.
+8. Explore alternative scenarios. **One payment** loads a current balance. **91 days late** loads a missed second payment. Cedar can mark a default after 90 days past due. Operations may then write off principal. A partial or full payment subsequently illustrates recovery. An accounting write-off leaves the legal claim in this simulation. Treasury then lists that claim as written off and shows no principal at default risk.
 
 ### Expected reference figures
 
@@ -101,11 +101,11 @@ Optional browser QA requires Python 3.10+, Playwright for Python and Chromium. T
     python3 browser_test.py
     python3 accessibility_test.py
 
-CHROME_BIN and AXE_JS optionally override the browser executable and axe.min.js locations. VALO_SHOTS selects an output directory. Tests create temporary isolated databases and by default use ports 18765, 18768 and 18769. The original run used Node 24.24.0, Python 3.12.16 and headless Chromium 158. Timings depend on hardware. Automated accessibility checks leave manual reviews outstanding.
+CHROME_BIN and AXE_JS optionally override the browser executable and axe.min.js locations. VALO_SHOTS selects an output directory. Tests create temporary isolated databases and by default use ports 18765, 18768 and 18769. The recorded results under qa used Node 24.24.0, Python 3.13.18 and headless Chromium 159. The screenshots date from the original Chromium 158 run. Timings depend on hardware. Automated accessibility checks leave manual reviews outstanding.
 
 ## Boundaries of the sandbox
 
-The server is deliberately local and single-tenant. The five published passwords, synthetic invitation and role-switch workflow are unsuitable for live access. Keep the service on loopback. Data and demo receipts remain unencrypted on local disk. There is no live identity validation, external settlement matching, production audit retention, managed encryption key, automatic backup, real collection, underwriting model or protected investment vehicle.
+The server is deliberately local and single-tenant. The five published passwords, synthetic invitation and role-switch workflow are unsuitable for live access. Keep the service on loopback. Failed sign-ins are limited to 20 a minute for each account ID. Data and demo receipts remain unencrypted on local disk. There is no live identity validation, external settlement matching, production audit retention, managed encryption key, automatic backup, real collection, underwriting model or protected investment vehicle.
 
 Each journal row pairs an equal debit and credit. Interest posts on receipt and partial payments apply to the oldest instalment, interest first. The demo uses a cash-basis lender perspective and a fixed ₦10 million treasury envelope. Production accounting policies, provisioning, external statement reconciliation and legal agreements require separate validation.
 

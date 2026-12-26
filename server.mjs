@@ -35,7 +35,7 @@ if(!get('SELECT * FROM scenario')) atomic(()=>{
 const port=Number(process.env.PORT||8765)
 const allowed=new Set(['127.0.0.1:'+port,'localhost:'+port])
 const files={'/':['index.html','text/html'],'/ui.mjs':['ui.mjs','text/javascript'],'/style.css':['style.css','text/css'],'/engine.mjs':['engine.mjs','text/javascript']}
-const attempts=[]
+const attempts=new Map() // account ID -> times of recent failed sign-ins
 http.createServer(async (req,res)=>{
   function send(data,code=200,type='application/json') {
     res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"})
@@ -65,10 +65,17 @@ http.createServer(async (req,res)=>{
     try{d=JSON.parse(body)}catch{check(false,'Malformed request')}
     check(d&&typeof d==='object','Invalid request')
     if(path==='/api/login'||path==='/api/register'){
-      while(attempts[0]<Date.now()-60000)attempts.shift()
-      check(attempts.length<20,'Wait a minute before signing in again.',429)
-      attempts.push(Date.now())
-      check(typeof d.account==='string'&&typeof d.pass==='string'&&d.pass.length<=100,'Check your account and password.')
+      check(typeof d.account==='string'&&d.account.length<=64&&typeof d.pass==='string'&&d.pass.length<=100,'Check your account and password.')
+      // Count failures per account ID so guessing one password cannot lock out the other accounts.
+      // Registration attempts share one bucket. They fail before the password hash and are otherwise unmetered.
+      const since=Date.now()-60000,bucket=path==='/api/register'?'+register':d.account
+      for(const [k,times] of attempts){
+        const live=times.filter(t=>t>since)
+        if(live.length)attempts.set(k,live);else attempts.delete(k)
+      }
+      const recent=attempts.get(bucket)||[]
+      check(recent.length<20,'Wait a minute before signing in again.',429)
+      recent.push(Date.now());attempts.set(bucket,recent)
       if(path==='/api/register'){
         check(enrol()&&d.invite==='GUDU-2027','No open pilot invitation.',403)
         check(/^[a-z][a-z0-9-]{3,22}$/.test(d.account)&&!get('SELECT 1 FROM users WHERE account=?',d.account)&&d.pass.length>=10,'Use a unique lower-case ID and at least 10 password characters.')
@@ -77,7 +84,7 @@ http.createServer(async (req,res)=>{
       let account=get('SELECT * FROM users WHERE account=?',d.account)
       let key=scryptSync(d.pass,account?.salt||'demo',32)
       check(account&&timingSafeEqual(key,Buffer.from(account.digest,'hex')),'Check your account and password.',401)
-      attempts.pop()
+      recent.pop()
       const fresh=token()
       run('DELETE FROM sessions WHERE token=? OR expires<=?',hash(sid),Date.now())
       run('INSERT INTO sessions VALUES(?,?,?)',hash(fresh),account.account,Date.now()+3600000)
