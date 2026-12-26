@@ -1,5 +1,5 @@
 b'Valo demo ready at http://127.0.0.1:18768\n'
-Chromium 158.0.8127.0
+Chromium 159.0.8154.112
 PASS Keyboard skip link
 PASS No remote browser resource requested by standalone demo
 PASS No page-level horizontal overflow across 24 borrower page and width combinations
@@ -9,7 +9,7 @@ PASS Business profile and synthetic CSV import
 PASS Affordability block in the server UI
 PASS Consent, application and operations verification
 PASS Two independent offers, lender isolation and cost disclosure
-PASS One acceptance, rival access closed, disbursement
+PASS One acceptance, cancellation and re-acceptance, rival access closed, disbursement
 PASS Borrower support and operations response
 PASS Browser connection loss, no phantom payment, reconnect
 PASS First payment, capital exposure and duplicate receipt block
@@ -18,5 +18,5 @@ PASS Recorded Ethereum evidence loads from authenticated server
 PASS Late scenario, manual default, write-off and partial recovery
 PASS Access suspension and restoration
 PASS No uncaught JavaScript errors
-Offline file 74754 bytes. Five file:// load events, ms [63.5, 21.700000002980232, 22.400000005960464, 21.799999997019768, 63.70000000298023] median 22.400000005960464
+Offline file 76133 bytes. Five file:// load events, ms [35.10000000009313, 19.699999999953434, 20.5, 18.199999999953434, 20.399999999906868] median 20.399999999906868
 18 browser checkpoints passed

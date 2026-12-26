@@ -159,6 +159,9 @@ const users = {
 const banks=['cedar','grove']
 const months=['Jul','Aug','Sep','Oct','Nov','Dec']
 const fields=['credits','transfers','duplicates','reversals','loans','expenses','debt']
+// Sandbox price ceiling. 12% flat for 90 days is about 100% effective annual cost on three instalments.
+// A placeholder policy. Live pricing limits need lender and counsel approval.
+const maxBps=1200
 const sample=[4800000,5100000,5000000,5300000,5200000,5600000].map(n=>[n+500000,200000,100000,50000,150000,3000000,200000])
 function check(ok,msg='Action unavailable',status=400) {
   if(!ok) throw Object.assign(new Error(msg),{status})
@@ -187,7 +190,7 @@ function assess(rows) {
 function terms(amount,bps) {
   positive(amount,1000000000)
   check(amount%100===0,'Loan principal must use whole naira.')
-  check(Number.isInteger(bps)&&bps>=100&&bps<=2500,'Choose a 90-day rate between 1% and 25%.')
+  check(Number.isInteger(bps)&&bps>=100&&bps<=maxBps,'Choose a 90-day rate between 1% and '+maxBps/100+'%.')
   let fee=floor((amount*150+5000)/10000),charge=floor((amount*bps+5000)/10000),total=amount+charge
   let first=Math.round(total/3),interest=Math.round(charge/3)
   let instalments=[0,1,2].map(i=>({day:(i+1)*30,amount:i===2?total-2*first:first,interest:i===2?charge-2*interest:interest}))
@@ -216,7 +219,7 @@ function summary(s) {
   let status=a?.status||'Draft'
   if(t)status=!outstanding?'Repaid':a.defaulted?'Default':lateDays?'Overdue':'Current'
   let booked=a?.chosen?a.offers[a.chosen]:null
-  return {status,paid,earned,deployed,due,lateDays,plan,outstanding,commitment:s.commitment,available:s.commitment-deployed-(booked&&!t?booked.amount:0),reserved:booked&&!t?booked.amount:0,projected:t?.charge||0,fee:t?.fee||0,atRisk:a?.defaulted?deployed:0,loss:a?.written||0,recovered:a?.recovered||0,principal:t?.amount||0}
+  return {status,paid,earned,deployed,due,lateDays,plan,outstanding,commitment:s.commitment,available:s.commitment-deployed-(booked&&!t?booked.amount:0),reserved:booked&&!t?booked.amount:0,projected:t?.charge||0,fee:t?.fee||0,atRisk:a?.defaulted&&!a.written?deployed:0,loss:a?.written||0,recovered:a?.recovered||0,principal:t?.amount||0}
 }
 // Journal perspective is the simulated funding lender. The fee is a separate expense.
 // Recognise interest on receipt in this cash-basis illustration. No accrual or ECL reporting.
@@ -293,6 +296,12 @@ function change(previous,actor,d) {
       check(!s.paused.includes(d.bank),'This lender has been paused. Contact operations.')
       check(a.amount<=s.commitment,'Insufficient available capital.')
       a.chosen=d.bank;a.status='Accepted';event='Offer accepted';break
+    case 'cancel':
+      // Nothing is paid before release. Either party may back out and the case reopens for review.
+      requireRole(a?.status==='Accepted'&&(sme||actor===a.chosen))
+      if(bank){a.declines[actor]=line(d.reason);delete a.offers[actor]}
+      delete a.chosen;a.status='Review'
+      event=bank?'Funding declined before disbursement':'Acceptance cancelled before disbursement';break
     case 'release':
       requireRole(bank&&a?.chosen===actor&&a.status==='Accepted')
       a.funded=true;a.status='Funded'
@@ -365,6 +374,8 @@ function project(s,actor) {
     return v
   }
   if(actor==='ops')return {...structuredClone(s),...v}
+  // The treasury envelope stays with treasury and operations.
+  for(const k of ['commitment','available','reserved'])delete v.stats[k]
   if(actor==='sme') {
     let copy=structuredClone(s)
     delete copy.journal;delete copy.commitment;delete copy.paused
@@ -484,7 +495,7 @@ function brief(k,t,compact=false){
 function finance(){
   const a=state.case,m=state.stats,calc=assess(state.rows),list=offers()
   if(a?.funded)return repayment()
-  if(a?.chosen)return `<div class="duo">${panel(brief(a.chosen,a.offers[a.chosen]))}${panel(`<div class="stack"><h2>Waiting for disbursement</h2><p>You accepted ${users[a.chosen].name}’s terms. Only that lender can release the funds. The other offer is closed.</p>${btn('controls','Open demo controls','soft','menu')}</div>`)}</div>`
+  if(a?.chosen)return `<div class="duo">${panel(brief(a.chosen,a.offers[a.chosen]))}${panel(`<div class="stack"><h2>Waiting for disbursement</h2><p>You accepted ${users[a.chosen].name}’s terms. Only that lender can release the funds. The other offer is closed.</p><p class="small">Nothing has been paid yet. You can cancel before the funds are released and compare your offers again.</p>${btn('controls','Open demo controls','soft','menu')}${btn('cancel','Cancel acceptance','light small')}</div>`)}</div>`
   if(!a)return `<div class="grid">${panel(`<div class="stack"><h2>Inventory finance request</h2>${state.org?`<p>${esc(state.org.name)} · ${esc(state.org.market)}</p>${form('apply',cash('Amount to borrow (₦)','amount',Math.min(2000000,calc.max/100),10000000,100000,1)+field('What stock are you buying?','purpose','Restock bathroom fittings for retail orders','required maxlength="120"')+`<div class="stack sm"><div class="field">Choose who receives your application</div>${banks.map(k=>tick(users[k].name,k,true,false)).join('')}</div>`+tick('I agree to share this business profile, statement and request with the selected lenders for credit review. I can withdraw before accepting an offer.','consent'),'Submit application')}${link('profile','Edit registration')}`:`<p>Register a fictional business first. The sample statement is ready to check and edit.</p>${btn('profile','Register business','','arrow')}`}</div>`)}${panel(`<h2>Affordability check</h2><div class="num">${ng(calc.max)}</div><p>Indicative limit at a 9% charge for 90 days. Each of three instalments must fit inside your stressed cash-flow limit of ${ng(calc.cap)}.</p><div class="marg">${link('tab:cash','Check my statement')}</div>${hint('This is an estimate. A lender will make the decision and may offer different terms.') }`)}</div>`
   const pending=state.selected.filter(k=>!a.offers[k]&&!a.declines[k])
   return `<div class="stack">
@@ -539,8 +550,8 @@ function lender(){
   if(!a)return panel(`<div class="stack"><h2>No application awaiting review</h2><p>Only verified applications shared with this lender appear here. A file closes if the SME withdraws or selects another lender.</p>${btn('controls','Switch role','soft')}</div>`)
   if(a.funded)return `<div class="stack">${repayment()}${m.status==='Overdue'?panel(`<div class="stack"><h2>Arrears review</h2><p>Check disputed payments before recording a default. This demo requires at least 90 days past due.</p>${m.lateDays>=90?form('default',field('Decision reason','reason','90+ days past due, payments reconciled'),'Record default','red'):''}</div>`):a.defaulted?hint('Default recorded. '+esc(a.cause),'warn'):''}</div>`
   const calc=assess(state.rows)
-  let decision=a.chosen?`<div class="stack"><h2>Accepted by the SME</h2>${brief(k,a.offers[k])}${hint('The lender pays Valo '+ng(a.offers[k].fee)+' on top of the principal. The borrower receives the full amount.')}${btn('release','Disburse simulated funds','wide','arrow')}</div>`:
-  a.declines[k]?hint('Declined · '+esc(a.declines[k]),'warn'):a.requests[k]?hint('Waiting for an answer · '+esc(a.requests[k])):`<div class="stack"><h2>${a.offers[k]?'Revise existing offer':'Make a decision'}</h2>${form('offer',cash('90-day flat charge (%)','rate',a.offers[k]?.bps/100||(k==='cedar'?9:10.5),25,1)+field('Decision rationale','reason',a.offers[k]?.reason||'Inventory cycle and affordability reviewed.')+`<div id="quote">${quote(a.offers[k]?.bps||(k==='cedar'?900:1050))}</div>`+tick('I have reviewed the synthetic records and repayment capacity.'),a.offers[k]?'Replace offer':'Issue offer')}
+  let decision=a.chosen?`<div class="stack"><h2>Accepted by the SME</h2>${brief(k,a.offers[k])}${hint('The lender pays Valo '+ng(a.offers[k].fee)+' on top of the principal. The borrower receives the full amount.')}${btn('release','Disburse simulated funds','wide','arrow')}<details><summary>Decline to fund</summary>${form('cancel',field('Reason shared with the applicant','reason'),'Decline to fund','red')}</details></div>`:
+  a.declines[k]?hint('Declined · '+esc(a.declines[k]),'warn'):a.requests[k]?hint('Waiting for an answer · '+esc(a.requests[k])):`<div class="stack"><h2>${a.offers[k]?'Revise existing offer':'Make a decision'}</h2>${form('offer',cash('90-day flat charge (%)','rate',a.offers[k]?.bps/100||(k==='cedar'?9:10.5),maxBps/100,1)+field('Decision rationale','reason',a.offers[k]?.reason||'Inventory cycle and affordability reviewed.')+`<div id="quote">${quote(a.offers[k]?.bps||(k==='cedar'?900:1050))}</div>`+tick('I have reviewed the synthetic records and repayment capacity.'),a.offers[k]?'Replace offer':'Issue offer')}
   ${a.offers[k]?'':`<details><summary>Request more information</summary>${form('request',field('What is missing?','reason','Confirm the stock turnover period.'),'Request clarification','soft')}</details>`}
   <details><summary>Decline application</summary>${form('decline',field('Reason shared with the applicant','reason'),'Send decision','red')}</details></div>`
   return `<div class="duo">${panel(`<div class="stack">${top(esc(state.org.name),tag('Verified · demo'))}<p>${esc(state.org.market)} · ${esc(state.org.reg)}</p><div class="num">${ng(a.amount)}</div><p>${esc(a.purpose)}</p>${pair('Product','90-day inventory')}${pair('Monthly sales',ng(calc.inflow*100))}${pair('Stressed monthly surplus',ng(calc.stress))}${pair('Payment limit',ng(calc.cap))}${link('tab:cash','Inspect statement') }${a.notes.map(n=>hint('Merchant reply · '+esc(n.text))).join('')}${hint('Rule-based affordability screen. Confirm cash sales, outstanding debts and inventory ownership manually.')}</div>`)}${panel(decision)}</div>`
@@ -549,7 +560,7 @@ function quote(rate){
   try{
     const t=terms(state.case.amount,rate),cap=assess(state.rows).cap
     return pair('Total repayment',ng(t.total))+pair('Largest instalment',ng(Math.max(...t.instalments.map(i=>i.amount))))+pair('Lender-paid fee',ng(t.fee))+pair('Screen',t.instalments.every(i=>i.amount<=cap)?'Within limit':'Over limit')
-  }catch{return 'Choose a flat charge between 1% and 25%.'}
+  }catch{return 'Choose a flat charge between 1% and '+maxBps/100+'%.'}
 }
 function admin(){
   const a=state.case,m=state.stats
@@ -575,7 +586,7 @@ function capital(){
   const m=state.stats,pct=(100*m.deployed/m.commitment).toFixed(1)
   return `<div class="grid">
   ${hero('Available to deploy',ng(m.available),ng(m.commitment)+' total commitment',`<div class="mini">${pct}% deployed · NGN only</div>`,'Treasury simulation')}
-  ${panel(top('Portfolio position',tag(m.status,m.lateDays?'warn':''))+`<div class="short">${pair('Reserved',ng(m.reserved))}${pair('Outstanding principal',ng(m.deployed))}${pair('Principal returned',ng(m.paid-m.earned))}${pair('Receipts',ng(m.paid))}${pair('Days past due',m.lateDays)}<div class="progress short"><i style="width:${pct}%"></i></div></div>`)}
+  ${panel(top('Portfolio position',tag(m.status,m.lateDays?'warn':''))+`<div class="short">${pair('Reserved',ng(m.reserved))}${pair(m.loss?'Outstanding claim, written off':'Outstanding principal',ng(m.deployed))}${pair('Principal returned',ng(m.paid-m.earned))}${pair('Receipts',ng(m.paid))}${pair('Days past due',m.lateDays)}<div class="progress short"><i style="width:${pct}%"></i></div></div>`)}
   ${panel(top('Gross return analysis')+`<div class="short">${pair('Contracted interest',ng(m.projected))}${pair('Interest collected',ng(m.earned))}${pair('Origination fee',ng(m.fee))}${pair('Principal at default risk',ng(m.atRisk))}${pair('Written off less recoveries',ng(m.loss-m.recovered))}${pair('Realised margin before funding costs',ng(m.earned-m.fee-m.loss+m.recovered))}</div><p class="note">Available capital tracks a fixed principal envelope. Interest and expenses sit outside it. Unrecovered write-offs reduce redeployable capital.</p>`)}
   ${panel(`<div class="stack"><h2>Mandate &amp; exposure</h2><div>${pair('Product','Inventory finance') }${pair('Territory','Abuja, Nigeria') }${pair('Currency exposure','100% NGN') }${pair('USD borrowing','$0') }${pair('Liquidity','Repayment dependent')}</div>${hint('Aggregate view of a fictional lender’s treasury. No investment solicitation or investor withdrawals. No external capital is connected.')}</div>`)}
   </div>`
@@ -646,6 +657,7 @@ async function click(value) {
     case 'sample':dialog.querySelector('textarea').value=sample.map((r,i)=>[months[i],...r].join(',')).join('\n');return
     case 'access':return popup('Update access',form('access:'+k,hint('This will '+(state.paused.includes(k)?'restore':'pause')+' access for '+users[k].name+'. It does not cancel an existing contract.'),'Confirm'))
     case 'withdraw':return popup('Withdraw this request?',form('withdraw',hint('Existing offers will be cancelled and lender access to the file will end. Your profile, statement and audit history remain available.'),'Withdraw application','red'))
+    case 'cancel':return popup('Cancel this acceptance?',form('cancel',hint('No funds have been released. Your application reopens to the lenders you selected and any other offer becomes available again.'),'Cancel acceptance','red'))
     case 'accept':return popup('Review before accepting',form('accept:'+k,brief(k,a.offers[k],true)+tick('I accept these simulated terms and understand the other offers will close.'),'Accept offer'))
     case 'reset':return popup('Replace this demo case?',form('reset:'+k,hint('This replaces all applications, offers, payments and support history in the current demo. No real data should be stored here.','warn'),'Load scenario','red'))
     case 'payment':{

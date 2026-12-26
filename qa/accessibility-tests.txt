@@ -1,4 +1,4 @@
-Chromium 158.0.8127.0
+Chromium 159.0.8154.112
 390 home {'passes': 20, 'manual': 1, 'violations': []}
 390 loan {'passes': 16, 'manual': 0, 'violations': []}
 390 help {'passes': 18, 'manual': 1, 'violations': []}
@@ -16,5 +16,5 @@ Chromium 158.0.8127.0
 1440 ops {'passes': 19, 'manual': 0, 'violations': []}
 1440 fund {'passes': 17, 'manual': 1, 'violations': []}
 16 axe-core views surveyed. 0 views with automated violations.
-Simulated 500 kbps down, 200 kbps up, 150ms latency, 390px. Cold sign-in visible in 1.81 seconds.
-Sign-in submission to visible loan offers 0.35 seconds.
+Simulated 500 kbps down, 200 kbps up, 150ms latency, 390px. Cold sign-in visible in 1.75 seconds.
+Sign-in submission to visible loan offers 0.33 seconds.
