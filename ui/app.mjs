@@ -1,0 +1,213 @@
+// Router, workspace frame, dispatch, focus and messages. Both editions use this file.
+// Screens register pages, actions and forms with app.use(). They never touch storage or the network themselves.
+import {users} from '../engine.mjs'
+import {next} from './guide.mjs'
+import {esc,ico,logo,btn,goto,act,date,notice,eyebrow,simulation} from './kit.mjs'
+export const menus={
+  sme:{label:'Business owner',home:'order',items:[['order','My order'],['cash','Cash flow'],['loan','My loan'],['payments','Payments'],['support','Get support']]},
+  cedar:{label:'Lender',home:'queue',items:[['queue','Review queue'],['evidence','Evidence'],['offers','My offers'],['releases','Releases'],['collections','Collections']]},
+  fund:{label:'Treasury',home:'capital',items:[['capital','Capital overview'],['exposure','Exposure'],['receipts','Receipts'],['losses','Losses'],['evidence','Evidence']]},
+  ops:{label:'Operations',home:'queue',items:[['queue','Exception queue'],['verification','Verification'],['complaints','Complaints'],['reconciliation','Reconciliation'],['access','Access and audit']]}
+}
+menus.grove=menus.cedar
+const pages={sme:{},cedar:{},grove:{},fund:{},ops:{},common:{}},views={},actions={},forms={},inputs={},after=[],helps={}
+const $=s=>document.querySelector(s)
+let busy=false,timer,opener=null,shown='',pending=null
+export const app={
+  edition:'demo',host:null,state:{actor:null},route:{view:'home',page:'',arg:''},cache:{},stale:false,saving:'',
+  // {pages:{sme:{order(){…}},common:{…}}, views:{login(){…}}, actions, forms, inputs, help:{'sme.order':'…'}, after(route){…}}
+  use(m){
+    const add=(to,from,kind)=>{for(const [k,v] of Object.entries(from||{})){if(to[k])throw Error('Duplicate '+kind+' '+k);to[k]=v}}
+    for(const [r,set] of Object.entries(m.pages||{}))for(const role of r==='lender'?['cedar','grove']:[r])add(pages[role],set,'page '+role)
+    add(views,m.views,'view');add(actions,m.actions,'action');add(forms,m.forms,'form');add(inputs,m.inputs,'input');add(helps,m.help,'help')
+    if(m.after)after.push(m.after)
+  },
+  get role(){return app.state.actor},
+  get next(){return next(app.state)},
+  home:()=>'#/app/'+(menus[app.role]?.home||''),
+  go(path){
+    const to='#/'+path.replace(/^#?\/?/,'')
+    if(location.hash===to)return app.render({moved:true})
+    location.hash=to // hashchange renders
+  },
+  // Runs one engine decision, then refreshes the page or moves to another one.
+  async act(data,{go=null,note='Saved',as=null}={}){
+    if(app.stale)throw Object.assign(Error('This example changed in another tab. Reload to see the latest decision.'),{code:'conflict'})
+    // A retry after a lost reply must carry the same request ID, so the server can return the first result.
+    const body=JSON.stringify([data,app.state.version,as])
+    if(pending?.body!==body)pending={body,id:newId()}
+    app.state=await app.host.act(data,{as,id:pending.id,version:app.state.version})
+    pending=null;app.close(false);app.say(note)
+    if(go)app.go('app/'+go);else await app.render()
+  },
+  // Data files used by the evidence screens: lab, triage, holdout, facilities.
+  async need(names){for(const n of names||[])app.cache[n]??=await app.host.data(n)},
+  forget(){delete app.cache.facilities},
+  say(text){
+    const box=$('#message');clearTimeout(timer);box.textContent=text;box.classList.add('on')
+    timer=setTimeout(()=>{box.classList.remove('on');box.textContent=''},5000)
+  },
+  // Shows an error beside the field it names, or at the top of the open form, dialog or page.
+  fail(e,form=null){
+    if(e.code==='conflict'){app.stale=true;app.close(false);app.render();return}
+    const scope=form?.isConnected?form:$('#modal').open?$('#modal'):$('#root')
+    for(const x of scope.querySelectorAll('[aria-invalid]')){x.removeAttribute('aria-invalid');x.closest('.field')?.querySelector('.wrong')?.remove()}
+    const input=e.field&&scope.querySelector(`[name="${e.field}"]`)
+    if(input){
+      const p=document.createElement('p');p.className='wrong';p.id='e-'+e.field;p.setAttribute('role','alert');p.textContent=e.message
+      input.closest('.field,fieldset,.check')?.append(p);input.setAttribute('aria-invalid','true')
+      input.setAttribute('aria-describedby',[...(input.getAttribute('aria-describedby')||'').split(' ').filter(x=>x&&x!==p.id),p.id].join(' '))
+      input.focus();return
+    }
+    const box=scope.querySelector('.error')
+    if(!box)return app.say(e.message)
+    box.hidden=false;box.innerHTML=ico('warn')+'<span></span>';box.lastChild.textContent=e.message
+    box.tabIndex=-1;box.focus();box.scrollIntoView({block:'nearest'})
+  },
+  popup(title,html,{wide=false}={}){
+    const d=$('#modal');if(!d.open)opener=mark(document.activeElement)
+    d.className=wide?'wide':'';d.innerHTML=`<div class="between"><h2 id="dialog-title" tabindex="-1">${title}</h2><button type="button" class="icon" aria-label="Close" data-act="close">${ico('x',20)}</button></div><div class="error" role="alert" hidden></div>${html}`
+    if(!d.open)d.showModal()
+    d.querySelector('h2').focus()
+  },
+  close(back=true){const d=$('#modal');if(d.open){d.close();if(back)find(opener)?.focus()}},
+  // moved: the visitor opened another page, so focus goes to its heading.
+  async render({moved=false}={}){
+    const root=$('#root'),r=app.route
+    let html,title
+    if(r.view==='app'&&app.role){
+      const page=pick(r.page)
+      if(!app.state.denied)await app.need(page.fn.needs)
+      ;({html,title}=frame(page))
+    }else{
+      const fn=views[r.view]||views.home
+      await app.need(fn.needs);const v=fn(r.arg);html=v.html;title=v.title
+    }
+    const from=mark(document.activeElement),here=r.view+'/'+r.page+'/'+r.arg
+    moved=moved||(shown&&shown!==here);shown=here
+    root.innerHTML=html;document.title=(title?title.replace(/<[^>]+>/g,'')+' · ':'')+'Valo demo'
+    document.documentElement.classList.remove('booting')
+    for(const f of after)f(r)
+    if(r.anchor)return anchor(r)
+    if(moved){window.scrollTo(0,0);heading()?.focus({preventScroll:true})}
+    else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus({preventScroll:true})}
+  }
+}
+function anchor(r){
+  const el=r.anchor&&document.getElementById(r.anchor);r.anchor=''
+  if(!el){window.scrollTo(0,0);heading()?.focus({preventScroll:true});return}
+  const h=el.querySelector('h2')||el;h.tabIndex=-1;el.scrollIntoView();h.focus({preventScroll:true})
+}
+const heading=()=>{const h=$('#root [data-focus]')||$('#root h1');if(h)h.tabIndex=-1;return h}
+const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
+// Remembers a control by what it does, because the page is redrawn after each decision.
+const mark=el=>el&&el!==document.body?{act:el.dataset?.act,name:el.name,id:el.id,href:el.getAttribute?.('href')}:null
+const find=m=>m&&(m.id&&document.getElementById(m.id)||m.act&&$(`#root [data-act="${CSS.escape(m.act)}"]`)||m.name&&$(`#root [name="${CSS.escape(m.name)}"]`)||m.href&&$(`#root a[href="${CSS.escape(m.href)}"]`))
+function pick(name){
+  const own=pages[app.role]||{},key=own[name]?name:pages.common[name]?name:menus[app.role].home
+  app.route.page=key
+  return {key,fn:own[key]||pages.common[key]}
+}
+const who=()=>{
+  const r=app.role,shop=app.state.org?.name
+  return r==='sme'?['Business owner','Ada'+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
+}
+function banners(){
+  return (app.stale?notice(`<b>This example changed in another tab.</b> This tab is read-only. Reload to see the latest decision. ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
+    +(app.saving==='blocked'?notice('<b>This browser blocked saving.</b> The demo runs in this tab only. Closing the tab loses your progress.','bad'):'')
+}
+function frame(page){
+  const r=app.role,m=menus[r],[role,person]=who()
+  const nav=m.items.map(([k,label])=>`<a href="#/app/${k}" ${k===page.key?'aria-current="page"':''}>${label}</a>`).join('')
+  const tools=`<button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button>`
+  let v
+  if(app.state.denied)v={title:'Workspace paused',sub:'Operations paused this workspace. Nothing in the case has changed.',body:notice('Operations can restore access under Access and audit.')}
+  else v=page.fn.render?page.fn.render():page.fn()
+  return {title:v.title,html:`<div class="work">
+  <aside class="side"><a class="home" href="${app.home()}" aria-label="Valo workspace home">${logo(true)}</a><p class="eyebrow">${m.label}</p><nav aria-label="Workspace">${nav}</nav><div class="tools">${tools}</div></aside>
+  <div class="page">
+    <header class="phone"><a href="${app.home()}" aria-label="Valo workspace home">${logo()}</a><button type="button" class="link" data-act="controls">Demo controls</button><button type="button" class="icon" data-act="menu" aria-label="Open menu">${ico('menu',22)}</button></header>
+    <div class="bar"><p class="pill" id="simulation"><span class="long">${simulation}</span><span class="short">Demo / ${r==='sme'?'Owner':role} / ${date(app.state.day)}</span></p><p class="when">${date(app.state.day)}</p><p class="who">${role}<i aria-hidden="true">/</i>${person}</p></div>
+    <main id="workspace" ${app.stale?'data-stale':''}>
+      <div class="notes">${banners()}</div><div class="error" role="alert" hidden></div>
+      <div class="head"><h1 tabindex="-1">${v.title}</h1>${v.sub?`<p class="sub">${v.sub}</p>`:''}</div>
+      ${v.body}
+    </main>
+    <p class="legal">Simulation only. No funds move. All people, shops and records are invented and unverified.</p>
+  </div></div>`}
+}
+// The dark card at the top of each workspace home. It holds the one next action, or says who acts next.
+export function lead({label=[],big,text,action='',state=''}){
+  return `<section class="lead" aria-label="Next step" data-state="${state}"><div>${eyebrow(...label)}<p class="big">${big}</p><p>${text}</p></div>${action?`<div class="do">${action}</div>`:''}</section>`
+}
+// Builds that card from the shared next-action guide. Pass big and label to lead with a figure.
+export function nextCard({label=[],big=null,text=null}={}){
+  const n=app.next
+  const action=n.wait?`<p class="waiting">${ico('wait',18)}<span><b>${n.who==='No one'?'Nothing to do':'Waiting for '+n.who.replace(/^The /,'the ')}</b>${app.edition==='demo'&&n.who!=='No one'?act('controls','Change role in Demo controls',''):''}</span></p>`:goto('#/app/'+n.go,n.label,{kind:'leaf'})
+  return lead({label,big:big??n.title,text:text??n.text,action,state:n.state})
+}
+const guard=async(f,form)=>{
+  if(busy)return
+  busy=true
+  try{await f()}catch(e){if(!e.code&&!e.status&&!e.expected&&e.name!=='Error')console.error(e);app.fail(e,form)}finally{busy=false}
+}
+app.use({
+  actions:{
+    close:()=>app.close(),
+    skip:()=>{const m=$('#root main');if(m){m.tabIndex=-1;m.focus();m.scrollIntoView()}},
+    reload:async()=>{app.stale=false;app.state=await app.host.reload();app.cache={};app.say('Showing the latest saved example');await app.render({moved:true})},
+    menu:()=>app.popup('Menu',`<nav class="drawer" aria-label="Workspace">${menus[app.role].items.map(([k,l])=>`<a href="#/app/${k}" ${k===app.route.page?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button></div>`),
+    help:()=>{
+      const r=app.role==='grove'?'cedar':app.role,k=app.route.page
+      app.popup('Help with this view',`<div class="stack">${helps[r+'.'+k]||helps[k]||'<p>This page shows one part of the sample case.</p>'}<p class="small">Everything here is invented. No bank, payment service, credit bureau or wallet is connected.</p></div>`)
+    }
+  }
+})
+function read(){
+  const h=decodeURIComponent(location.hash)
+  if(!h.startsWith('#/'))return {view:'home',page:'',arg:'',anchor:h.slice(1)}
+  const [view,page='',arg='']=h.slice(2).split('/')
+  return view==='app'?{view,page,arg}:{view:view||'home',page:'',arg:page}
+}
+export async function start({edition,host,prerendered=false}){
+  app.edition=edition;app.host=host
+  document.addEventListener('click',ev=>{
+    if(ev.target.closest('dialog a'))app.close(false)
+    const b=ev.target.closest('[data-act]');if(!b||b.disabled)return
+    const [name,...rest]=b.dataset.act.split(':')
+    if(!actions[name])return
+    ev.preventDefault();guard(()=>actions[name](rest.join(':'),b,ev),b.closest('form'))
+  })
+  document.addEventListener('submit',ev=>{
+    const f=ev.target;if(!f.dataset.form)return
+    ev.preventDefault()
+    const [name,...rest]=f.dataset.form.split(':')
+    guard(async()=>{
+      const box=f.querySelector('.error');if(box)box.hidden=true
+      // The browser finds the first gap. The page shows the words, so they stay on screen and are announced.
+      const bad=[...f.elements].find(x=>x.willValidate&&!x.checkValidity())
+      if(bad)throw Object.assign(Error(bad.dataset.missing||(bad.type==='checkbox'?'Tick this box to continue.':bad.validity.valueMissing?'Fill in this field.':bad.validationMessage)),{field:bad.name})
+      await forms[name](Object.fromEntries(new FormData(f)),rest.join(':'),f)
+    },f)
+  })
+  for(const type of ['input','change'])document.addEventListener(type,ev=>{
+    const el=ev.target.closest('[data-input]');if(el)inputs[el.dataset.input]?.(el,ev)
+  })
+  $('#modal').addEventListener('cancel',ev=>{ev.preventDefault();app.close()})
+  const route=async moved=>{
+    app.route=read()
+    if(app.route.view==='app'&&!app.role)app.route={view:edition==='demo'?'login':'home',page:'',arg:''}
+    try{await app.render({moved})}catch(e){console.error(e);$('#root').innerHTML=`<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1><p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`}
+  }
+  addEventListener('hashchange',()=>{
+    app.close(false)
+    // Links inside the landing page scroll. They do not redraw it, so calculator entries stay.
+    const to=read()
+    if(to.view==='home'&&shown==='home//'){app.route=to;return anchor(to)}
+    route(true)
+  })
+  app.route=read()
+  // The landing page is already in the file, so the first view paints before this script runs.
+  if(prerendered&&app.route.view==='home'){shown='home//';for(const f of after)f(app.route);if(app.route.anchor)anchor(app.route);return}
+  await route(false)
+}

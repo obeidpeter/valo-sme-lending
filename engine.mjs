@@ -12,6 +12,18 @@ export const fields=['credits','transfers','duplicates','reversals','loans','exp
 // Sandbox price ceiling. 12% flat for 90 days is about 100% effective annual cost on three instalments.
 // A placeholder policy. Live pricing limits need lender and counsel approval.
 export const maxBps=1200
+export const minAmount=10000000
+// Fictional shops for the sample profiles. The simulated registry holds these codes only.
+export const businesses=[
+  {name:'Wuse Stockroom',market:'Wuse Market, Abuja',trade:'Household goods',reg:'DEMO-2048',purpose:'Restock household goods for retail orders'},
+  {name:'Karu Home Supplies',market:'Gudu Market, Abuja',trade:'Bathroom fittings',reg:'DEMO-3160',purpose:'Restock bathroom fittings for retail orders'},
+  {name:'Garki Pantry',market:'Garki Market, Abuja',trade:'Dry groceries',reg:'DEMO-4275',purpose:'Restock rice, beans and cooking oil'}
+]
+export const stages=['new','draft','review','offers','accepted','active','late','dispute','settled']
+// Named reviewers and case handlers are placeholders. No real staff.
+export const reviewers={cedar:'Cedar reviewer 01',grove:'Grove reviewer 01'}
+export const desk=['Operations · 01','Operations · 02']
+const sampleOrder={sales:224000000,costs:8000000,saleDay:45}
 export const sample=[4800000,5100000,5000000,5300000,5200000,5600000].map(n=>[n+500000,200000,100000,50000,150000,3000000,200000])
 export function check(ok,msg='Action unavailable',status=400) {
   if(!ok) throw Object.assign(new Error(msg),{status})
@@ -27,15 +39,40 @@ function positive(i,limit,label='amount'){
 }
 const floor=Math.floor
 const median=v=>{let a=[...v].sort((x,y)=>x-y);return (a[2]+a[3])/2}
-export function assess(rows) {
+// shock is the percentage fall in sales. Costs and existing debt stay fixed.
+export function assess(rows,shock=10) {
+  check(Number.isInteger(shock)&&shock>=0&&shock<=100,'Choose a sales fall between 0% and 100%.')
   check(Array.isArray(rows)&&rows.length===6,'Six months of data are required.')
   for (let row of rows) check(Array.isArray(row)&&row.length===7&&row.every(v=>Number.isInteger(v)&&v>=0&&v<=1e9),'Use whole naira amounts up to 1 billion.')
   let sales=rows.map(([c,t,p,r,l])=>c-t-p-r-l)
   check(sales.every(v=>v>=0),'Excluded credits cannot exceed gross credits.')
   let inflow=median(sales),outflow=median(rows.map(r=>r[5])),debt=Math.max(...rows.map(r=>r[6]))
-  let stress=inflow*90-outflow*100-debt*100
+  let stressed=floor(inflow*(100-shock)),stress=stressed-outflow*100-debt*100
   let cap=Math.max(0,floor(stress*2/3))
-  return {sales,inflow,outflow,debt,stress,cap,max:Math.min(1000000000,floor(cap*3/109)*100)}
+  return {sales,inflow,outflow,debt,shock,stressed,stress,cap,max:Math.min(1000000000,floor(cap*3/109)*100)}
+}
+// Reads a pasted statement and names the row, the problem and the fix. Nothing is guessed or repaired.
+export function readStatement(text) {
+  const errors=[],rows=[]
+  const lines=String(text).replace(/\s+$/,'').split(/\r?\n/)
+  const names=['Gross credits','Transfers','Duplicates','Reversals','Loan proceeds','Expenses','Debt']
+  const count=Math.max(6,lines.length)
+  for(let i=0;i<count;i++){
+    const month=months[i]||'Extra',at={line:i+1,month}
+    if(i>5){errors.push({...at,problem:'Only six months are used.',fix:'Remove row '+(i+1)+'.'});continue}
+    const raw=(lines[i]||'').trim()
+    if(!raw){errors.push({...at,problem:'This row is empty.',fix:'Add '+month+' followed by 7 amounts.'});continue}
+    const [mo,...cells]=raw.split(',').map(x=>x.trim())
+    if(mo!==month){errors.push({...at,problem:'Expected '+month+' but found “'+mo.slice(0,12)+'”.',fix:'Keep the months in order from Jul to Dec.'});continue}
+    if(cells.length!==7){errors.push({...at,problem:'Found '+cells.length+' amounts. Each month needs 7 amounts.',fix:'Use 0 where there is nothing to record.'});continue}
+    const wrong=cells.findIndex(x=>!/^\d+$/.test(x))
+    if(wrong>=0){errors.push({...at,problem:names[wrong]+' is not a whole naira amount.',fix:'Remove signs, letters, spaces and decimals.'});continue}
+    const row=cells.map(Number),big=row.findIndex(v=>v>1e9)
+    if(big>=0){errors.push({...at,problem:names[big]+' is above 1 billion.',fix:'Enter naira, not kobo.'});continue}
+    if(row[1]+row[2]+row[3]+row[4]>row[0]){errors.push({...at,problem:'Excluded receipts are larger than gross credits.',fix:'Check that no receipt is excluded twice.'});continue}
+    rows.push(row)
+  }
+  return {rows:errors.length?null:rows,errors}
 }
 export function terms(amount,bps) {
   positive(amount,1000000000)
@@ -51,25 +88,78 @@ export function terms(amount,bps) {
   }
   return {amount,bps,charge,fee,total,instalments,annual:(1+low)**(365/30)-1}
 }
+// Order profit before tax. The order value is the amount borrowed.
+export function economics({amount,bps,sales,costs}) {
+  check(Number.isSafeInteger(sales)&&sales>=0&&sales<=1e11,'Enter expected sales in naira.')
+  check(Number.isSafeInteger(costs)&&costs>=0&&costs<=1e11,'Enter other costs in naira, or 0.')
+  const t=terms(amount,bps),breakEven=amount+costs+t.charge
+  return {...t,sales,costs,margin:sales-amount,profit:sales-breakEven,breakEven,markup:breakEven/amount-1}
+}
+// Would sales from this order alone cover each payment on its date?
+export function timing(t,{sales,costs,saleDay}) {
+  let cash=saleDay>0?0:sales-costs,sold=saleDay<=0
+  return t.instalments.map(i=>{
+    if(!sold&&saleDay<=i.day){cash+=sales-costs;sold=true}
+    const covered=cash>=i.amount,short=covered?0:i.amount-Math.max(0,cash)
+    cash-=i.amount
+    return {day:i.day,amount:i.amount,covered,short}
+  })
+}
+// Compares each payment with the stressed monthly ceiling. A negative gap is a shortfall.
+export function strain(rows,t,shock=10) {
+  const {cap}=assess(rows,shock)
+  return t.instalments.map(i=>({day:i.day,amount:i.amount,cap,gap:cap-i.amount}))
+}
+// Splits a payment before it is posted. Oldest unpaid instalment first, interest before principal.
+export function allocate(plan,amount) {
+  const rows=[];let left=amount
+  for(const p of plan){
+    if(!p.open||!left)continue
+    const interest=Math.min(left,p.openInterest);left-=interest
+    const principal=Math.min(left,p.openPrincipal);left-=principal
+    rows.push({no:p.no,day:p.day,interest,principal,open:p.open-interest-principal})
+  }
+  const sum=k=>rows.reduce((n,r)=>n+r[k],0),interest=sum('interest'),principal=sum('principal')
+  return {rows,interest,principal,left:plan.reduce((n,p)=>n+p.open,0)-interest-principal}
+}
+// Describes the borrower's quotes without recommending one. A saving needs two live, different totals.
+export function choices(view) {
+  const a=view.case
+  if(!a)return {state:'none',live:[],held:[],waiting:[],declined:[],lowest:null,saving:0}
+  const off=view.unavailable||[],asked=view.selected||[]
+  const live=Object.entries(a.offers).filter(([k])=>!off.includes(k)).sort((x,y)=>x[1].total-y[1].total)
+  const held=Object.keys(a.offers).filter(k=>off.includes(k))
+  const declined=Object.keys(a.declines),waiting=asked.filter(k=>!a.offers[k]&&!a.declines[k])
+  const [x,y]=live
+  const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':held.length?'paused':waiting.length?'waiting':'declined'
+  return {state,live,held,waiting,declined,lowest:state==='two'?x[0]:null,saving:state==='two'?y[1].total-x[1].total:0}
+}
 export function base() {
   return {version:0,paused:[],day:0,org:null,rows:sample,selected:banks,case:null,tickets:[],audit:[],journal:[],commitment:1000000000}
 }
 export function summary(s) {
   let a=s.case,t=a?.funded?a.offers[a.chosen]:null
   let paid=a?.paid||0, used=0,earned=0,due=0,lateDays=0
-  const plan=(t?.instalments||[]).map(i=>{
+  const plan=(t?.instalments||[]).map((i,n)=>{
     let received=Math.max(0,Math.min(i.amount,paid-used))
     used+=i.amount;earned+=Math.min(i.interest,received)
     let open=i.amount-received
     if(i.day<=s.day)due+=open
     if(i.day<s.day&&open)lateDays=Math.max(lateDays,s.day-i.day)
-    return {...i,received,open}
+    const openInterest=Math.max(0,i.interest-received)
+    return {...i,no:n+1,received,open,openInterest,openPrincipal:open-openInterest}
   })
+  const items=plan.filter(i=>i.open&&i.day<s.day).map(i=>({no:i.no,day:i.day,late:s.day-i.day,open:i.open,interest:i.openInterest,principal:i.openPrincipal}))
+  const add=k=>items.reduce((n,i)=>n+i[k],0)
+  const overdue={count:items.length,total:add('open'),interest:add('interest'),principal:add('principal'),items}
   let outstanding=t?t.total-paid:0, deployed=t?t.amount-(paid-earned):0
   let status=a?.status||'Draft'
   if(t)status=!outstanding?'Repaid':a.defaulted?'Default':lateDays?'Overdue':'Current'
   let booked=a?.chosen?a.offers[a.chosen]:null
-  return {status,paid,earned,deployed,due,lateDays,plan,outstanding,commitment:s.commitment,available:s.commitment-deployed-(booked&&!t?booked.amount:0),reserved:booked&&!t?booked.amount:0,projected:t?.charge||0,fee:t?.fee||0,atRisk:a?.defaulted&&!a.written?deployed:0,loss:a?.written||0,recovered:a?.recovered||0,principal:t?.amount||0}
+  return {status,paid,earned,deployed,due,lateDays,plan,outstanding,commitment:s.commitment,available:s.commitment-deployed-(booked&&!t?booked.amount:0),reserved:booked&&!t?booked.amount:0,projected:t?.charge||0,fee:t?.fee||0,overdue,
+    // Overdue, declared default, book value and the legal claim are four different numbers.
+    defaulted:a?.defaulted&&!a.written?deployed:0,book:t&&!a.written?deployed:0,claim:outstanding,claimPrincipal:a?.written?deployed:0,
+    disputes:s.tickets.filter(x=>x.kind==='payment'&&x.status!=='Resolved').length,loss:a?.written||0,recovered:a?.recovered||0,principal:t?.amount||0}
 }
 // Journal perspective is the simulated funding lender. The fee is a separate expense.
 // Recognise interest on receipt in this cash-basis illustration. No accrual or ECL reporting.
@@ -78,12 +168,25 @@ function post(s,kind,dr,cr,amount) {
   positive(amount,2e9)
   s.journal.push({no:s.journal.length+1,day:s.day,kind,dr,cr,amount})
 }
-export function change(previous,actor,d) {
+// at is the host's clock, recorded beside the simulated day. The rules never read it.
+export function change(previous,actor,d,at=null) {
   let s=structuredClone(previous),a=s.case,role=Object.hasOwn(users,actor)
   requireRole(role&&!s.paused.includes(actor))
   let sme=actor==='sme',op=actor==='ops',bank=banks.includes(actor)
   let review=bank&&s.selected.includes(actor)&&a?.status==='Review'
   let event='',calc=assess(s.rows),m=summary(s)
+  const record=(action,reason,extra={})=>a.reviews.push({no:a.reviews.length+1,bank:actor,reviewer:reviewers[actor],action,inputs:a.inputs,day:s.day,at,reason,...extra})
+  const ticket=(who,states)=>{
+    requireRole(who&&Number.isInteger(d.id)&&s.tickets[d.id])
+    const t=s.tickets[d.id]
+    check(states.includes(t.status),'This case has already moved on.',409)
+    return t
+  }
+  const note=(t,event)=>t.log.push({day:s.day,at,actor,event})
+  const open=(kind,q,receipt=null)=>{
+    const t={no:s.tickets.length+7,kind,q,receipt,status:'Open',owner:null,day:s.day,due:s.day+2,checks:{},answer:'',outcome:'',log:[]}
+    s.tickets.push(t);note(t,'Opened');return t
+  }
   switch(d.action) {
     case 'access':
       requireRole(op&&Object.hasOwn(users,d.user)&&d.user!=='ops')
@@ -109,8 +212,12 @@ export function change(previous,actor,d) {
       positive(d.amount,1000000000)
       check(d.amount>=10000000&&d.amount%100===0,'Choose a whole-naira amount of at least ₦100,000.')
       check(d.amount<=calc.max,'Above the indicative limit. Correct the statement, lower the request or ask for review.')
-      s.case={amount:d.amount,purpose:line(d.purpose),status:'Verification',offers:{},declines:{},requests:{},notes:[],paid:0}
+      s.case={amount:d.amount,purpose:line(d.purpose),status:'Verification',order:d.sales===undefined?null:order(d),inputs:1,offers:{},declines:{},requests:{},notes:[],reviews:[],paid:0}
       event='Application submitted';break
+    case 'estimate':
+      // Changes the owner's own profit estimate. Quotes and limits stay as they are.
+      requireRole(sme&&a&&!a.funded)
+      a.order=order(d);a.inputs++;event='Order estimate updated';break
     case 'withdraw':
       requireRole(sme&&a&&!a.chosen)
       s.selected=[];s.case=null;event='Application withdrawn and sharing stopped';break
@@ -120,24 +227,26 @@ export function change(previous,actor,d) {
       a.status='Review';event='Business verified for demo';break
     case 'return':
       requireRole(op&&a?.status==='Verification')
-      s.tickets.push({q:'Verification review',answer:line(d.reason),day:s.day})
+      {const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';note(t,'Returned with a reason')}
       s.case=null;event='Application returned for correction';break
     case 'request':
       requireRole(review&&!a.declines[actor]&&!a.offers[actor])
-      a.requests[actor]=line(d.reason);event='Information requested';break
+      a.requests[actor]=line(d.reason);record('request',a.requests[actor]);event='Information requested';break
     case 'reply':
       requireRole(sme&&a?.status==='Review'&&banks.includes(d.bank)&&a.requests[d.bank])
       a.notes.push({bank:d.bank,text:line(d.text)})
-      delete a.requests[d.bank];event='Information supplied';break
+      delete a.requests[d.bank];a.inputs++;event='Information supplied';break
     case 'offer':{
       requireRole(review&&!a.declines[actor]&&!a.requests[actor])
       const t=terms(a.amount,d.bps)
       check(t.instalments.every(i=>i.amount<=calc.cap),'This price exceeds the instalment limit.')
-      a.offers[actor]={...t,revision:s.version+1,reason:line(d.reason)}
-      event='Terms offered';break}
+      const old=a.offers[actor]
+      a.offers[actor]={...t,revision:s.version+1,reason:line(d.reason),day:s.day,edition:(old?.edition||0)+1,was:old?.total||null,wasBps:old?.bps||null}
+      record(old?'revise':'offer',a.offers[actor].reason,{bps:d.bps,total:t.total})
+      event=old?'Terms revised':'Terms offered';break}
     case 'decline':
       requireRole(review&&!a.declines[actor])
-      a.declines[actor]=line(d.reason);delete a.offers[actor]; delete a.requests[actor]
+      a.declines[actor]=line(d.reason);record('decline',a.declines[actor]);delete a.offers[actor]; delete a.requests[actor]
       event='Application declined';break
     case 'accept':
       requireRole(sme&&a?.status==='Review'&&!a.chosen)
@@ -149,20 +258,21 @@ export function change(previous,actor,d) {
     case 'cancel':
       // Nothing is paid before release. Either party may back out and the case reopens for review.
       requireRole(a?.status==='Accepted'&&(sme||actor===a.chosen))
-      if(bank){a.declines[actor]=line(d.reason);delete a.offers[actor]}
+      if(bank){a.declines[actor]=line(d.reason);record('decline',a.declines[actor]);delete a.offers[actor]}
       delete a.chosen;a.status='Review'
       event=bank?'Funding declined before disbursement':'Acceptance cancelled before disbursement';break
     case 'release':
       requireRole(bank&&a?.chosen===actor&&a.status==='Accepted')
       a.funded=true;a.status='Funded'
+      record('release',d.reason?line(d.reason):'Accepted terms and sample evidence checked')
       post(s,'Disbursement','Principal','Cash',a.amount)
       post(s,'Platform fee','Origination expense','Cash',a.offers[actor].fee)
       event='Inventory loan disbursed';break
     case 'payment':{
       requireRole((sme||op)&&a?.funded)
-      const p=positive(d.amount,m.outstanding,'payment. Check the outstanding balance')
       const ref=line(d.ref,45)
       check(!a.receipts?.some(r=>r.ref===ref),'This receipt has already been applied.',409)
+      const p=positive(d.amount,m.outstanding,'payment. Check the outstanding balance')
       a.paid+=p
       let interest=summary(s).earned-m.earned,principal=p-interest
       ;(a.receipts??=[]).push({ref,day:s.day,amount:p,principal,interest})
@@ -178,40 +288,96 @@ export function change(previous,actor,d) {
     case 'default':
       requireRole(bank&&a?.chosen===actor&&a.funded&&!a.defaulted)
       check(m.lateDays>=90,'A payment must be at least 90 days late in this demo.')
-      a.defaulted=true;a.cause=line(d.reason);event='Default recorded';break
+      check(!m.disputes||d.reviewed===true,'A payment query is open. Confirm you have checked it first.')
+      a.defaulted=true;a.cause=line(d.reason);record('default',a.cause);event='Default recorded';break
     case 'writeoff':
       requireRole(op&&a?.defaulted&&!a.written&&m.deployed>0)
       a.written=m.deployed
       post(s,'Write-off','Credit loss','Principal',m.deployed)
       event='Principal written off';break
-    case 'ticket':
+    case 'ticket':{
       requireRole(sme)
-      s.tickets.push({q:line(d.text,240),day:s.day})
-      event='Support case opened';break
-    case 'resolve':
-      requireRole(op&&Number.isInteger(d.id)&&s.tickets[d.id]&&!s.tickets[d.id].answer)
-      s.tickets[d.id].answer=line(d.answer,240);event='Support case answered';break
+      const kind=d.kind||'other',q=line(d.text,240)
+      check(['payment','decision','other'].includes(kind),'Choose what the query is about.')
+      let receipt=null
+      if(kind==='payment'){
+        check(d.ref&&d.amount,'Attach the sample receipt reference and amount.')
+        receipt={ref:line(d.ref,45),amount:positive(d.amount,1000000000,'receipt amount'),day:s.day}
+      }
+      open(kind,q,receipt)
+      event='Support case opened';break}
+    case 'acknowledge':{
+      const t=ticket(op,['Open','Reopened'])
+      t.status='Acknowledged';note(t,'Acknowledged');event='Support case acknowledged';break}
+    case 'assign':{
+      const t=ticket(op,['Open','Reopened','Acknowledged','Assigned','Answered'])
+      check(desk.includes(d.owner)&&d.owner!==t.owner,'Choose a different case handler.')
+      t.owner=d.owner;t.status='Assigned';note(t,'Assigned to '+d.owner);event='Support case assigned';break}
+    case 'investigate':{
+      const t=ticket(op,['Reopened','Acknowledged','Assigned','Answered'])
+      check(t.kind==='payment','Only payment queries need a receipt check.')
+      if(d.step==='journal')t.checks.journal=a?.receipts?.some(r=>r.ref===t.receipt.ref)?'Entry found':'No matching entry'
+      else if(d.step==='receipt')t.checks.receipt='Requested'
+      else if(d.step==='second'){
+        check(t.checks.journal,'Check the case journal first.')
+        check(desk.includes(d.by)&&d.by!==t.owner,'A different handler must do the second review.')
+        t.checks.second=d.by
+      }else check(false,'Choose a check to record.')
+      note(t,{journal:'Case journal checked',receipt:'Independent receipt requested',second:'Second review by '+d.by}[d.step])
+      event='Payment query checked';break}
+    case 'respond':{
+      const t=ticket(op,['Acknowledged','Assigned','Answered'])
+      t.answer=line(d.answer,240);t.status='Answered';note(t,'Reply sent');event='Support case answered';break}
+    case 'resolve':{
+      const t=ticket(op,['Open','Reopened','Acknowledged','Assigned','Answered'])
+      if(t.kind==='payment'){
+        check(t.checks.journal,'Check the case journal before closing a payment query.')
+        check(['matched','unmatched'].includes(d.outcome),'Record whether the payment was matched.')
+        check((d.outcome==='matched')===(t.checks.journal==='Entry found'),'The outcome must agree with the journal check.')
+      }
+      // Closing a query never posts money. A payment needs its own receipt entry.
+      t.answer=line(d.answer,240);t.outcome=d.outcome||'answered';t.status='Resolved';note(t,'Resolved');event='Support case resolved';break}
+    case 'reopen':{
+      const t=ticket(sme,['Resolved'])
+      t.status='Reopened';t.due=s.day+2;t.checks={};t.again=line(d.text,240);note(t,'Reopened by the owner');event='Support case reopened';break}
     default: check(false,'Unknown action.')
   }
   s.version++
-  s.audit.push({id:s.version,actor,event,day:s.day})
+  s.audit.push({id:s.version,actor,event,day:s.day,at})
   return s
 }
-export function seed(stage='offers') {
+const order=d=>{
+  check(Number.isSafeInteger(d.sales)&&d.sales>=0&&d.sales<=1e11,'Enter expected sales in naira.')
+  check(Number.isSafeInteger(d.costs)&&d.costs>=0&&d.costs<=1e11,'Enter other costs in naira, or 0.')
+  const saleDay=d.saleDay??45
+  check(Number.isInteger(saleDay)&&saleDay>=1&&saleDay<=180,'Choose a sale day between 1 and 180.')
+  return {sales:d.sales,costs:d.costs,saleDay}
+}
+export function seed(stage='offers',shop=businesses[0]) {
+  check(stages.includes(stage),'Unknown sample.')
   let s=base()
   function add(user,action,details={}){s=change(s,user,{action,...details})}
+  const pay=(ref,amount)=>add('sme','payment',{ref,amount})
   if(stage==='new')return s
-  add('sme','profile',{name:'Karu Home Supplies',reg:'DEMO-2048',market:'Gudu Market, Abuja'})
-  add('sme','apply',{purpose:'Restock bathroom fittings for retail orders',amount:200000000,selected:banks,consent:true})
+  add('sme','profile',{name:shop.name,reg:shop.reg,market:shop.market})
+  if(stage==='draft')return s
+  add('sme','apply',{purpose:shop.purpose,amount:200000000,selected:banks,consent:true,...sampleOrder})
   add('ops','verify',{verified:true})
+  if(stage==='review')return s
   add('cedar','offer',{bps:900,reason:'Stock cycle and stressed cash flow reviewed.'})
   add('grove','offer',{bps:1050,reason:'Inventory plan reviewed with additional risk margin.'})
   if(stage==='offers')return s
   add('sme','accept',{bank:'cedar',revision:4,confirm:true})
+  if(stage==='accepted')return s
   add('cedar','release')
   add('ops','advance',{days:30})
-  add('sme','payment',{ref:'REC-001',amount:72666667})
-  if(stage==='late')add('ops','advance',{days:121})
+  pay('REC-001',72666667)
+  if(stage==='settled'){
+    add('ops','advance',{days:30});pay('REC-002',72666667)
+    add('ops','advance',{days:30});pay('REC-003',72666666)
+  }
+  if(stage==='late'||stage==='dispute')add('ops','advance',{days:121})
+  if(stage==='dispute')add('sme','ticket',{kind:'payment',ref:'REF-2407',amount:10000000,text:'I made a sample payment of ₦100,000. It is missing from my history.'})
   return s
 }
 // Pure role projections. Nothing private is sent to the capital view.
@@ -228,11 +394,12 @@ export function project(s,actor) {
   for(const k of ['commitment','available','reserved'])delete v.stats[k]
   if(actor==='sme') {
     let copy=structuredClone(s)
-    delete copy.journal;delete copy.commitment;delete copy.paused
+    copy.unavailable=s.paused.filter(k=>banks.includes(k))
+    delete copy.journal;delete copy.commitment;delete copy.paused;delete copy.case?.reviews
     copy.audit=copy.audit.filter(x=>!x.event.includes(" access "))
     return {...copy,...v}
   }
   let a=s.case
   if(!a||!s.selected.includes(actor)||a.status==='Verification'||(a.chosen&&a.chosen!==actor))return {actor,version:s.version,day:0}
-  return structuredClone({...v,org:s.org,rows:s.rows,case:{...a,offers:a.offers[actor]?{[actor]:a.offers[actor]}:{},requests:a.requests[actor]?{[actor]:a.requests[actor]}:{},declines:a.declines[actor]?{[actor]:a.declines[actor]}:{},notes:a.notes.filter(n=>n.bank===actor)}})
+  return structuredClone({...v,org:s.org,rows:s.rows,case:{...a,offers:a.offers[actor]?{[actor]:a.offers[actor]}:{},requests:a.requests[actor]?{[actor]:a.requests[actor]}:{},declines:a.declines[actor]?{[actor]:a.declines[actor]}:{},notes:a.notes.filter(n=>n.bank===actor),reviews:a.reviews.filter(r=>r.bank===actor)}})
 }

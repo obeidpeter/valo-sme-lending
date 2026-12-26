@@ -1,0 +1,6 @@
+.reading{max-width:1180px;margin:auto;padding:0 20px 56px}
+.reader{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.reader .btn{margin-left:auto}
+.reading .head{padding-top:20px}
+.shelf{margin:0 0 24px}.reading .shelf{margin-top:20px;margin-bottom:0}
+.shelf .chip[aria-current]{background:var(--pine);border-color:var(--pine);color:#fff}

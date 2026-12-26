@@ -1,0 +1,47 @@
+// The authenticated local edition. Roles come from the server session. No persona switch or sample code exists here.
+import {users} from '../engine.mjs'
+import {samples} from './guide.mjs'
+import {app,start,menus} from './app.mjs'
+import {btn,date,notice,form,link,ico} from './kit.mjs'
+import './signin.mjs'
+import './owner.mjs'
+import './lender.mjs'
+import './treasury.mjs'
+import './operations.mjs'
+import './library.mjs'
+async function call(path,body){
+  let r
+  try{r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Valo':'local'},body:JSON.stringify(body)}:{cache:'no-store'})}
+  catch{throw Error('No connection to the local server. Reconnect, then try again. A repeated request is recorded once.')}
+  const result=await r.json()
+  if(!r.ok)throw Object.assign(Error(result.error),{status:r.status,code:r.status===409&&/^Information changed/.test(result.error)?'conflict':undefined})
+  return result
+}
+const set=s=>{app.state=s.actor?s:{actor:null,enrol:s.enrol};app.cache={};app.stale=false;return app.state}
+const host={
+  act:(data,{id,version})=>call('action',{data,id,version}).then(s=>{app.forget();return s}),
+  reload:()=>call('state').then(set),
+  data:name=>call('data/'+name)
+}
+app.login=async(path,data)=>{set(await call(path,data));app.go('app/'+menus[app.role].home)}
+export const survives='<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
+function controls(){
+  const s=app.state,m=s.stats||{},ops=app.role==='ops',moves=ops&&m.outstanding>0
+  app.popup('Demo controls',`<div class="stack controls"><p class="small">You are signed in as ${users[app.role].name}. Sign out to use another account. Each account needs its own password.</p>
+  ${ops?`<section><h3>Load a sample</h3><p class="small">This replaces the case for all five accounts.</p><div class="chips">${Object.entries(samples).map(([k,l])=>`<button type="button" class="chip" data-act="sample:${k}">${l}</button>`).join('')}</div></section>
+  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this case.</p><div class="chips">${[1,30,91].map(n=>`<button type="button" class="chip" data-act="advance:${n}" ${moves?'':'disabled'}>+ ${n} day${n>1?'s':''}</button>`).join('')}</div></section>`:notice('Only Operations can load a sample or move the date.')}
+  <section><details><summary>What survives a reset?${ico('plus',16)}</summary><div class="inner">${survives}</div></details></section>
+  <section><h3>Evidence and research</h3><div class="links">${[['lab','Cedar receipt replay'],['triage','Memo triage example'],['facilities','Three sample facilities'],['routes','Funding routes compared'],['decisions','Before any live pilot']].map(([k,l])=>link('#/app/'+k,l)).join('')}</div></section>
+  <div class="row">${btn('refresh','Reload the case',{kind:'light',icon:'refresh'})}${btn('signout','Sign out',{kind:'light'})}</div></div>`,{wide:true})
+}
+app.use({
+  actions:{
+    controls,
+    async refresh(){await host.reload();app.close(false);await app.render();app.say('Showing the latest case')},
+    sample:stage=>app.popup('Replace this case?',form('sample:'+stage,notice('Loading <b>'+samples[stage]+'</b> replaces the case for every account. This cannot be undone.','bad'),'Replace it',{kind:'danger',extra:btn('controls','Keep this case',{kind:'light'})})),
+    advance:days=>app.act({action:'advance',days:Number(days)},{note:'Date moved forward'}),
+    async signout(){set(await call('logout',{}));app.close(false);app.go('');await app.render({moved:true});app.say('Signed out')}
+  },
+  forms:{sample:(_,stage)=>app.act({action:'reset',stage,confirm:true},{note:'Loaded: '+samples[stage],go:menus[app.role].home})}
+})
+call('state').then(s=>{set(s);return start({edition:'local',host})}).then(()=>{if(app.role&&app.route.view!=='app')app.go('app/'+menus[app.role].home)})

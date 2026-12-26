@@ -1,0 +1,90 @@
+// The browser demo. Every role is a persona on one saved example in this browser. It is not a security boundary.
+// The authenticated local edition uses local.mjs and never loads this file.
+import {users,seed,change,project,businesses} from '../engine.mjs'
+import {createStore,KEY} from './store.mjs'
+import {samples} from './guide.mjs'
+import {app,start,menus} from './app.mjs'
+import {btn,date,notice,link,ico} from './kit.mjs'
+import './landing.mjs'
+import './access.mjs'
+import './info.mjs'
+import './owner.mjs'
+import './lender.mjs'
+import './treasury.mjs'
+import './operations.mjs'
+import {reading} from './library.mjs'
+import './tour.mjs'
+import {portfolioView} from '../portfolio.mjs'
+const VISIT='valo-visit'
+const area=name=>{try{return globalThis[name]}catch{return {getItem(){throw Error()},setItem(){throw Error()},removeItem(){throw Error()}}}}
+const session=area('sessionStorage'),local=area('localStorage')
+let visit={role:null,slot:null}
+const now=()=>new Date().toISOString()
+const remember=()=>{try{session.setItem(VISIT,JSON.stringify(visit))}catch{}}
+const store=createStore({session,local,tell:x=>{if(x==='blocked')app.saving='blocked';if(x==='conflict')app.stale=true}})
+app.store=store;app.saving=store.status
+const show=()=>visit.role&&store.has(visit.slot)?project(store.read(visit.slot),visit.role):{actor:null}
+const host={
+  act(data,{as}={}){
+    const full=change(store.read(visit.slot),as||visit.role,data,now())
+    store.commit(visit.slot,full,now());app.forget()
+    return show()
+  },
+  reload(){store.reload();return show()},
+  data(name){return name==='facilities'?portfolioView(visit.role||'guest'):globalThis.VALO_DATA[name]}
+}
+// Opens a saved or new example as one persona. Access screens call this after their own checks.
+app.enter=async({slot='tour',role='sme',stage='offers',shop=businesses[0],profile=null,fresh=false,go=null}={})=>{
+  if(fresh||!store.has(slot))store.create(slot,{full:seed(stage,shop),profile:{...profile,stage,shop:shop.name},at:now(),replace:fresh})
+  visit={role,slot};remember();app.stale=false;app.cache={};app.state=show();app.saving=store.status
+  app.go('app/'+(go||menus[role].home))
+}
+app.leave=()=>{store.leave();visit={role:null,slot:null};try{session.removeItem(VISIT)}catch{};app.state={actor:null};app.stale=false;app.cache={}}
+app.current=()=>({...visit,profile:visit.slot&&store.has(visit.slot)?store.profile(visit.slot):null})
+const changed=()=>{const p=store.profile(visit.slot);return store.read(visit.slot).version!==seed(p?.stage||'offers').version}
+const people=[['sme','store'],['cedar','cedar'],['grove','grove'],['fund','chart'],['ops','shield']]
+export const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example.</p><p><b>What stays</b> is the code in this file. Other tabs keep what they already show until you reload them. The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
+function controls(){
+  const s=app.state,m=s.stats||{},moves=m.outstanding>0&&!app.stale
+  app.popup('Demo controls',`<div class="stack controls">
+  <p class="small">One fictional case, five personas. Switching a persona changes the view in this browser. It never grants access to the authenticated local edition.</p>
+  <section><h3>Change role</h3><div class="roles">${people.map(([k,i])=>`<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k===visit.role}">${ico(i,20)}<span><b>${k==='sme'?'Ada, business owner':users[k].name}</b><small>${k===visit.role?'Open now':menus[k].label}</small></span></button>`).join('')}</div></section>
+  <section><h3>Load a sample</h3><p class="small">This replaces the example that is open now.</p><div class="chips">${Object.entries(samples).map(([k,l])=>`<button type="button" class="chip" data-act="sample:${k}" ${app.stale?'disabled':''}>${l}</button>`).join('')}</div></section>
+  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this example.${moves?'':' You can move it once a loan has been released and is still owed.'}</p><div class="chips">${[1,30,91].map(n=>`<button type="button" class="chip" data-act="advance:${n}" ${moves?'':'disabled'}>+ ${n} day${n>1?'s':''}</button>`).join('')}</div></section>
+  <section><h3>Saving</h3>${saving()}<details><summary>What survives a reset?${ico('plus',16)}</summary><div class="inner">${survives}</div></details></section>
+  <section><h3>Evidence and research</h3><div class="links">${[['lab','Cedar receipt replay'],['triage','Memo triage example'],['facilities','Three sample facilities'],['routes','Funding routes compared'],['decisions','Before any live pilot']].map(([k,l])=>link('#/app/'+k,l)).join('')}</div></section></div>`,{wide:true})
+}
+const saving=()=>store.status==='blocked'?notice('This browser blocked saving. The demo runs in this tab only.','bad')
+  :`<label class="check"><input type="checkbox" data-act="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
+app.use({
+  views:{library:reading},
+  actions:{
+    controls,
+    persona(role){visit.role=role;remember();app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)},
+    sample(stage){
+      if(!changed())return load(stage)
+      app.popup('Replace this example?',`<div class="stack">${notice('You have made changes to this example. Loading <b>'+samples[stage]+'</b> replaces them. This cannot be undone.','bad')}<div class="row">${btn('controls','Keep my example')}${btn('replace:'+stage,'Replace it',{kind:'danger'})}</div></div>`)
+    },
+    replace:load,
+    async advance(days){app.close(false);await app.act({action:'advance',days:Number(days)},{as:'ops',note:'Date moved forward'})},
+    keep(arg,el){
+      const ok=store.remember(!store.remembered);app.saving=store.status
+      el.checked=store.remembered
+      if(!ok)throw Error('This browser blocked saving. The demo runs in this tab only.')
+      app.say(store.remembered?'Saved on this device':'No longer saved on this device')
+      el.closest('section').querySelector('.small').textContent=store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'
+    },
+    signout(){const kept=store.remembered;app.leave();app.close(false);app.go('');app.say(kept?'Signed out. Your example is saved on this device.':'Signed out. The example in this tab is gone.')}
+  }
+})
+async function load(stage){
+  const p=store.profile(visit.slot)||{},shop=businesses.find(b=>b.name===p.shop)||businesses[0]
+  store.create(visit.slot,{full:seed(stage,shop),profile:{...p,stage},at:now(),replace:true})
+  app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
+}
+addEventListener('storage',ev=>{if((ev.key===KEY||ev.key===null)&&visit.slot&&store.changed(visit.slot)&&app.role)app.render()})
+globalThis.VALO_ART??={}
+for(const i of document.querySelectorAll('#root img[data-art]'))globalThis.VALO_ART[i.dataset.art]=i.src
+try{const v=JSON.parse(session.getItem(VISIT));if(v&&users[v.role]&&store.has(v.slot))visit=v}catch{}
+app.state=show()
+start({edition:'demo',host,prerendered:!!document.querySelector('#root main')})

@@ -2,9 +2,12 @@
 import http from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,scryptSync,timingSafeEqual,createHash} from 'node:crypto'
-import {readFileSync,existsSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
+import {gzipSync} from 'node:zlib'
 import {fileURLToPath} from 'node:url'
-import {change,project,seed,check} from './engine.mjs'
+import {change,project,seed,check,stages} from './engine.mjs'
+import {portfolioView} from './portfolio.mjs'
+import {script,styles,local,data} from './bundle.mjs'
 const file=n=>fileURLToPath(new URL(n,import.meta.url))
 const db=new DatabaseSync(process.env.VALO_DB||file('valo.sqlite'))
 db.exec(readFileSync(file('schema.sql'),'utf8'))
@@ -34,28 +37,44 @@ if(!get('SELECT * FROM scenario')) atomic(()=>{
 })
 const port=Number(process.env.PORT||8765)
 const allowed=new Set(['127.0.0.1:'+port,'localhost:'+port])
-const files={'/':['index.html','text/html'],'/ui.mjs':['ui.mjs','text/javascript'],'/style.css':['style.css','text/css'],'/engine.mjs':['engine.mjs','text/javascript']}
+// Built once at start. Only these paths are served. The browser demo and its sample codes are not among them.
+const files=new Map([['/',[local(),'text/html']],['/app.js',['(()=>{\n'+script('ui/local.mjs')+'\n})()','text/javascript']],['/style.css',[styles('local'),'text/css']]])
+for(const name of readdirSync(file('assets')))if(/\.(woff2|avif)$/.test(name))files.set('/assets/'+name,[readFileSync(file('assets/'+name)),name.endsWith('avif')?'image/avif':'font/woff2'])
+// The replay lab is one self-contained page. It carries its own stricter policy and makes no requests.
+files.set('/ethereum/Valo-Ethereum-Lab.html',[readFileSync(file('ethereum/Valo-Ethereum-Lab.html')),'text/html',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"])
+const policy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+const packed=new Map()
 const attempts=new Map() // account ID -> times of recent failed sign-ins
 http.createServer(async (req,res)=>{
-  function send(data,code=200,type='application/json') {
-    res.writeHead(code,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"})
-    res.end(type==='application/json'?JSON.stringify(data):data)
+  function send(data,code=200,type='application/json',csp=policy) {
+    let body=type==='application/json'?JSON.stringify(data):data
+    const headers={'Content-Type':type+(/^(text|application)/.test(type)?'; charset=utf-8':''),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':csp}
+    // Static text only. Case data is never compressed, so its length says nothing about its content.
+    if(type.startsWith('text/')&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){
+      if(!packed.has(data))packed.set(data,gzipSync(data))
+      body=packed.get(data);headers['Content-Encoding']='gzip';headers.Vary='Accept-Encoding'
+    }
+    res.writeHead(code,headers)
+    res.end(body)
   }
   try {
     check(allowed.has(req.headers.host),'Use the loopback address shown in the terminal.',403)
     if(req.headers.origin)check(req.headers.origin==='http://'+req.headers.host,'Foreign origin blocked.',403)
     const path=req.url.split('?')[0]
-    if(req.method==='GET'&&Object.hasOwn(files,path)){
-      let [name,mime]=files[path];return send(readFileSync(file(name)),200,mime)
+    if(req.method==='GET'&&files.has(path)){
+      const [body,mime,csp]=files.get(path);return send(body,200,mime,csp)
     }
     let sid=req.headers.cookie?.match(/(?:^|; *)valo=([a-f0-9]{64})(?:;|$)/)?.[1]||''
     let u=get('SELECT users.* FROM sessions JOIN users USING (account) WHERE token=? AND expires>?',hash(sid),Date.now())
     const enrol=()=>!get('SELECT account FROM users WHERE role=?','sme')
     if(req.method==='GET'&&path==='/api/state')return send(u?project(read(),u.role):{enrol:enrol()})
-    if(req.method==='GET'&&path==='/api/lab'){
+    if(req.method==='GET'&&path.startsWith('/api/data/')){
       check(u,'Sign in first.',401)
-      check(existsSync(file('ethereum/evidence.json')),'Generate lab evidence first.',404)
-      return send(JSON.parse(readFileSync(file('ethereum/evidence.json'),'utf8')))
+      const name=path.slice(10)
+      // Each account gets its own slice of the three sample facilities.
+      if(name==='facilities'){check(!read().paused.includes(u.role),'Permission denied',403);return send(portfolioView(u.role))}
+      check(['lab','triage','holdout'].includes(name)&&data(name),'Unknown evidence file.',404)
+      return send(data(name))
     }
     check(req.method==='POST'&&req.headers['x-valo']==='local'&&req.headers['content-type']==='application/json','Unsupported request',403)
     let body=''
@@ -107,10 +126,10 @@ http.createServer(async (req,res)=>{
       }
       check(d.version===s.version,'Information changed. Refresh before continuing.',409)
       if(d.data.action==='reset'){
-        check(u.role==='ops'&&['new','offers','active','late'].includes(d.data.stage)&&d.data.confirm===true,'Only operations can reset the scenario.',403)
+        check(u.role==='ops'&&stages.includes(d.data.stage)&&d.data.confirm===true,'Only operations can reset the scenario.',403)
         db.exec('DELETE FROM postings; DELETE FROM audit;')
         const fresh=seed(d.data.stage);fresh.version+=s.version+1;s=fresh
-      }else s=change(s,u.role,d.data)
+      }else s=change(s,u.role,d.data,new Date().toISOString())
       write(s)
       run('INSERT INTO receipts VALUES(?,?,?,?)',u.role,d.id,body,s.version)
       return project(s,u.role)

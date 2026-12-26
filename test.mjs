@@ -151,11 +151,11 @@ test('missed payment, 90-day default threshold, write-off and recovery',()=>{
  assert.equal(summary(s).lateDays,89)
  assert.throws(()=>edit(s,'cedar','default',{reason:'Late'}))
  s=edit(advance(s,1),'cedar','default',{reason:'90 days overdue'})
- assert.equal(summary(s).atRisk,2e8)
- s=edit(s,'ops','writeoff');assert.equal(summary(s).loss,2e8);assert.equal(summary(s).atRisk,0)
+ assert.equal(summary(s).defaulted,2e8)
+ s=edit(s,'ops','writeoff');assert.equal(summary(s).loss,2e8);assert.equal(summary(s).defaulted,0)
  assert.throws(()=>edit(s,'ops','writeoff'))
  s=pay(s,56000000);assert.equal(summary(s).recovered,50000000);assert.equal(summary(s).deployed,15e7)
- assert.equal(summary(s).atRisk,0)
+ assert.equal(summary(s).defaulted,0)
 })
 test('complaint intake, response, and protected lender decision',()=>{
  let s=edit(seed(),'sme','ticket',{text:'Please review'})
@@ -198,6 +198,15 @@ test('HTTP server, sessions, transactional controls and SQLite',async t=>{
    const b=await send('login',{account:'cedar',pass:'cedar-27'})
    const g=await send('login',{account:'grove',pass:'grove-27'})
    function op(session,version,data,id=randomUUID()){return send('action',{id,version,data},session.cookie)}
+   await t.test('V04 the local edition carries no sample code, persona switch or demo files',async()=>{
+     const text=async p=>(await fetch(host+p)).text(),js=await text('/app.js')
+     assert.match(js,/Account ID/)
+     assert.doesNotMatch(js+await text('/'),/4 ?7 ?1 ?9 ?2 ?8|data-act="persona|Use sample code|valo-visit/)
+     for(const p of ['/Valo-Demo.html','/ui/demo.mjs','/ui/access.mjs','/server.mjs','/schema.sql','/valo.sqlite','/assets/../server.mjs'])assert.notEqual((await fetch(host+p)).status,200,p)
+     for(const p of ['lab','triage','facilities'])assert.equal((await send('data/'+p)).status,401,p)
+     assert.equal((await fetch(host+'/api/data/lab',{headers:{cookie:a.cookie}})).status,200)
+     assert.equal((await fetch(host+'/assets/hero.avif')).status,200)
+   })
    await t.test('session isolation blocks cross-lender offer and access to private data',async()=>{
      assert.deepEqual(Object.keys(b.json.case.offers),['cedar'])
      assert.equal((await op(g,5,{action:'accept',bank:'cedar',revision:4,confirm:true})).status,403)
