@@ -1,0 +1,503 @@
+{
+  "warning": "Synthetic memo illustration only. No model validation, credit decisions or automatic sales recognition.",
+  "train_count": 40,
+  "holdout_count": 24,
+  "correct": 16,
+  "incorrect": 1,
+  "abstained": 7,
+  "matched_fraction": 0.6667,
+  "coverage": 0.7083,
+  "correct_given_suggestion": 0.9412,
+  "mislabelled_as_sales": [
+    "R05"
+  ],
+  "confusion_actual_rows": {
+    "sale": {
+      "sale": 3,
+      "internal": 0,
+      "financing": 0,
+      "reversal": 0,
+      "abstain": 3
+    },
+    "internal": {
+      "sale": 0,
+      "internal": 5,
+      "financing": 0,
+      "reversal": 0,
+      "abstain": 1
+    },
+    "financing": {
+      "sale": 0,
+      "internal": 0,
+      "financing": 5,
+      "reversal": 0,
+      "abstain": 1
+    },
+    "reversal": {
+      "sale": 1,
+      "internal": 0,
+      "financing": 0,
+      "reversal": 3,
+      "abstain": 2
+    }
+  },
+  "flags": [
+    "S06"
+  ],
+  "examples": [
+    {
+      "ref": "S01",
+      "memo": "POS settlement for terminal 033",
+      "kobo": 4500000,
+      "actual": "sale",
+      "suggestion": "sale",
+      "known_tokens": [
+        "pos",
+        "settlement",
+        "for",
+        "terminal"
+      ],
+      "top_two": [
+        "sale",
+        "financing"
+      ],
+      "log_score_gap": 3.417,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "S02",
+      "memo": "Customer invoice paid 3991",
+      "kobo": 2500000,
+      "actual": "sale",
+      "suggestion": "sale",
+      "known_tokens": [
+        "customer",
+        "invoice",
+        "paid"
+      ],
+      "top_two": [
+        "sale",
+        "financing"
+      ],
+      "log_score_gap": 2.478,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "S03",
+      "memo": "NIP transfer for tiles from customer",
+      "kobo": 4100000,
+      "actual": "sale",
+      "suggestion": "abstain",
+      "known_tokens": [
+        "nip",
+        "transfer",
+        "for",
+        "from",
+        "customer"
+      ],
+      "top_two": [
+        "internal",
+        "sale"
+      ],
+      "log_score_gap": 0.223,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "S04",
+      "memo": "Deposit against stock order",
+      "kobo": 3500000,
+      "actual": "sale",
+      "suggestion": "abstain",
+      "known_tokens": [
+        "stock",
+        "order"
+      ],
+      "top_two": [
+        "financing",
+        "sale"
+      ],
+      "log_score_gap": 0.083,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "S05",
+      "memo": "Goods returned to buyer paid in full",
+      "kobo": 5800000,
+      "actual": "sale",
+      "suggestion": "sale",
+      "known_tokens": [
+        "goods",
+        "returned",
+        "paid"
+      ],
+      "top_two": [
+        "sale",
+        "financing"
+      ],
+      "log_score_gap": 1.379,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "S06",
+      "memo": "Trade customer loan desk buys goods",
+      "kobo": 51000000,
+      "actual": "sale",
+      "suggestion": "abstain",
+      "known_tokens": [
+        "customer",
+        "loan",
+        "goods"
+      ],
+      "top_two": [
+        "sale",
+        "financing"
+      ],
+      "log_score_gap": 0.686,
+      "human_review": true,
+      "flags": [
+        "amount_above_5x_recent_median"
+      ]
+    },
+    {
+      "ref": "I01",
+      "memo": "Transfer own trading account",
+      "kobo": 5000000,
+      "actual": "internal",
+      "suggestion": "internal",
+      "known_tokens": [
+        "transfer",
+        "own",
+        "account"
+      ],
+      "top_two": [
+        "internal",
+        "reversal"
+      ],
+      "log_score_gap": 2.902,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "I02",
+      "memo": "Director float",
+      "kobo": 2300000,
+      "actual": "internal",
+      "suggestion": "internal",
+      "known_tokens": [
+        "director",
+        "float"
+      ],
+      "top_two": [
+        "internal",
+        "financing"
+      ],
+      "log_score_gap": 1.708,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "I03",
+      "memo": "Internal account topup",
+      "kobo": 4000000,
+      "actual": "internal",
+      "suggestion": "internal",
+      "known_tokens": [
+        "internal",
+        "account",
+        "topup"
+      ],
+      "top_two": [
+        "internal",
+        "financing"
+      ],
+      "log_score_gap": 2.765,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "I04",
+      "memo": "Funds injection proprietor",
+      "kobo": 3900000,
+      "actual": "internal",
+      "suggestion": "internal",
+      "known_tokens": [
+        "funds",
+        "injection",
+        "proprietor"
+      ],
+      "top_two": [
+        "internal",
+        "financing"
+      ],
+      "log_score_gap": 1.954,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "I05",
+      "memo": "Transfer from store sales",
+      "kobo": 4400000,
+      "actual": "internal",
+      "suggestion": "internal",
+      "known_tokens": [
+        "transfer",
+        "from",
+        "store",
+        "sales"
+      ],
+      "top_two": [
+        "internal",
+        "sale"
+      ],
+      "log_score_gap": 0.916,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "I06",
+      "memo": "Incoming NIP credit 10:21",
+      "kobo": 2600000,
+      "actual": "internal",
+      "suggestion": "abstain",
+      "known_tokens": [
+        "nip",
+        "credit"
+      ],
+      "top_two": [
+        "reversal",
+        "sale"
+      ],
+      "log_score_gap": 0.062,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "F01",
+      "memo": "Advance credit from lender",
+      "kobo": 5500000,
+      "actual": "financing",
+      "suggestion": "financing",
+      "known_tokens": [
+        "advance",
+        "credit",
+        "from",
+        "lender"
+      ],
+      "top_two": [
+        "financing",
+        "internal"
+      ],
+      "log_score_gap": 1.958,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "F02",
+      "memo": "New facility drawdown",
+      "kobo": 5900000,
+      "actual": "financing",
+      "suggestion": "financing",
+      "known_tokens": [
+        "facility",
+        "drawdown"
+      ],
+      "top_two": [
+        "financing",
+        "reversal"
+      ],
+      "log_score_gap": 1.813,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "F03",
+      "memo": "Microfinance loan proceeds paid",
+      "kobo": 4800000,
+      "actual": "financing",
+      "suggestion": "financing",
+      "known_tokens": [
+        "loan",
+        "proceeds",
+        "paid"
+      ],
+      "top_two": [
+        "financing",
+        "sale"
+      ],
+      "log_score_gap": 1.106,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "F04",
+      "memo": "Payout for working capital",
+      "kobo": 4100000,
+      "actual": "financing",
+      "suggestion": "financing",
+      "known_tokens": [
+        "payout",
+        "for",
+        "working",
+        "capital"
+      ],
+      "top_two": [
+        "financing",
+        "sale"
+      ],
+      "log_score_gap": 1.553,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "F05",
+      "memo": "Stock finance transferred by bank",
+      "kobo": 4300000,
+      "actual": "financing",
+      "suggestion": "financing",
+      "known_tokens": [
+        "stock",
+        "finance",
+        "by",
+        "bank"
+      ],
+      "top_two": [
+        "financing",
+        "reversal"
+      ],
+      "log_score_gap": 2.122,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "F06",
+      "memo": "Quickcash business support",
+      "kobo": 6000000,
+      "actual": "financing",
+      "suggestion": "abstain",
+      "known_tokens": [],
+      "top_two": [],
+      "log_score_gap": 0,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "R01",
+      "memo": "Chargeback reversed by bank",
+      "kobo": 3100000,
+      "actual": "reversal",
+      "suggestion": "abstain",
+      "known_tokens": [
+        "chargeback",
+        "reversed",
+        "by",
+        "bank"
+      ],
+      "top_two": [
+        "reversal",
+        "financing"
+      ],
+      "log_score_gap": 0.651,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "R02",
+      "memo": "Failed debit NIP",
+      "kobo": 3400000,
+      "actual": "reversal",
+      "suggestion": "reversal",
+      "known_tokens": [
+        "failed",
+        "debit",
+        "nip"
+      ],
+      "top_two": [
+        "reversal",
+        "sale"
+      ],
+      "log_score_gap": 2.29,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "R03",
+      "memo": "Card refund for failed payment",
+      "kobo": 4200000,
+      "actual": "reversal",
+      "suggestion": "reversal",
+      "known_tokens": [
+        "card",
+        "refund",
+        "for",
+        "failed",
+        "payment"
+      ],
+      "top_two": [
+        "reversal",
+        "sale"
+      ],
+      "log_score_gap": 1.542,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "R04",
+      "memo": "Reversal credit 772",
+      "kobo": 4300000,
+      "actual": "reversal",
+      "suggestion": "reversal",
+      "known_tokens": [
+        "reversal",
+        "credit"
+      ],
+      "top_two": [
+        "reversal",
+        "financing"
+      ],
+      "log_score_gap": 1.183,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "R05",
+      "memo": "Merchant settlement correction",
+      "kobo": 5600000,
+      "actual": "reversal",
+      "suggestion": "sale",
+      "known_tokens": [
+        "merchant",
+        "settlement"
+      ],
+      "top_two": [
+        "sale",
+        "financing"
+      ],
+      "log_score_gap": 2.114,
+      "human_review": true,
+      "flags": []
+    },
+    {
+      "ref": "R06",
+      "memo": "Returned erroneous transfer",
+      "kobo": 3100000,
+      "actual": "reversal",
+      "suggestion": "abstain",
+      "known_tokens": [
+        "returned",
+        "transfer"
+      ],
+      "top_two": [
+        "reversal",
+        "internal"
+      ],
+      "log_score_gap": 0.245,
+      "human_review": true,
+      "flags": []
+    }
+  ]
+}

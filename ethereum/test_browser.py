@@ -1,0 +1,40 @@
+"""Optional QA only. Requires Playwright for Python and Chromium."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from os import getenv
+import json
+here=Path(__file__).resolve().parent
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=getenv('CHROME_BIN'),args=['--no-sandbox'])
+    for label,width,height in [('desktop',1440,1060),('mobile',390,844)]:
+        errors=[]
+        page=browser.new_page(viewport=dict(width=width,height=height),accept_downloads=True)
+        page.on('pageerror',lambda e:(print('Page error',e),errors.append(str(e))))
+        page.on('console',lambda msg:print(msg.text[:300]) if msg.type=='error' else None)
+        page.goto((here/'Valo-Ethereum-Lab.html').as_uri())
+        page.locator("#save:enabled").wait_for(timeout=8000)
+        assert '18 of 18' in page.locator('#result').inner_text()
+        page.screenshot(path=str(here/('lab-'+label+'.png')),full_page=True)
+        page.locator('#view summary').first.click()
+        page.locator('[data-change="0"]').click()
+        assert 'Mismatch' in page.locator('#match0').inner_text()
+        page.locator('[data-change="0"]').click()
+        assert 'Original matches' in page.locator('#match0').inner_text()
+        check_width='document.documentElement.scrollWidth <= window.innerWidth'
+        assert page.evaluate(check_width)
+        page.locator('[data-view="checks"]').click()
+        assert page.locator('.checks div').count()==18
+        assert page.evaluate(check_width)
+        page.locator('[data-view="blocks"]').click()
+        assert page.locator('#items details').count()==22
+        page.select_option('#filter','fail')
+        assert page.locator('#items details').count()==11
+        page.locator('#items summary').first.click()
+        assert page.evaluate(check_width)
+        page.locator('#rerun').click()
+        page.locator("#save:enabled").wait_for(timeout=8000)
+        with page.expect_download() as event: page.locator('#save').click()
+        assert json.load(open(event.value.path()))==json.load(open(here/'evidence.json'))
+        assert not errors
+        print(label,'pass')
+    browser.close()

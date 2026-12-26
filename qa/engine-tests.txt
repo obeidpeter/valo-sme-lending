@@ -1,0 +1,39 @@
+✔ synthetic receipts are net of four excluded categories (2.015513ms)
+✔ 10% stress and two-thirds cap match the worked example (0.20351ms)
+✔ negative values, short statements and overcounted exclusions stop submission (1.197072ms)
+✔ zero sales and weak affordability give no capacity (1.587304ms)
+✔ consent and approved lender list are mandatory (3.066817ms)
+✔ no lender file before verification or without sharing (1.43637ms)
+✔ zero, one and two separate offers with rival bid isolation (2.636561ms)
+✔ capital provider receives no borrower data (1.54947ms)
+✔ underwriter alone may offer and fund, operations cannot override (1.953768ms)
+✔ information request blocks offer until applicant replies (1.130861ms)
+✔ both declined, withdraw and revoke lender access (0.82742ms)
+✔ stale revisions and repeated acceptance are rejected (2.413952ms)
+✔ price and instalment caps enforced at offer time (2.709271ms)
+✔ terms reconcile to the kobo across 500 price and amount combinations (13.522136ms)
+✔ 9% flat charge and 69.57% effective annual cost, no borrower fee (0.227629ms)
+✔ non-positive, fractional, excessive and duplicate receipts are blocked (2.696221ms)
+✔ partial payment first covers interest and then principal (0.45749ms)
+✔ full lifecycle reconciles with local Ethereum evidence (2.380257ms)
+✔ missed payment, 90-day default threshold, write-off and recovery (0.810639ms)
+✔ complaint intake, response, and protected lender decision (0.424748ms)
+✔ operations can pause and reactivate users without changing their terms (0.520364ms)
+▶ HTTP server, sessions, transactional controls and SQLite
+  ✔ reject missing session, foreign origin and wrong password (103.946029ms)
+  ✔ session isolation blocks cross-lender offer and access to private data (6.121214ms)
+  ✔ two simultaneous acceptance attempts commit exactly once (7.955086ms)
+  ✔ replayed disbursement ID, body mismatch and stale controls (10.777499ms)
+  ✔ duplicate settlement events after simulated connection loss (10.562645ms)
+  ✔ restart preserves one receipt and four posting pairs (13.643886ms)
+  ✔ logout invalidates the session on the server (9.880203ms)
+  ✔ invite-only registration works once on a fresh tenant (83.600193ms)
+✔ HTTP server, sessions, transactional controls and SQLite (1598.835272ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1879.69363

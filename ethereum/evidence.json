@@ -1,0 +1,399 @@
+{
+  "chainId": 31337,
+  "contract": "0x70fff758f8381d797b137e21fe73eda2ed28c2b9",
+  "summary": {
+    "tests": 18,
+    "passed": 18
+  },
+  "description": "Synthetic loan from the Valo application engine. Local EVM only. Public test salts.",
+  "amounts": {
+    "principalKobo": 200000000,
+    "paidKobo": 218000000,
+    "interestKobo": 18000000,
+    "lenderFeeKobo": 3000000,
+    "preFundingMarginKobo": 15000000
+  },
+  "compiler": "0.8.30+commit.73712a01.Emscripten.clang",
+  "soliditySHA256": "f8155328155435196222eaa180cc9beb55f55e9b0427cc9c2a5532795e8f159f",
+  "genesis": "0x2583f2880e3bfeeced9b40de7898ed4a1227f1809c607d5b8cdd9e4ac861e5f1",
+  "deploymentGas": 311003,
+  "receiptGas": 412048,
+  "receipts": [
+    {
+      "type": "issue",
+      "date": "2027-01-01",
+      "principalKobo": 200000000,
+      "interestKobo": 0,
+      "feeKobo": 3000000,
+      "commitment": "0xcd6c0e26a288791deacb754e3fbcee4d8943c7c178d91e8f8bba29871bed4e17",
+      "submitTx": "0x8bb9b1891dde8f5be85094d61c869196378821cfac7e198c98e847e49c652ec1",
+      "tx": "0x56fc32812eb4e013282ad0b13cc7bd4408fd2e330aa221678f1007ea573f91da",
+      "block": 13,
+      "submitGas": 47642,
+      "confirmGas": 68201
+    },
+    {
+      "type": "repayment",
+      "date": "2027-01-31",
+      "principalKobo": 66666667,
+      "interestKobo": 6000000,
+      "feeKobo": 0,
+      "commitment": "0xfe087075be3667789e50cd53a9e626bff72fb5aea59cf0c70e0f29477bfd842d",
+      "submitTx": "0x734a40ba2027503a5fc54613a663a6644c881c665be8aa73eeaf071236faeed0",
+      "tx": "0x8aa323d9eb94fd7aad6e53b8fce19a89d573430f65c37e8a334bfc28849e8a68",
+      "block": 15,
+      "submitGas": 47642,
+      "confirmGas": 51101
+    },
+    {
+      "type": "repayment",
+      "date": "2027-03-02",
+      "principalKobo": 66666667,
+      "interestKobo": 6000000,
+      "feeKobo": 0,
+      "commitment": "0xc2b33642d6017ebec3bc7bfe4d21d35681e1fa766c23191cc50e7ab9af3c014d",
+      "submitTx": "0x99bd489c840eefad4a7843546a57180d10d815bd82041c85a174aca77962e2da",
+      "tx": "0xd0bca09d596502b46d5c70df5029e98268e2574d7300bd7342fc2f8504b5c0bf",
+      "block": 17,
+      "submitGas": 47642,
+      "confirmGas": 51101
+    },
+    {
+      "type": "repayment",
+      "date": "2027-04-01",
+      "principalKobo": 66666666,
+      "interestKobo": 6000000,
+      "feeKobo": 0,
+      "commitment": "0xe400dfa67c5e3605e035093ed58e8b5cdf472567dd1572fea4669b14a267fd99",
+      "submitTx": "0x23a586962dbb0017bf6ad098b5b09f0cb19ad95498cf03dcf87ab9b1fcbfc19a",
+      "tx": "0x81bfa8230b8fbb5c6cff6aeeb75a199353921619ded315ce9354081bafeaa582",
+      "block": 19,
+      "submitGas": 47630,
+      "confirmGas": 51089
+    }
+  ],
+  "checks": [
+    "Application ledger matches all four naira amounts",
+    "Lender cash margin is ₦150,000 before funding costs and losses",
+    "Deployed with separate lender and reconciler roles",
+    "Same-party deployment refused",
+    "Observer cannot submit",
+    "Empty commitment refused",
+    "Observer cannot cancel",
+    "Cancelled record cannot be confirmed",
+    "Lender cannot self-confirm",
+    "Second submission refused while pending",
+    "One-kobo mismatch cannot confirm an existing record",
+    "Commitment 1 confirmed and reconciled to 2027-01-01",
+    "Lost submission response recovered without resending",
+    "Commitment 2 confirmed and reconciled to 2027-01-31",
+    "Commitment 3 confirmed and reconciled to 2027-03-02",
+    "Commitment 4 confirmed and reconciled to 2027-04-01",
+    "Final record resists resubmission, double confirmation and cancellation",
+    "Every block links to its parent with four final events"
+  ],
+  "blocks": [
+    {
+      "height": 1,
+      "hash": "0x610341c1284581a75c84e2d2394069f872ce3f4d165e5edc6fce2874a00249a3",
+      "parent": "0x2583f2880e3bfeeced9b40de7898ed4a1227f1809c607d5b8cdd9e4ac861e5f1",
+      "tx": "0xe460d4307f789716c498d99407a6e6028906920e61d9a62cfba824a7abdb48cc",
+      "role": "lender",
+      "method": "deploy",
+      "result": "ok",
+      "gas": 311003,
+      "logs": []
+    },
+    {
+      "height": 2,
+      "hash": "0x0d58981f1e88a54757e05976738616425617e2876ef4ea8b690e4f835141a7b5",
+      "parent": "0x610341c1284581a75c84e2d2394069f872ce3f4d165e5edc6fce2874a00249a3",
+      "tx": "0x1607ab8725710237ed72dd1e97b928984b0a1a0577bdaedf1fc2ea126be420fc",
+      "role": "lender",
+      "method": "deploy",
+      "result": "InvalidRole",
+      "gas": 74108,
+      "logs": []
+    },
+    {
+      "height": 3,
+      "hash": "0x7453b27c76d8f524b8a32573cc0bfd2bfd1f6c3129b0af8b72418f5bfdc6e056",
+      "parent": "0x0d58981f1e88a54757e05976738616425617e2876ef4ea8b690e4f835141a7b5",
+      "tx": "0x7147fd216ba9ac645689b04a0673eabd47951c1f768bf5c3e958122cc6502e33",
+      "role": "observer",
+      "method": "submit",
+      "result": "Forbidden",
+      "gas": 21942,
+      "logs": []
+    },
+    {
+      "height": 4,
+      "hash": "0x8a072f35817acc1488263d666cc92bb20fb4ffec875df57aca6bff90bdaaf981",
+      "parent": "0x7453b27c76d8f524b8a32573cc0bfd2bfd1f6c3129b0af8b72418f5bfdc6e056",
+      "tx": "0x8145ee7077d4a5b0cf50c84ec00a8a5e1dd10a15d7369dc6500390a1bae0bfa0",
+      "role": "lender",
+      "method": "submit",
+      "result": "InvalidDigest",
+      "gas": 21575,
+      "logs": []
+    },
+    {
+      "height": 5,
+      "hash": "0xdd87b1b929d27f7fb8d6225bb60c3ef2b5c4a2e957c5a0cbcd93e6af95b64e97",
+      "parent": "0x8a072f35817acc1488263d666cc92bb20fb4ffec875df57aca6bff90bdaaf981",
+      "tx": "0xf2498371e639518a89951ce69553afcdcaa8ba33b3006ac621db79d81a07503d",
+      "role": "lender",
+      "method": "submit",
+      "result": "ok",
+      "gas": 47630,
+      "logs": [
+        {
+          "event": "Submitted",
+          "digest": "0xc94809000797640d2930da4f3656b2dcc1f5ce8f1c0489a5fde51ec0d9df75df",
+          "sequence": null
+        }
+      ]
+    },
+    {
+      "height": 6,
+      "hash": "0x4a473351d6e45cad2b384dec75e6a50624b4b82006f484b6ec726597cdfde94c",
+      "parent": "0xdd87b1b929d27f7fb8d6225bb60c3ef2b5c4a2e957c5a0cbcd93e6af95b64e97",
+      "tx": "0xd5f9454338b679daaca5294167db19d9b1b39345541191a317ddbd94fbf165f3",
+      "role": "observer",
+      "method": "cancel",
+      "result": "Forbidden",
+      "gas": 21908,
+      "logs": []
+    },
+    {
+      "height": 7,
+      "hash": "0x3b58afc66757f23d2a2c0899935d5eab94c939cf1eb1dee794c15160e29c9f77",
+      "parent": "0x4a473351d6e45cad2b384dec75e6a50624b4b82006f484b6ec726597cdfde94c",
+      "tx": "0xf7d079e53f6020672b0d697dfa0711531a85bdf59c0c8b4180ab404f755867e4",
+      "role": "lender",
+      "method": "cancel",
+      "result": "ok",
+      "gas": 23489,
+      "logs": [
+        {
+          "event": "Cancelled",
+          "digest": "0xc94809000797640d2930da4f3656b2dcc1f5ce8f1c0489a5fde51ec0d9df75df",
+          "sequence": null
+        }
+      ]
+    },
+    {
+      "height": 8,
+      "hash": "0x186db221012bd9243a962b44c34bb25d89ef6873f534c8bea2e98792053e6a54",
+      "parent": "0x3b58afc66757f23d2a2c0899935d5eab94c939cf1eb1dee794c15160e29c9f77",
+      "tx": "0x594714329fe88e6b4efad1a4f1dbd25da9c48ae97ca5afb4b821973d435fa31b",
+      "role": "reconciler",
+      "method": "confirm",
+      "result": "Unknown",
+      "gas": 24122,
+      "logs": []
+    },
+    {
+      "height": 9,
+      "hash": "0x7822bb4ab271f93c23565cc2bd268f6e8e94687855dec6973783e0f686cae897",
+      "parent": "0x186db221012bd9243a962b44c34bb25d89ef6873f534c8bea2e98792053e6a54",
+      "tx": "0x8bb9b1891dde8f5be85094d61c869196378821cfac7e198c98e847e49c652ec1",
+      "role": "lender",
+      "method": "submit",
+      "result": "ok",
+      "gas": 47642,
+      "logs": [
+        {
+          "event": "Submitted",
+          "digest": "0xcd6c0e26a288791deacb754e3fbcee4d8943c7c178d91e8f8bba29871bed4e17",
+          "sequence": null
+        }
+      ]
+    },
+    {
+      "height": 10,
+      "hash": "0xd348886e56b3384cef6295e720c3b3822048ec5df21bd653285d08048521a879",
+      "parent": "0x7822bb4ab271f93c23565cc2bd268f6e8e94687855dec6973783e0f686cae897",
+      "tx": "0x88cdc7d97f07d99a2d20a456aa916762886d3c21014326d092719a591a328c90",
+      "role": "lender",
+      "method": "confirm",
+      "result": "Forbidden",
+      "gas": 21943,
+      "logs": []
+    },
+    {
+      "height": 11,
+      "hash": "0xd28f7c269e74dcd8c0c43fabb4f6cfd0e9d4e4083435a43c6800d52bb891cba5",
+      "parent": "0xd348886e56b3384cef6295e720c3b3822048ec5df21bd653285d08048521a879",
+      "tx": "0x6241a62432fbf7c5ab0b98836d8480304694490dcc54f1ac902b679e4f9caf2a",
+      "role": "lender",
+      "method": "submit",
+      "result": "Duplicate",
+      "gas": 24170,
+      "logs": []
+    },
+    {
+      "height": 12,
+      "hash": "0x0da8aecbf0128a78a76ad3aac194021c243ed3386ea7864566b29ff7e8d1110c",
+      "parent": "0xd28f7c269e74dcd8c0c43fabb4f6cfd0e9d4e4083435a43c6800d52bb891cba5",
+      "tx": "0x57d3210d784ce04f344cb0809076588529e9ceede15136c26c57f75af63609b9",
+      "role": "reconciler",
+      "method": "confirm",
+      "result": "Unknown",
+      "gas": 24134,
+      "logs": []
+    },
+    {
+      "height": 13,
+      "hash": "0x2e36fab9b0bd27613eee5cd4bd55b39e8b36dac08fa882c143d02594031c9a5f",
+      "parent": "0x0da8aecbf0128a78a76ad3aac194021c243ed3386ea7864566b29ff7e8d1110c",
+      "tx": "0x56fc32812eb4e013282ad0b13cc7bd4408fd2e330aa221678f1007ea573f91da",
+      "role": "reconciler",
+      "method": "confirm",
+      "result": "ok",
+      "gas": 68201,
+      "logs": [
+        {
+          "event": "Recorded",
+          "digest": "0xcd6c0e26a288791deacb754e3fbcee4d8943c7c178d91e8f8bba29871bed4e17",
+          "sequence": 1
+        }
+      ]
+    },
+    {
+      "height": 14,
+      "hash": "0x2d304ca6daf076976698280a9f4db6b6a6ddeccf6c5b0459c3640746534e00f2",
+      "parent": "0x2e36fab9b0bd27613eee5cd4bd55b39e8b36dac08fa882c143d02594031c9a5f",
+      "tx": "0x734a40ba2027503a5fc54613a663a6644c881c665be8aa73eeaf071236faeed0",
+      "role": "lender",
+      "method": "submit",
+      "result": "ok",
+      "gas": 47642,
+      "logs": [
+        {
+          "event": "Submitted",
+          "digest": "0xfe087075be3667789e50cd53a9e626bff72fb5aea59cf0c70e0f29477bfd842d",
+          "sequence": null
+        }
+      ]
+    },
+    {
+      "height": 15,
+      "hash": "0xfeca193702781831b96e675e7dc6fe702fc51e0e4d474245f492c1f688140537",
+      "parent": "0x2d304ca6daf076976698280a9f4db6b6a6ddeccf6c5b0459c3640746534e00f2",
+      "tx": "0x8aa323d9eb94fd7aad6e53b8fce19a89d573430f65c37e8a334bfc28849e8a68",
+      "role": "reconciler",
+      "method": "confirm",
+      "result": "ok",
+      "gas": 51101,
+      "logs": [
+        {
+          "event": "Recorded",
+          "digest": "0xfe087075be3667789e50cd53a9e626bff72fb5aea59cf0c70e0f29477bfd842d",
+          "sequence": 2
+        }
+      ]
+    },
+    {
+      "height": 16,
+      "hash": "0xa51f126a8df09e212bbd60e7dc81644a12dfa7403505bb11c3b0120fa5fffa7f",
+      "parent": "0xfeca193702781831b96e675e7dc6fe702fc51e0e4d474245f492c1f688140537",
+      "tx": "0x99bd489c840eefad4a7843546a57180d10d815bd82041c85a174aca77962e2da",
+      "role": "lender",
+      "method": "submit",
+      "result": "ok",
+      "gas": 47642,
+      "logs": [
+        {
+          "event": "Submitted",
+          "digest": "0xc2b33642d6017ebec3bc7bfe4d21d35681e1fa766c23191cc50e7ab9af3c014d",
+          "sequence": null
+        }
+      ]
+    },
+    {
+      "height": 17,
+      "hash": "0xbdc37547494101e2f122506fd62ac690bb01c5f04b004451551d04e5056f97cc",
+      "parent": "0xa51f126a8df09e212bbd60e7dc81644a12dfa7403505bb11c3b0120fa5fffa7f",
+      "tx": "0xd0bca09d596502b46d5c70df5029e98268e2574d7300bd7342fc2f8504b5c0bf",
+      "role": "reconciler",
+      "method": "confirm",
+      "result": "ok",
+      "gas": 51101,
+      "logs": [
+        {
+          "event": "Recorded",
+          "digest": "0xc2b33642d6017ebec3bc7bfe4d21d35681e1fa766c23191cc50e7ab9af3c014d",
+          "sequence": 3
+        }
+      ]
+    },
+    {
+      "height": 18,
+      "hash": "0x7300656ea459ab38c6057a3f6d30413e34b384f6a7b2d412e81947e5fb35a944",
+      "parent": "0xbdc37547494101e2f122506fd62ac690bb01c5f04b004451551d04e5056f97cc",
+      "tx": "0x23a586962dbb0017bf6ad098b5b09f0cb19ad95498cf03dcf87ab9b1fcbfc19a",
+      "role": "lender",
+      "method": "submit",
+      "result": "ok",
+      "gas": 47630,
+      "logs": [
+        {
+          "event": "Submitted",
+          "digest": "0xe400dfa67c5e3605e035093ed58e8b5cdf472567dd1572fea4669b14a267fd99",
+          "sequence": null
+        }
+      ]
+    },
+    {
+      "height": 19,
+      "hash": "0x756907e2665a81383e23202a45f4a9027e515b0149119f1ba18cee53d43d73b6",
+      "parent": "0x7300656ea459ab38c6057a3f6d30413e34b384f6a7b2d412e81947e5fb35a944",
+      "tx": "0x81bfa8230b8fbb5c6cff6aeeb75a199353921619ded315ce9354081bafeaa582",
+      "role": "reconciler",
+      "method": "confirm",
+      "result": "ok",
+      "gas": 51089,
+      "logs": [
+        {
+          "event": "Recorded",
+          "digest": "0xe400dfa67c5e3605e035093ed58e8b5cdf472567dd1572fea4669b14a267fd99",
+          "sequence": 4
+        }
+      ]
+    },
+    {
+      "height": 20,
+      "hash": "0xfade42538d5354c01fe3ae57cb2e9404f382deefdeaa80233459dc340f7e87e3",
+      "parent": "0x756907e2665a81383e23202a45f4a9027e515b0149119f1ba18cee53d43d73b6",
+      "tx": "0x1f7972a7e22382db6a505cfe8426d37ec5f1ceb4e2fd52d5b7a59390f80a8afb",
+      "role": "lender",
+      "method": "submit",
+      "result": "Duplicate",
+      "gas": 26346,
+      "logs": []
+    },
+    {
+      "height": 21,
+      "hash": "0x73b8c2e60c00c3598934426196c2e7063395ed407c00ab9eeda8987fbd74ac26",
+      "parent": "0xfade42538d5354c01fe3ae57cb2e9404f382deefdeaa80233459dc340f7e87e3",
+      "tx": "0xcf78844b27e6800df1f3b7db73ca0afda5da5791170d29bd39aabce42e52b170",
+      "role": "reconciler",
+      "method": "confirm",
+      "result": "Unknown",
+      "gas": 24134,
+      "logs": []
+    },
+    {
+      "height": 22,
+      "hash": "0x7f5ef2f2502bbb8fc00b6725464b01594ccad20f1098a10ba50720df4cbb44ee",
+      "parent": "0x73b8c2e60c00c3598934426196c2e7063395ed407c00ab9eeda8987fbd74ac26",
+      "tx": "0xc2e846144844c6d7d6a52c7d8e148cddc7f8acc0a4f77073a5183c2fbdaf7a37",
+      "role": "lender",
+      "method": "cancel",
+      "result": "Unknown",
+      "gas": 24111,
+      "logs": []
+    }
+  ]
+}

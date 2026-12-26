@@ -1,0 +1,25 @@
+{
+  "name": "valo-evidence-lab",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Local Ethereum VM settlement-evidence lab. No RPC endpoints, real keys or real currency.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node run.mjs",
+    "source-test": "node src/cli.mjs"
+  },
+  "devDependencies": {
+    "@ethereumjs/block": "10.2.0",
+    "@ethereumjs/common": "10.2.0",
+    "@ethereumjs/tx": "10.2.0",
+    "@ethereumjs/util": "10.2.0",
+    "@ethereumjs/vm": "10.2.0",
+    "esbuild": "0.25.12",
+    "ethers": "6.18.0",
+    "solc": "0.8.30"
+  }
+}

@@ -1,0 +1,212 @@
+// No external dependencies. Each HTTP test uses an isolated, temporary SQLite database.
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {randomUUID} from 'node:crypto'
+import {DatabaseSync} from 'node:sqlite'
+import {seed,summary,change,project,assess,terms,sample} from './engine.mjs'
+const edit=(s,actor,action,args={})=>change(s,actor,{action,...args})
+const fresh=()=>seed('new')
+const profile=()=>edit(fresh(),'sme','profile',{name:'Case One',market:'Abuja',reg:'DEMO-1023'})
+const apply=(arg={})=>edit(profile(),'sme','apply',{selected:['cedar','grove'],purpose:'Inventory',amount:2e8,consent:true,...arg})
+const review=(arg={})=>edit(apply(arg),'ops','verify',{verified:true})
+const offer=(s,k='cedar',bps=900)=>edit(s,k,'offer',{reason:'Verified sample records',bps})
+const accept=(s=seed())=>edit(s,'sme','accept',{bank:'cedar',revision:4,confirm:true})
+const active=()=>edit(accept(),'cedar','release')
+const pay=(s,amount,ref='test-ref')=>edit(s,'sme','payment',{amount,ref})
+const advance=(s,days)=>edit(s,'ops','advance',{days})
+const decline=(s,k='cedar')=>edit(s,k,'decline',{reason:'Insufficient evidence'})
+test('synthetic receipts are net of four excluded categories',()=>{
+ const c=assess(sample);assert.deepEqual(c.sales,[4800000,5100000,5000000,5300000,5200000,5600000]);assert.equal(c.inflow,5150000)
+})
+test('10% stress and two-thirds cap match the worked example',()=>{
+ const {stress,cap,max}=assess(sample);assert.deepEqual([stress,cap,max],[143500000,95666666,263302700])
+})
+test('negative values, short statements and overcounted exclusions stop submission',()=>{
+ assert.throws(()=>assess(sample.slice(1)))
+ for(let val of [-1,9e8]){
+  let x=structuredClone(sample);x[0][1]=val;assert.throws(()=>assess(x))
+ }
+})
+test('zero sales and weak affordability give no capacity',()=>{
+ assert.equal(assess(sample.map(()=>[0,0,0,0,0,10,0])).max,0)
+ assert.throws(()=>apply({amount:263302800}),/indicative limit/)
+})
+test('consent and approved lender list are mandatory',()=>{
+ for(const arg of [{selected:[]},{selected:['ops']},{consent:false}])assert.throws(()=>apply(arg))
+})
+test('no lender file before verification or without sharing',()=>{
+ assert.equal(project(apply(),'grove').case,undefined)
+ assert.equal(project(review({selected:['cedar']}),'grove').case,undefined)
+ assert.throws(()=>offer(review({selected:['cedar']}),'grove'))
+})
+test('zero, one and two separate offers with rival bid isolation',()=>{
+ let s=review()
+ assert.equal(Object.keys(s.case.offers).length,0)
+ s=offer(s);assert.equal(Object.keys(s.case.offers).length,1)
+ assert.deepEqual(project(s,'grove').case.offers,{})
+ s=offer(s,'grove',1050)
+ assert.equal(s.case.offers.grove.total-s.case.offers.cedar.total,3000000)
+ assert.deepEqual(Object.keys(project(s,'cedar').case.offers),['cedar'])
+})
+test('capital provider receives no borrower data',()=>{
+ assert.deepEqual(Object.keys(project(seed('late'),'fund')).sort(),['actor','day','stats','version'])
+})
+test('underwriter alone may offer and fund, operations cannot override',()=>{
+ assert.throws(()=>offer(review(),'ops'));assert.throws(()=>edit(accept(),'ops','release'))
+ assert.throws(()=>edit(accept(),'grove','release'))
+})
+test('information request blocks offer until applicant replies',()=>{
+ const s=edit(review(),'cedar','request',{reason:'Stock cycle?'})
+ assert.throws(()=>offer(s))
+ const x=edit(s,'sme','reply',{bank:'cedar',text:'30 days'})
+ assert.equal(project(x,'grove').case.notes.length,0);assert.equal(offer(x).case.offers.cedar.bps,900)
+})
+test('both declined, withdraw and revoke lender access',()=>{
+ const s=decline(decline(seed()),'grove')
+ assert.equal(Object.keys(s.case.offers).length,0)
+ assert.equal(project(edit(s,'sme','withdraw'),'cedar').case,undefined)
+})
+test('stale revisions and repeated acceptance are rejected',()=>{
+ assert.throws(()=>accept(offer(seed(),'cedar',1100)),/changed/)
+ assert.throws(()=>accept(accept()));assert.throws(()=>edit(accept(),'sme','withdraw'))
+})
+test('price and instalment caps enforced at offer time',()=>{
+ assert.throws(()=>offer(review(),'cedar',0))
+ assert.throws(()=>offer(review({amount:260000000}),'cedar',2300))
+})
+test('terms reconcile to the kobo across 500 price and amount combinations',()=>{
+ for(let i=0;i<500;i++){
+   const t=terms((2000000+i)*100,500+i)
+   assert.equal(t.instalments.reduce((a,r)=>a+r.amount,0),t.total)
+   assert.equal(t.instalments.reduce((a,r)=>a+r.interest,0),t.charge)
+ }
+})
+test('9% flat charge and 69.57% effective annual cost, no borrower fee',()=>{
+ const t=terms(2e8,900)
+ assert.deepEqual(t.instalments.map(r=>r.amount),[72666667,72666667,72666666])
+ assert.equal((t.annual*100).toFixed(2),'69.57');assert.equal(t.fee,3000000)
+})
+test('non-positive, fractional, excessive and duplicate receipts are blocked',()=>{
+ const s=active()
+ for(const amount of [-1,0,1.1,218000001])assert.throws(()=>pay(s,amount))
+ assert.throws(()=>pay(pay(s,1),5),/already/)
+})
+test('partial payment first covers interest and then principal',()=>{
+ let s=pay(active(),7000000)
+ assert.equal(summary(s).earned,6000000)
+ assert.equal(summary(s).deployed,199000000)
+})
+test('full lifecycle reconciles with local Ethereum evidence',()=>{
+ const rows=JSON.parse(readFileSync(new URL('./ethereum/evidence.json',import.meta.url))).receipts
+ let s=active();assert.equal(s.journal[0].amount,rows[0].principalKobo)
+ assert.equal(s.journal[1].amount,rows[0].feeKobo)
+ for(let [i,r] of rows.slice(1).entries()){
+   s=pay(advance(s,30),[72666667,72666667,72666666][i],'REC-'+i)
+   assert.equal(s.case.receipts[i].interest,r.interestKobo)
+   assert.equal(s.case.receipts[i].principal,r.principalKobo)
+   assert.equal(new Date(Date.UTC(2027,0,1+s.day)).toISOString().slice(0,10),r.date)
+ }
+ const m=summary(s)
+ assert.equal(s.journal.length,8);assert.equal(m.status,'Repaid')
+ assert.equal(m.outstanding,0);assert.equal(m.paid,218000000);assert.equal(m.earned-m.fee,15000000)
+ assert.equal(s.journal.reduce((v,r)=>v+r.amount,0),421000000)
+})
+test('missed payment, 90-day default threshold, write-off and recovery',()=>{
+ let s=advance(active(),119)
+ assert.equal(summary(s).lateDays,89)
+ assert.throws(()=>edit(s,'cedar','default',{reason:'Late'}))
+ s=edit(advance(s,1),'cedar','default',{reason:'90 days overdue'})
+ s=edit(s,'ops','writeoff');assert.equal(summary(s).loss,2e8)
+ assert.throws(()=>edit(s,'ops','writeoff'))
+ s=pay(s,56000000);assert.equal(summary(s).recovered,50000000);assert.equal(summary(s).deployed,15e7)
+})
+test('complaint intake, response, and protected lender decision',()=>{
+ let s=edit(seed(),'sme','ticket',{text:'Please review'})
+ assert.throws(()=>edit(s,'cedar','resolve',{id:0,answer:'No'}))
+ s=edit(s,'ops','resolve',{id:0,answer:'Review complete'})
+ assert.equal(s.tickets[0].answer,'Review complete')
+})
+test('operations can pause and reactivate users without changing their terms',()=>{
+ let s=edit(seed(),'ops','access',{user:'cedar',pause:true})
+ assert.ok(project(s,'cedar').denied)
+ assert.throws(()=>offer(s));assert.throws(()=>accept(s))
+ s=edit(s,'ops','access',{user:'cedar',pause:false})
+ assert.equal(accept(s).case.chosen,'cedar')
+})
+const port=Number(process.env.TEST_PORT||18765)
+const host='http://127.0.0.1:'+port
+const dir=mkdtempSync(join(tmpdir(),'valo-')),dbfile=join(dir,'test.db')
+let child
+async function start(register=false){
+ child=spawn(process.execPath,['server.mjs',...(register?['--register']:[])],{env:{...process.env,PORT:String(port),VALO_DB:dbfile}})
+ child.stderr.on('data',m=>process.stderr.write(m))
+ await once(child.stdout,'data')
+}
+async function stop(){
+ if(child&&child.exitCode===null){child.kill();await once(child,'exit')}
+}
+async function send(endpoint,data,cookie='',override={}){
+ const response=await fetch(host+'/api/'+endpoint,{method:data?'POST':'GET',headers:{'content-type':'application/json','X-Valo':'local',Cookie:cookie,...override},body:data?JSON.stringify(data):undefined})
+ return {cookie:response.headers.get('set-cookie')?.split(';')[0],status:response.status,json:await response.json()}
+}
+test('HTTP server, sessions, transactional controls and SQLite',async t=>{
+ try{
+   await start()
+   await t.test('reject missing session, foreign origin and wrong password',async()=>{
+     assert.equal((await send('action',{})).status,401)
+     assert.equal((await send('state',null,'',{Origin:'https://foreign.invalid'})).status,403)
+     assert.equal((await send('login',{account:'sme',pass:'bad'})).status,401)
+   })
+   const a=await send('login',{account:'sme',pass:'merchant-27'})
+   const b=await send('login',{account:'cedar',pass:'cedar-27'})
+   const g=await send('login',{account:'grove',pass:'grove-27'})
+   function op(session,version,data,id=randomUUID()){return send('action',{id,version,data},session.cookie)}
+   await t.test('session isolation blocks cross-lender offer and access to private data',async()=>{
+     assert.deepEqual(Object.keys(b.json.case.offers),['cedar'])
+     assert.equal((await op(g,5,{action:'accept',bank:'cedar',revision:4,confirm:true})).status,403)
+   })
+   const d={action:'accept',bank:'cedar',revision:4,confirm:true}
+   await t.test('two simultaneous acceptance attempts commit exactly once',async()=>{
+     const results=await Promise.all([op(a,5,d),op(a,5,d)])
+     assert.deepEqual(results.map(r=>r.status).sort(),[200,409])
+     assert.equal((await send('state',null,g.cookie)).json.case,undefined)
+   })
+   await t.test('replayed disbursement ID, body mismatch and stale controls',async()=>{
+     const ref=randomUUID()
+     for(let i=0;i<2;i++)assert.equal((await op(b,6,{action:'release'},ref)).status,200)
+     assert.equal((await op(b,6,{action:'default'},ref)).status,409)
+     assert.equal((await op(b,6,{action:'release'})).status,409)
+   })
+   await t.test('duplicate settlement events after simulated connection loss',async()=>{
+     const id=randomUUID(),d={action:'payment',amount:72666667,ref:'REF-001'}
+     await op(a,7,d,id)
+     const repeated=await op(a,7,d,id)
+     assert.equal(repeated.json.stats.paid,72666667)
+     assert.equal((await op(a,8,d)).status,409)
+   })
+   await stop();await start()
+   await t.test('restart preserves one receipt and four posting pairs',async()=>{
+     assert.equal((await send('state',null,a.cookie)).json.stats.paid,72666667)
+     let db=new DatabaseSync(dbfile,{readOnly:true})
+     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM postings').get().n,4)
+     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM audit').get().n,8)
+     db.close()
+   })
+   await t.test('logout invalidates the session on the server',async()=>{
+     await send('logout',{},a.cookie)
+     assert.equal((await send('state',null,a.cookie)).json.actor,undefined)
+   })
+   await stop();rmSync(dbfile);await start(true)
+   await t.test('invite-only registration works once on a fresh tenant',async()=>{
+     const signup={account:'pilot-one',pass:'synthetic-only',invite:'GUDU-2027'}
+     assert.equal((await send('register',{...signup,invite:''})).status,403)
+     assert.equal((await send('register',signup)).json.actor,'sme')
+     assert.equal((await send('register',signup)).status,403)
+   })
+ }finally{await stop();rmSync(dir,{force:true,recursive:true})}
+})

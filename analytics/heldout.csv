@@ -1,0 +1,25 @@
+ref,memo,kobo,actual
+S01,POS settlement for terminal 033,4500000,sale
+S02,Customer invoice paid 3991,2500000,sale
+S03,NIP transfer for tiles from customer,4100000,sale
+S04,Deposit against stock order,3500000,sale
+S05,Goods returned to buyer paid in full,5800000,sale
+S06,Trade customer loan desk buys goods,51000000,sale
+I01,Transfer own trading account,5000000,internal
+I02,Director float,2300000,internal
+I03,Internal account topup,4000000,internal
+I04,Funds injection proprietor,3900000,internal
+I05,Transfer from store sales,4400000,internal
+I06,Incoming NIP credit 10:21,2600000,internal
+F01,Advance credit from lender,5500000,financing
+F02,New facility drawdown,5900000,financing
+F03,Microfinance loan proceeds paid,4800000,financing
+F04,Payout for working capital,4100000,financing
+F05,Stock finance transferred by bank,4300000,financing
+F06,Quickcash business support,6000000,financing
+R01,Chargeback reversed by bank,3100000,reversal
+R02,Failed debit NIP,3400000,reversal
+R03,Card refund for failed payment,4200000,reversal
+R04,Reversal credit 772,4300000,reversal
+R05,Merchant settlement correction,5600000,reversal
+R06,Returned erroneous transfer,3100000,reversal

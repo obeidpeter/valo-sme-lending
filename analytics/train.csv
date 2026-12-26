@@ -1,0 +1,41 @@
+class,memo
+sale,POS credit sales
+sale,Merchant terminal settlement
+sale,Customer paid invoice
+sale,Store sales proceeds
+sale,Goods cash sale
+sale,NIP customer payment
+sale,Merchant card payment
+sale,POS daily settlement
+sale,Wholesale order paid
+sale,Invoice for goods
+internal,Own funds transfer
+internal,Director account movement
+internal,Internal sweep transfer
+internal,Transfer between own accounts
+internal,Owner cash injection
+internal,Capital from proprietor
+internal,Own account topup
+internal,Transfer from director
+internal,Internal float movement
+internal,Treasury sweep
+financing,Loan proceeds
+financing,Bank loan disbursement
+financing,SME credit facility
+financing,Working capital drawdown
+financing,Facility paid by MFB
+financing,Overdraft credit
+financing,Debt advance
+financing,Loan advance
+financing,Lender payout
+financing,Stock finance disbursement
+reversal,ATM reversal
+reversal,Duplicate payment refund
+reversal,Reversal of debit
+reversal,Failed NIP refund
+reversal,Card chargeback credit
+reversal,Reversal bank fee
+reversal,Returned debit
+reversal,Failed transfer reversed
+reversal,Charge refund
+reversal,Transfer error reversal

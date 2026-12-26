@@ -1,0 +1,220 @@
+{
+  "compiler": "0.8.30+commit.73712a01.Emscripten.clang",
+  "settings": {
+    "evmVersion": "shanghai",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.deployedBytecode.object"
+        ]
+      }
+    }
+  },
+  "sourceSHA256": "f8155328155435196222eaa180cc9beb55f55e9b0427cc9c2a5532795e8f159f",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "checker",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "Duplicate",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Forbidden",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidDigest",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidRole",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "Unknown",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        }
+      ],
+      "name": "Cancelled",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "sequence",
+          "type": "uint256"
+        }
+      ],
+      "name": "Recorded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        }
+      ],
+      "name": "Submitted",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "accepted",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        }
+      ],
+      "name": "cancel",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        }
+      ],
+      "name": "confirm",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "count",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "lender",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "name": "pending",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "reconciler",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "digest",
+          "type": "bytes32"
+        }
+      ],
+      "name": "submit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60c060405234801561000f575f5ffd5b5060405161058038038061058083398101604081905261002e9161007f565b6001600160a01b038116158061004c57506001600160a01b03811633145b1561006a57604051636caa20b560e11b815260040160405180910390fd5b336080526001600160a01b031660a0526100ac565b5f6020828403121561008f575f5ffd5b81516001600160a01b03811681146100a5575f5ffd5b9392505050565b60805160a05161049f6100e15f395f818160dc01526101a501525f8181610152015281816102930152610349015261049f5ff3fe608060405234801561000f575f5ffd5b5060043610610085575f3560e01c80638642afd1116100585780638642afd11461012b578063bcead63e1461014d578063c4d252f514610174578063d9caa3d214610187575f5ffd5b806306661abd146100895780631808eeb8146100a557806339f87a57146100d7578063797af62714610116575b5f5ffd5b61009260025481565b6040519081526020015b60405180910390f35b6100c76100b336600461042e565b5f6020819052908152604090205460ff1681565b604051901515815260200161009c565b6100fe7f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b03909116815260200161009c565b61012961012436600461042e565b61019a565b005b6100c761013936600461042e565b60016020525f908152604090205460ff1681565b6100fe7f000000000000000000000000000000000000000000000000000000000000000081565b61012961018236600461042e565b610288565b61012961019536600461042e565b61033e565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146101e357604051631dd2188d60e31b815260040160405180910390fd5b5f8181526020819052604090205460ff166102115760405163019ec8b360e31b815260040160405180910390fd5b5f81815260208181526040808320805460ff19908116909155600192839052908320805490911690911790556002805483927fba2925d31b8b65e1ec395650a2df2746e4527adf5656846d90e42919973d9ef6929161026f90610445565b918290555060405190815260200160405180910390a250565b336001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016146102d157604051631dd2188d60e31b815260040160405180910390fd5b5f8181526020819052604090205460ff166102ff5760405163019ec8b360e31b815260040160405180910390fd5b5f81815260208190526040808220805460ff191690555182917fbaa1eb22f2a492ba1a5fea61b8df4d27c6c8b5f3971e63bb58fa14ff72eedb7091a250565b336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461038757604051631dd2188d60e31b815260040160405180910390fd5b806103a557604051633e78eb9360e01b815260040160405180910390fd5b5f8181526020819052604090205460ff16806103ce57505f8181526001602052604090205460ff165b156103ec576040516306ca7a9d60e21b815260040160405180910390fd5b5f81815260208190526040808220805460ff191660011790555182917fe4142e56e449251d27732d585248d507994e400fc19184ce6158f1263cdc9e1b91a250565b5f6020828403121561043e575f5ffd5b5035919050565b5f6001820161046257634e487b7160e01b5f52601160045260245ffd5b506001019056fea264697066735822122045d1c28f82dbfd49db3e8e905af2a680010372f448ab508630165ad3814a7fff64736f6c634300081e0033"
+}

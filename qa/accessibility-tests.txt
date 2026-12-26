@@ -1,0 +1,20 @@
+Chromium 158.0.8127.0
+390 home {'passes': 20, 'manual': 1, 'violations': []}
+390 loan {'passes': 16, 'manual': 0, 'violations': []}
+390 help {'passes': 18, 'manual': 1, 'violations': []}
+390 cash {'passes': 23, 'manual': 1, 'violations': []}
+390 role controls {'passes': 15, 'manual': 1, 'violations': []}
+390 cedar {'passes': 20, 'manual': 0, 'violations': []}
+390 ops {'passes': 20, 'manual': 1, 'violations': []}
+390 fund {'passes': 17, 'manual': 1, 'violations': []}
+1440 home {'passes': 20, 'manual': 1, 'violations': []}
+1440 loan {'passes': 16, 'manual': 0, 'violations': []}
+1440 help {'passes': 18, 'manual': 1, 'violations': []}
+1440 cash {'passes': 22, 'manual': 1, 'violations': []}
+1440 role controls {'passes': 15, 'manual': 1, 'violations': []}
+1440 cedar {'passes': 20, 'manual': 0, 'violations': []}
+1440 ops {'passes': 19, 'manual': 0, 'violations': []}
+1440 fund {'passes': 17, 'manual': 1, 'violations': []}
+16 axe-core views surveyed. 0 views with automated violations.
+Simulated 500 kbps down, 200 kbps up, 150ms latency, 390px. Cold sign-in visible in 1.81 seconds.
+Sign-in submission to visible loan offers 0.35 seconds.

@@ -1,0 +1,13 @@
+{
+  "name": "valo-inventory-sandbox",
+  "description": "Local, synthetic inventory finance application",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test.mjs",
+    "build": "node bundle.mjs"
+  }
+}
