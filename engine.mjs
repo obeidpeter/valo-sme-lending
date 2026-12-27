@@ -75,27 +75,64 @@ export function check(ok, msg = 'Action unavailable', status = 400) {
 function requireRole(ok) {
   check(ok, 'Permission denied', 403)
 }
-// Everything here is invented, so an email address or a phone, bank or identity number has no place in it. Dates and times are fine.
-export const contact = s => {
-  const t = String(s)
+// Everything here is invented, so an email address or a phone, bank or identity number has no place in it.
+// Dates, times and amounts are fine, so they are blanked first and their digits never count as a number.
+//
+// Each pattern below applies only where the text just before it fits: a time is not the tail of a longer
+// number, for example. A look-behind would say that in one pattern, but Safari before 16.4 cannot parse one
+// and would then run none of this file. So blank() tries each [not straight after, pattern] pair place by place.
+const blank = (text, word, ...rules) => {
+  let out = ''
+  let i = 0
+  while (i < text.length) {
+    let end = 0
+    for (const [notAfter, pattern] of rules) {
+      if (notAfter.test(text.slice(Math.max(0, i - 2), i))) continue
+      pattern.lastIndex = i
+      if (pattern.test(text)) {
+        end = pattern.lastIndex
+        break
+      }
+    }
+    if (end > i) {
+      out += word
+      i = end
+    } else out += text[i++]
+  }
+  return out
+}
+const time = [/[\d:]$/, /([01]?\d|2[0-3]):[0-5]\d(?![\d:])/y]
+// Year first or day first, with one kind of mark between the parts.
+const day = [
+  /[\d./-]$/,
+  /((19|20)\d\d([-./])(0?[1-9]|1[0-2])\3(0?[1-9]|[12]\d|3[01])|(0?[1-9]|[12]\d|3[01])([-./])(0?[1-9]|1[0-2])\7((19|20)?\d\d))(?![./-]?\d)/y,
+]
+const kobo = [/[\d.]$/, /[1-9]\d{0,8}\.\d\d(?!\.?\d)/uy]
+const thousands = [/[+\d] ?$/, /[1-9]\d{0,2}( \d{3}){1,2}(?![ \p{Pd}]?\d)/uy]
+const address = /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu
+const numbers = [
+  // Ten digits in a row
+  /\d{10}/u,
+  // Eleven digits in groups
+  /(\d[\s()_\p{Pd}]*){11}/u,
+  // Sixteen digits in fours: a card
+  /[3-6]\d{3}[./](\d{4}[./]){2}\d{4}/u,
+  // A number that starts with + or with 234
+  /(\+|(^|\D)234)([\s.()/_\p{Pd}]*\d){10}/u,
+  // A mobile number with any marks between its digits
+  /(^|\D)0[\s.:()/_\p{Pd}]*[789][\s.:()/_\p{Pd}]*[01](([\s.:()/_\p{Pd}]|,(?!\s))*\d){8}/u,
+  // An account number that starts with 0
+  /(^|[^\p{L}\p{Pd}\d.,])0(\s?\d){9}/u,
+]
+const plain = s => {
+  const text = String(s)
     .normalize('NFKC')
     .replace(/\p{Cf}/gu, '')
-    .replace(/(?<![\d:])([01]?\d|2[0-3]):[0-5]\d(?![\d:])/g, 'time')
-    .replace(
-      /(?<![\d.\/-])((19|20)\d\d([-.\/])(0?[1-9]|1[0-2])\3(0?[1-9]|[12]\d|3[01])|(0?[1-9]|[12]\d|3[01])([-.\/])(0?[1-9]|1[0-2])\7((19|20)?\d\d))(?![.\/-]?\d)/g,
-      'date',
-    )
-    .replace(
-      /(?<![\d.])[1-9]\d{0,8}\.\d\d(?!\.?\d)|(?<![+\d] ?)[1-9]\d{0,2}( \d{3}){1,2}(?![ \p{Pd}]?\d)/gu,
-      'amount',
-    )
-  // An address. Then ten digits in a row, eleven in groups, sixteen in fours, a mobile number with any marks between, or an account number that starts with 0.
-  return (
-    /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t) ||
-    /\d{10}|(\d[\s()_\p{Pd}]*){11}|[3-6]\d{3}[.\/](\d{4}[.\/]){2}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01](([\s.:()\/_\p{Pd}]|,(?!\s))*\d){8}|(?<![\p{L}\p{Pd}\d.,])0(\s?\d){9}/u.test(
-      t,
-    )
-  )
+  return blank(blank(blank(text, 'time', time), 'date', day), 'amount', kobo, thousands)
+}
+export const contact = s => {
+  const t = plain(s)
+  return address.test(t) || numbers.some(pattern => pattern.test(t))
 }
 function line(s, n = 120) {
   check(
