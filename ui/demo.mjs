@@ -231,50 +231,47 @@ function controls() {
   const s = app.state
   const m = s.stats || {}
   const moves = m.outstanding > 0 && !app.stale
-  app.popup(
-    'Demo controls',
-    `<div class="stack controls">
-  <p class="small">One fictional case, five roles. ` +
-      `Operations has two handlers, so one can check the other’s work. ` +
-      `Switching a persona changes the view in this browser. ` +
-      `It never grants access to the authenticated local edition.</p>
-  <section><h3>Change role</h3><div class="roles">${people
-    .map(
-      ([k, i]) =>
-        `<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k === persona()}">` +
-        `${ico(i, 20)}<span><b>${called(k)}</b><small>${
-          k === persona() ? 'Open now' : menus[roleOf(k)].label
-        }</small></span></button>`,
-    )
-    .join('')}</div></section>
-  <section><h3>Load a sample</h3><p class="small">This replaces the example that is open now.</p><div class="chips">${Object.entries(
-    samples,
-  )
-    .map(
-      ([k, l]) =>
-        `<button type="button" class="chip" data-act="sample:${k}" ${app.stale ? 'disabled' : ''}>${l}</button>`,
-    )
-    .join('')}</div></section>
-  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this example.${
-    moves ? '' : ' You can move it once a loan has been released and is still owed.'
-  }</p><div class="chips">${[1, 30, 91]
-    .map(
-      n =>
-        `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>+ ${n} day${n > 1 ? 's' : ''}</button>`,
-    )
-    .join('')}</div></section>
-  <section><h3>Saving</h3>${saving()}<details>` +
-      `<summary>What survives a reset?${ico('plus', 16)}</summary><div class="inner">${survives}</div>` +
-      `</details></section>
-  <section><h3>Evidence and research</h3><div class="links">${[
+  const intro =
+    `One fictional case, five roles. ` +
+    `Operations has two handlers, so one can check the other’s work. ` +
+    `Switching a persona changes the view in this browser. ` +
+    `It never grants access to the authenticated local edition.`
+  const roleButton = ([k, i]) =>
+    `<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k === persona()}">` +
+    `${ico(i, 20)}<span><b>${called(k)}</b>` +
+    `<small>${k === persona() ? 'Open now' : menus[roleOf(k)].label}</small></span></button>`
+  const sampleChip = ([k, l]) =>
+    `<button type="button" class="chip" data-act="sample:${k}" ${app.stale ? 'disabled' : ''}>` +
+    `${l}</button>`
+  const dayChip = n =>
+    `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>` +
+    `+ ${n} day${n > 1 ? 's' : ''}</button>`
+  const today =
+    `Today is ${date(s.day)} in this example.` +
+    (moves ? '' : ' You can move it once a loan has been released and is still owed.')
+  const kept =
+    `<details><summary>What survives a reset?${ico('plus', 16)}</summary>` +
+    `<div class="inner">${survives}</div></details>`
+  const pages = [
     ['lab', 'Cedar receipt replay'],
     ['triage', 'Memo triage example'],
     ['facilities', 'Three sample facilities'],
     ['routes', 'Funding routes compared'],
     ['decisions', 'Before any live pilot'],
   ]
-    .map(([k, l]) => link('#/app/' + k, l))
-    .join('')}</div></section></div>`,
+  const links = pages.map(([k, l]) => link('#/app/' + k, l)).join('')
+  // The parts above, in the order the window shows them.
+  app.popup(
+    'Demo controls',
+    `<div class="stack controls">
+  <p class="small">${intro}</p>
+  <section><h3>Change role</h3><div class="roles">${people.map(roleButton).join('')}</div></section>
+  <section><h3>Load a sample</h3><p class="small">This replaces the example that is open now.</p>
+    <div class="chips">${Object.entries(samples).map(sampleChip).join('')}</div></section>
+  <section><h3>Move the date</h3><p class="small">${today}</p>
+    <div class="chips">${[1, 30, 91].map(dayChip).join('')}</div></section>
+  <section><h3>Saving</h3>${saving()}${kept}</section>
+  <section><h3>Evidence and research</h3><div class="links">${links}</div></section></div>`,
     { wide: true },
   )
 }

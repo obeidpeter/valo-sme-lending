@@ -114,19 +114,16 @@ const fullTerms = t =>
     pair('Effective annual cost', pct(t.annual)),
     t.instalments.map(i => pair('Pay on ' + date(i.day), ...exact(i.amount))),
   )
-const flat = live =>
-  details(
+const flat = live => {
+  const each = ([k, t]) =>
+    `${short(k)} charges ${t.bps / 100}% of ${ng(t.amount)}, which is ${ng(t.charge)}.`
+  return details(
     'How the flat charge works',
-    `<p>${live
-      .map(
-        ([k, t]) =>
-          `${short(k)} charges ${t.bps / 100}% of ${ng(t.amount)}, which is ${ng(t.charge)}.`,
-      )
-      .join(
-        ' ',
-      )} You repay in three parts, so you owe less each month while the charge stays the same. ` +
+    `<p>${live.map(each).join(' ')} You repay in three parts, ` +
+      `so you owe less each month while the charge stays the same. ` +
       `That is why the effective annual cost is much higher.</p>`,
   )
+}
 const revised = (k, t) =>
   t.edition > 1 && t.was
     ? tell(
@@ -387,6 +384,9 @@ function order() {
   const held = one ? null : quoted(c).quotes[0]
   const priced = one ? t[0] : held?.[1]
   const p = e && (priced ? profit(priced).profit : e.sales - a.amount - e.costs)
+  // "9% and 10.5% flat charges work", or "9% flat charge works" when the rates are one.
+  const rates = [...new Set(t.map(x => x.bps / 100 + '%'))]
+  const charges = `${rates.join(' and ')} flat charge${rates.length > 1 ? 's work' : ' works'}`
   return {
     title,
     sub:
@@ -405,13 +405,7 @@ function order() {
             one
               ? box(
                   'Three payments over 90 days',
-                  compareTable(live) +
-                    to(
-                      'loan',
-                      `How the ${[...new Set(t.map(o => o.bps / 100 + '%'))].join(
-                        ' and ',
-                      )} flat charge${t[1] && t[0].bps !== t[1].bps ? 's work' : ' works'}`,
-                    ),
+                  compareTable(live) + to('loan', `How the ${charges}`),
                 )
               : box(
                   'Where each lender stands',
@@ -922,6 +916,27 @@ function loan() {
               'Read this quote on its own terms.',
           ]
         : [n.title, n.text]
+  // The owner's own figures, with the result beside them as they type.
+  const testCard = () => {
+    const focus = app.route.arg === 'figures' ? ' data-focus="show"' : ''
+    const fields = form(
+      'ownEstimate',
+      `<div class="stack" data-input="ownEstimate">${orderFields(o)}</div>` +
+        `<p class="small">Saving tells the lenders your figures changed. Their quotes stay the same.</p>`,
+      'Save these figures',
+      { kind: 'light' },
+    )
+    const parts = a.order
+      ? outcome(o, shown.quotes, shown.hold)
+      : [tell('Enter the sales you expect.', 'The result appears here as you type.'), '']
+    const slot = (h, i) => `<div id="own-out${i}" ${i ? '' : 'aria-live="polite"'}>${h}</div>`
+    return card(
+      `<h2 id="own-figures"${focus}>Test other figures</h2>` +
+        `<p>The stock costs ${ng(a.amount)}. Change your figures to test it.</p>` +
+        `<div class="own-even">${fields}<div>${parts.map(slot).join('')}</div></div>` +
+        (shown.quotes.length ? flat(shown.quotes) : ''),
+    )
+  }
   return {
     title,
     sub,
@@ -936,22 +951,7 @@ function loan() {
               'Change the order',
             )}${leave}${to('cash', 'Check the statement')}</div>`,
           )
-        : card(
-            `<h2 id="own-figures"${
-              app.route.arg === 'figures' ? ' data-focus="show"' : ''
-            }>Test other figures</h2><p>The stock costs ${ng(a.amount)}. Change your figures to test it.</p><div class="own-even">${form(
-              'ownEstimate',
-              `<div class="stack" data-input="ownEstimate">${orderFields(o)}</div>` +
-                `<p class="small">Saving tells the lenders your figures changed. Their quotes stay the same.</p>`,
-              'Save these figures',
-              { kind: 'light' },
-            )}<div>${(a.order
-              ? outcome(o, shown.quotes, shown.hold)
-              : [tell('Enter the sales you expect.', 'The result appears here as you type.'), '']
-            )
-              .map((h, i) => `<div id="own-out${i}" ${i ? '' : 'aria-live="polite"'}>${h}</div>`)
-              .join('')}</div></div>${shown.quotes.length ? flat(shown.quotes) : ''}`,
-          ) + `<div>${leave}</div>`,
+        : testCard() + `<div>${leave}</div>`,
     ),
   }
 }

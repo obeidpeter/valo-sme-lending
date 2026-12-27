@@ -230,49 +230,40 @@ function controls() {
   const m = s.stats || {}
   const ops = app.role === 'ops'
   const moves = ops && m.outstanding > 0
-  app.popup(
-    'Demo controls',
-    `<div class="stack controls"><p class="small">You are signed in as ${
-      app.role === 'sme' && s.account !== 'sme'
-        ? 'the owner'
-        : ops
-          ? desk[s.seat ?? 0]
-          : users[app.role].name
-    } with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>
-  ${
-    ops
-      ? `<section><h3>Load a sample</h3><p class="small">This replaces the case for every account.</p><div class="chips">${Object.entries(
-          samples,
-        )
-          .map(
-            ([k, l]) => `<button type="button" class="chip" data-act="sample:${k}">${l}</button>`,
-          )
-          .join('')}</div></section>
-  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this case.</p><div class="chips">${[
-    1, 30, 91,
-  ]
-    .map(
-      n =>
-        `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>+ ${n} day${n > 1 ? 's' : ''}</button>`,
-    )
-    .join('')}</div></section>`
-      : notice('Only Operations can load a sample or move the date.')
-  }
-  <section><details><summary>What survives a reset?${ico('plus', 16)}</summary><div class="inner">${survives}</div></details></section>
-  <section><h3>Evidence and research</h3><div class="links">${[
+  const owner = app.role === 'sme' && s.account !== 'sme'
+  const who = owner ? 'the owner' : ops ? desk[s.seat ?? 0] : users[app.role].name
+  const signedIn =
+    `You are signed in as ${who} with the account ID <b>${esc(s.account)}</b>. ` +
+    `Sign out to use another account. Each account needs its own password.`
+  const sampleChip = ([k, l]) =>
+    `<button type="button" class="chip" data-act="sample:${k}">${l}</button>`
+  const dayChip = n =>
+    `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>` +
+    `+ ${n} day${n > 1 ? 's' : ''}</button>`
+  const forOps =
+    `<section><h3>Load a sample</h3><p class="small">This replaces the case for every account.</p>` +
+    `<div class="chips">${Object.entries(samples).map(sampleChip).join('')}</div></section>` +
+    `<section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this case.</p>` +
+    `<div class="chips">${[1, 30, 91].map(dayChip).join('')}</div></section>`
+  const pages = [
     ['lab', 'Cedar receipt replay'],
     ['triage', 'Memo triage example'],
     ['facilities', 'Three sample facilities'],
     ['routes', 'Funding routes compared'],
     ['decisions', 'Before any live pilot'],
   ]
-    .map(([k, l]) => link('#/app/' + k, l))
-    .join('')}</div></section>
-  <div class="row">${btn('refresh', 'Reload the case', { kind: 'light', icon: 'refresh' })}${btn(
-    'signout',
-    'Sign out',
-    { kind: 'light' },
-  )}</div></div>`,
+  const links = pages.map(([k, l]) => link('#/app/' + k, l)).join('')
+  const buttons =
+    btn('refresh', 'Reload the case', { kind: 'light', icon: 'refresh' }) +
+    btn('signout', 'Sign out', { kind: 'light' })
+  // The parts above, in the order the window shows them.
+  app.popup(
+    'Demo controls',
+    `<div class="stack controls"><p class="small">${signedIn}</p>
+  ${ops ? forOps : notice('Only Operations can load a sample or move the date.')}
+  <section><details><summary>What survives a reset?${ico('plus', 16)}</summary><div class="inner">${survives}</div></details></section>
+  <section><h3>Evidence and research</h3><div class="links">${links}</div></section>
+  <div class="row">${buttons}</div></div>`,
     { wide: true },
   )
 }

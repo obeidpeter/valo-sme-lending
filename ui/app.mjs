@@ -285,10 +285,11 @@ export const app = {
     shown = here
     const kept = (app.stale || keep) && !moved ? typed(root) : null
     const y = scrollY
-    const unfolded = quiet && !moved ? [...root.querySelectorAll('details[open]')].map(fold) : []
+    const unfolded =
+      quiet && !moved ? [...root.querySelectorAll('details[open]')].map(summaryOf) : []
     root.innerHTML = html
     for (const d of root.querySelectorAll('details:not([open])'))
-      if (unfolded.includes(fold(d))) d.open = true
+      if (unfolded.includes(summaryOf(d))) d.open = true
     document.title = (title ? title.replace(/<[^>]+>/g, '') + ' · ' : '') + 'Valo demo'
     document.documentElement.classList.remove('booting')
     if (kept) retype(root, kept)
@@ -321,8 +322,8 @@ export const app = {
     if (quiet && !moved) window.scrollTo(0, y)
   },
 }
-// A folded section is known by its heading.
-const fold = d => d.querySelector('summary')?.textContent
+// A folded section is known by the words of its summary.
+const summaryOf = d => d.querySelector('summary')?.textContent
 // Said when a decision reached a case that had already changed.
 const unsentText = () =>
   app.edition === 'demo'
@@ -528,25 +529,29 @@ function frame(page) {
       body: notice('Operations can restore access under Access and audit.'),
     }
   else v = page.fn.render ? page.fn.render() : page.fn()
+  // The parts first, then the frame that holds them.
+  const home = `href="${app.home()}" aria-label="Valo workspace home"`
+  const side =
+    `<a class="home" ${home}>${logo(true)}</a><p class="eyebrow">${m.label}</p>` +
+    `<nav aria-label="Workspace">${nav}</nav><div class="tools">${tools}</div>`
+  const phone =
+    `<a ${home}>${logo()}</a>` +
+    `<button type="button" class="link" data-act="controls">Demo controls</button>` +
+    `<button type="button" class="icon" data-act="menu" aria-label="Open menu">${ico('menu', 22)}</button>`
+  const bar =
+    `<p class="pill" id="simulation">${simulation}</p><p class="when">${date(app.state.day)}</p>` +
+    `<p class="who">${role}<i aria-hidden="true">/</i>${person}</p>`
+  const sub = v.sub ? `<p class="sub">${v.sub}</p>` : ''
   return {
     title: v.title,
-    html:
-      `<div class="work">
-  <aside class="side">` +
-      `<a class="home" href="${app.home()}" aria-label="Valo workspace home">${logo(true)}</a>` +
-      `<p class="eyebrow">${m.label}</p><nav aria-label="Workspace">${nav}</nav>` +
-      `<div class="tools">${tools}</div></aside>
+    html: `<div class="work">
+  <aside class="side">${side}</aside>
   <div class="page">
-    <header class="phone"><a href="${app.home()}" aria-label="Valo workspace home">${logo()}</a>` +
-      `<button type="button" class="link" data-act="controls">Demo controls</button>` +
-      `<button type="button" class="icon" data-act="menu" aria-label="Open menu">${ico('menu', 22)}` +
-      `</button></header>
-    <section class="bar" aria-label="Demo status">` +
-      `<p class="pill" id="simulation">${simulation}</p><p class="when">${date(app.state.day)}</p>` +
-      `<p class="who">${role}<i aria-hidden="true">/</i>${person}</p></section>
+    <header class="phone">${phone}</header>
+    <section class="bar" aria-label="Demo status">${bar}</section>
     <main id="workspace" ${app.stale ? 'data-stale' : ''}>
       <div class="notes">${banners()}</div><div class="error" role="alert" hidden></div>
-      <div class="head"><h1 tabindex="-1">${v.title}</h1>${v.sub ? `<p class="sub">${v.sub}</p>` : ''}</div>
+      <div class="head"><h1 tabindex="-1">${v.title}</h1>${sub}</div>
       ${v.body}
     </main>
     <footer class="legal">Simulation only. No funds move. All people, shops and records are invented and unverified.</footer>
@@ -626,20 +631,17 @@ app.use({
       await app.render({ moved: true })
       if (app.role === was) app.retype(words)
     },
-    menu: () =>
-      app.popup(
+    menu: () => {
+      const link = ([k, l]) =>
+        `<a href="#/app/${k}" ${k === app.route.page ? 'aria-current="page"' : ''}>${l}</a>`
+      return app.popup(
         'Menu',
-        `<nav class="drawer" aria-label="Workspace">${menus[app.role].items
-          .map(
-            ([k, l]) =>
-              `<a href="#/app/${k}" ${k === app.route.page ? 'aria-current="page"' : ''}>${l}</a>`,
-          )
-          .join(
-            '',
-          )}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button>` +
+        `<nav class="drawer" aria-label="Workspace">${menus[app.role].items.map(link).join('')}</nav>` +
+          `<div class="drawer tools"><button type="button" data-act="controls">Demo controls</button>` +
           `<button type="button" data-act="help">Help with this view</button>` +
           `<button type="button" data-act="signout">Sign out</button></div>`,
-      ),
+      )
+    },
     help: () => {
       const r = app.role === 'grove' ? 'cedar' : app.role
       const k = app.route.page

@@ -157,27 +157,33 @@ function refresh(tell) {
 }
 function method() {
   const { e: x, bad } = figures()
+  const hint = Object.keys(bad).length
+    ? notice('These are the sample figures. Correct the marked amount to see your own.')
+    : ''
+  const charge =
+    `<b>The 90-day charge is flat.</b> ${x.bps / 100}% of the ${ng(x.amount)} you borrow is ` +
+    `${ng(x.charge)}. It does not fall as you repay.`
+  const yearly =
+    `<b>The effective annual cost is a yearly rate.</b> You start repaying after 30 days, ` +
+    `so you never hold the full loan for 90 days. Compounded over a year, that is ${pct(x.annual)}. ` +
+    `Use it to compare loans of different lengths. ` +
+    `It is not what you pay here, and not an official APR.`
+  const profit =
+    `<b>Profit after financing</b> is expected sales less the order value, ` +
+    `other costs and the charge: ${ng(x.sales)} − ${ng(x.amount)} − ${ng(x.costs)} − ${ng(x.charge)} ` +
+    `= <span class="whole">${ng(x.profit)}</span>.`
+  const assumes = [
+    `The loan covers the whole order and arrives in full on ${date(0)}.`,
+    `There are no late charges and no discount for paying early.`,
+    `Sales are your own estimate, before tax. ` +
+      `If the stock sells after ${date(30)}, the first payment must come from other cash.`,
+  ]
   app.popup(
     'How it’s calculated',
-    `<div class="stack">${
-      Object.keys(bad).length
-        ? notice('These are the sample figures. Correct the marked amount to see your own.')
-        : ''
-    }<p><b>The 90-day charge is flat.</b> ${x.bps / 100}% of the ${ng(x.amount)} you borrow is ` +
-      `${ng(x.charge)}. It does not fall as you repay.</p>
-  <p><b>The effective annual cost is a yearly rate.</b> You start repaying after 30 days, ` +
-      `so you never hold the full loan for 90 days. Compounded over a year, that is ${pct(x.annual)}. ` +
-      `Use it to compare loans of different lengths. ` +
-      `It is not what you pay here, and not an official APR.</p>
-  <p><b>Profit after financing</b> is expected sales less the order value, ` +
-      `other costs and the charge: ${ng(x.sales)} − ${ng(x.amount)} − ${ng(x.costs)} − ${ng(x.charge)} ` +
-      `= <span class="whole">${ng(x.profit)}</span>.</p>
-  <h3>This example assumes</h3><ul>` +
-      `<li>The loan covers the whole order and arrives in full on ${date(0)}.</li>` +
-      `<li>There are no late charges and no discount for paying early.</li>` +
-      `<li>Sales are your own estimate, before tax. ` +
-      `If the stock sells after ${date(30)}, ` +
-      `the first payment must come from other cash.</li></ul></div>`,
+    `<div class="stack">${hint}<p>${charge}</p>
+  <p>${yearly}</p>
+  <p>${profit}</p>
+  <h3>This example assumes</h3><ul>${assumes.map(a => `<li>${a}</li>`).join('')}</ul></div>`,
     { wide: true },
   )
 }
