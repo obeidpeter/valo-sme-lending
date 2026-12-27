@@ -42,6 +42,7 @@ const states={{
  paused:()=>e(seed('offers'),'ops','access',{{user:'cedar',pause:true}}),
  pausedboth:()=>e(e(seed('offers'),'ops','access',{{user:'cedar',pause:true}}),'ops','access',{{user:'grove',pause:true}}),
  unasked:()=>e(seed('review'),'ops','access',{{user:'cedar',pause:true}}),
+ nofigures:()=>e(e(e(e(seed('draft'),'sme','apply',{{...apply,sales:undefined,costs:undefined,saleDay:undefined}}),'ops','verify',{{verified:true}}),'cedar','offer',{{bps:900,reason:'Stock cycle reviewed.'}}),'grove','offer',{{bps:1050,reason:'Inventory plan reviewed.'}}),
  heldrelease:()=>e(seed('accepted'),'ops','access',{{user:'cedar',pause:true}}),
  defaulted:()=>e(seed('late'),'cedar','default',{{reason:'No reply after two reminders.'}}),
  recovered:()=>e(states.defaulted(),'sme','payment',{{ref:'REC-099',amount:145333333}}),
@@ -352,6 +353,175 @@ def quotes(s, b):
         "/apply" in p.url
         and p.input_value("#f-amount") == "2,000,000"
         and p.input_value("#f-sales") == "2,240,000",
+    )
+    close(p)
+
+
+def answer(s, b):
+    """The offers page answers its main question before the quotes, and a phone can compare both prices."""
+    look = """() => {
+      const at = e => e && Math.round(e.getBoundingClientRect().top + scrollY)
+      const box = document.querySelector('.own-answer')
+      const note = box.querySelector('.notice')
+      const table = box.querySelector('.own-side')
+      const shown = !!table && getComputedStyle(table).display !== 'none'
+      const cards = [...document.querySelectorAll('.own-quotes > .card')].map(c => c.getBoundingClientRect())
+      return {
+        note: at(note),
+        end: Math.round(note.getBoundingClientRect().bottom + scrollY),
+        quotes: at(document.querySelector('.own-quotes')),
+        tool: at(document.querySelector('#own-figures')),
+        beside: cards[0].right <= cards[1].left && Math.abs(cards[0].top - cards[1].top) < 2,
+        shown,
+        rows: shown ? [...table.querySelectorAll('tbody tr')].map(r => {
+          const [x, y] = [...r.querySelectorAll('td')].map(c => c.getBoundingClientRect())
+          return [Math.abs(x.top - y.top) < 2 && x.right <= y.left, ...[...r.children].map(c => c.innerText.replace(/\\s+/g, ' ').trim())]
+        }) : [],
+      }
+    }"""
+    prices = [
+        [True, "Total to repay", "₦2,180,000", "₦2,210,000"],
+        [True, "90-day flat charge", "₦180,000 9%", "₦210,000 10.5%"],
+        [True, "Effective annual cost", "69.57%", "84.51%"],
+    ]
+    late, apart = [], []
+    for w, h in ((320, 640), (390, 844), (768, 1024), (899, 900), (900, 900), (1440, 900)):
+        p = seeded(b, "offers", "loan", w, h)
+        g = p.evaluate(look)
+        words = text(p, ".own-answer")
+        # The answer comes first, and a usual phone and a laptop show all of it without scrolling.
+        if not (
+            g["note"] < g["quotes"] < g["tool"]
+            and g["note"] < h
+            and (w == 320 or g["end"] <= h)
+            and "Cedar: ₦20,000 loss. Grove: ₦50,000 loss." in words
+            and "arrive after the 31 Jan payment" in words
+            and "sales ₦2,240,000, other costs ₦80,000, sales arrive on day 45" in words
+        ):
+            late.append((w, g, words))
+        # Either the two cards stand side by side, or the two-column table does that job.
+        if g["beside"] == g["shown"] or (g["shown"] and g["rows"] != prices) or overflow(p) > 0:
+            apart.append((w, g["beside"], g["shown"], g["rows"], overflow(p)))
+        if w == 390:
+            t = p.get_by_role("table", name="Both quotes side by side")
+            s.check(
+                "V02 the two-column price table is still a table to a screen reader",
+                t.count() == 1
+                and t.get_by_role("columnheader").all_inner_texts() == ["Figure", "Cedar", "Grove"]
+                and t.get_by_role("rowheader").count() == 3
+                and t.get_by_role("cell").count() == 6,
+                [t.count(), t.get_by_role("columnheader").all_inner_texts()],
+            )
+            tree = json.dumps(
+                p.context.new_cdp_session(p).send("Accessibility.getFullAXTree")["nodes"]
+            )
+            s.check(
+                "V02 the browser itself reports that table, its rows and its cells",
+                all(
+                    f'"value": "{r}"' in tree for r in ("table", "row", "columnheader", "rowheader")
+                )
+                and tree.count('"value": "rowheader"') >= 3,
+            )
+        close(p)
+    s.check(
+        "V02 the offers page answers “Will this order pay off?” before the quotes", not late, late
+    )
+    s.check("V02 both prices can be compared side by side at every width", not apart, apart)
+
+    # The button brings the form into view without redrawing the page, so typed figures stay.
+    p = seeded(b, "offers", "loan", 390, 844)
+    before = p.url
+    press(p, "ownFigures")
+    p.wait_for_timeout(250)
+    seen = "(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight })(document.querySelector('#own-figures'))"
+    s.check(
+        "V02 “Test other figures” opens the form and moves focus to its heading",
+        p.evaluate(seen) and focus(p) == "H2#own-figures" and p.url == before,
+        [p.evaluate(seen), focus(p), p.url],
+    )
+    p.fill("#f-sales", "2,400,000")
+    p.evaluate("scrollTo(0, 0)")
+    press(p, "ownFigures")
+    p.wait_for_timeout(250)
+    s.check(
+        "V02 pressing it again keeps the figures typed so far",
+        p.input_value("#f-sales") == "2,400,000"
+        and p.evaluate(seen)
+        and "Cedar: ₦140,000 profit." in text(p, "#own-out0")
+        and "Cedar: ₦20,000 loss." in text(p, ".own-answer"),
+        [p.input_value("#f-sales"), text(p, "#own-out0")],
+    )
+    submit(p, "ownEstimate")
+    words = text(p, ".own-answer")
+    s.check(
+        "V02 saving new figures changes the answer at the top",
+        "Cedar: ₦140,000 profit. Grove: ₦110,000 profit." in words
+        and "sales ₦2,400,000" in words
+        and "loss" not in words,
+        words,
+    )
+    # The first page links straight to the form.
+    go(p, "order")
+    p.locator("#workspace a", has_text="Change the assumptions").click()
+    p.wait_for_timeout(300)
+    s.check(
+        "V02 “Change the assumptions” lands on the form, not at the top of the page",
+        p.url.endswith("#/app/loan/figures")
+        and p.evaluate(seen)
+        and focus(p) == "H2#own-figures"
+        and p.evaluate("scrollY") > 600
+        and p.locator('[aria-current="page"]').first.text_content().strip() == "My loan",
+        [p.url, p.evaluate(seen), focus(p), p.evaluate("scrollY")],
+    )
+    close(p)
+
+    def said(name, want, without=(), table=False):
+        p = seeded(b, name, "loan", 390, 844)
+        box = p.locator(".own-answer")
+        words = text(p, ".own-answer") if box.count() else ""
+        ok = (
+            all(x in words for x in want)
+            and not any(x in words for x in without)
+            and not ADVICE.search(words)
+            and p.locator(".own-side:visible").count() == (1 if table else 0)
+        )
+        close(p)
+        return ok, words
+
+    cases = {
+        "tie": (["Cedar: ₦20,000 loss. Grove: ₦20,000 loss."], [], True),
+        "revised": (["Grove: ₦10,000 loss. Cedar: ₦20,000 loss."], [], True),
+        "one": (["Cedar: ₦20,000 loss."], ["Grove"], False),
+        "onedeclined": (["Cedar: ₦20,000 loss."], ["Grove"], False),
+        "paused": (["Grove: ₦50,000 loss."], ["Cedar"], False),
+        "review": (["₦160,000 profit before any lender’s charge."], ["Cedar", "Grove"], False),
+        "pausedboth": (
+            ["₦160,000 profit before any lender’s charge."],
+            ["Cedar:", "Grove:"],
+            False,
+        ),
+        "nofigures": (["Add the sales you expect.", "Add your figures"], ["loss", "profit"], True),
+    }
+    odd = {k: v for k, v in ((k, said(k, *c)) for k, c in cases.items()) if not v[0]}
+    s.check("V02 the answer names each live quote and never a choice, in every state", not odd, odd)
+    p = seeded(b, "declined", "loan", 390, 844)
+    s.check(
+        "V02 two declines leave no answer about quotes that do not exist",
+        p.locator(".own-answer").count() == 0 and p.locator("#own-figures").count() == 0,
+    )
+    close(p)
+    p = seeded(b, "nofigures", "loan", 390, 844)
+    t = text(p)
+    s.check(
+        "V02 without saved figures no loss is claimed anywhere on the page",
+        "loss" not in t and "On your figures" not in t and "Enter the sales you expect." in t,
+        t,
+    )
+    p.fill("#f-sales", "2,400,000")
+    s.check(
+        "V02 typing figures there shows the result at once",
+        "Cedar: ₦220,000 profit." in text(p, "#own-out0"),
+        text(p, "#own-out0"),
     )
     close(p)
 
@@ -916,7 +1086,7 @@ def layout(s, b):
 if __name__ == "__main__":
     s = Suite("Owner")
     with chromium() as b:
-        for part in (quotes, homes, statement, money, queries, layout):
+        for part in (quotes, answer, homes, statement, money, queries, layout):
             try:
                 part(s, b)
             except Exception as e:

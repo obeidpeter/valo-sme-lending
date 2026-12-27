@@ -282,8 +282,11 @@ export const app = {
     for (const f of after) f(r)
     if (r.anchor) return anchor(r)
     if (moved) {
-      window.scrollTo(0, 0)
-      heading()?.focus({ preventScroll: true })
+      const h = heading()
+      // A page may open at one of its parts: data-focus="show" marks the heading to bring into view.
+      if (h?.dataset.focus === 'show') h.scrollIntoView()
+      else window.scrollTo(0, 0)
+      h?.focus({ preventScroll: true })
     } else if (!$('#modal').open && from) {
       const el = find(from)
       if (el) el.focus({ preventScroll: true })

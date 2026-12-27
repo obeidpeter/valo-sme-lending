@@ -7,7 +7,7 @@ extend-exclude = ["node_modules", "qa", "analytics"]
 
 [lint]
 # Mistakes, unused names, import order, likely bugs, dated syntax and needless code.
-select = ["E", "F", "I", "B", "UP", "SIM", "C4"]
+select = ["E", "F", "W605", "I", "B", "UP", "SIM", "C4"]
 # The formatter sets the line length. A long sentence in a check's name stays on one line.
 ignore = ["E501"]
 

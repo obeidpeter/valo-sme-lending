@@ -30,6 +30,7 @@ import {
   facts,
   link,
   goto,
+  act,
   btn,
   notice,
   pairs,
@@ -121,6 +122,40 @@ const revised = (k, t) =>
 const profit = (t, o = app.state.case.order) =>
   o && economics({ amount: t.amount, bps: t.bps, ...o })
 const heads = live => live.map(([k]) => short(k))
+// The prices of both quotes in two columns. Where the window is too narrow for the two quote cards to sit
+// side by side, this keeps the figures to compare next to each other. The roles keep it a table for a
+// screen reader after the styles turn its rows into a grid.
+/** @type {[string, (t: any) => string][]} */
+const sideRows = [
+  ['Total to repay', t => ng(t.total)],
+  ['90-day flat charge', t => `${ng(t.charge)} <small>${t.bps / 100}%</small>`],
+  ['Effective annual cost', t => pct(t.annual)],
+]
+const side = live =>
+  `<table class="own-side" role="table"><caption class="sr">Both quotes side by side</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="sr">Figure</th>${heads(
+    live,
+  )
+    .map(k => `<th scope="col" role="columnheader">${k}</th>`)
+    .join('')}</tr></thead><tbody role="rowgroup">${sideRows
+    .map(
+      ([label, show]) =>
+        `<tr role="row"><th scope="row" role="rowheader">${label}</th>${live.map(x => `<td role="cell">${show(x[1])}</td>`).join('')}</tr>`,
+    )
+    .join('')}</tbody></table>`
+// The answer to the page's main question, from the figures the owner saved. It states a result and never a choice.
+const answer = live => {
+  const o = app.state.case.order
+  return box(
+    'Will this order pay off?',
+    (o
+      ? outcome(o, live)[0] +
+        `<p class="small">Your saved figures: sales ${ng(o.sales)}, other costs ${ng(o.costs)}, sales arrive on day ${o.saleDay}.</p>` +
+        act('ownFigures', 'Test other figures')
+      : tell('Add the sales you expect.', 'This page then shows what the order would leave you.') +
+        act('ownFigures', 'Add your figures')) + (live[1] ? side(live) : ''),
+    'own-answer',
+  )
+}
 export function compareTable(live) {
   const t = live.map(o => o[1])
   return table(
@@ -332,7 +367,7 @@ function order() {
                     pair('Active quotes', 0),
                   ),
                 )
-          }${e ? box('Will this order pay off?', facts(['Sales you expect', ng(e.sales)], ['Other costs', ng(e.costs)], [c.state === 'tie' ? 'After either charge' : one ? `After ${one}’s charge` : 'Before any lender’s charge', result(p), p < 0 ? 'bad' : '']) + (t[0] && early(t[0], e) ? `<p class="small">${early(t[0], e)}</p>` : '') + (one && !a.chosen ? to('loan', 'Change the assumptions') : ''), 'mint') : ''}</div>`,
+          }${e ? box('Will this order pay off?', facts(['Sales you expect', ng(e.sales)], ['Other costs', ng(e.costs)], [c.state === 'tie' ? 'After either charge' : one ? `After ${one}’s charge` : 'Before any lender’s charge', result(p), p < 0 ? 'bad' : '']) + (t[0] && early(t[0], e) ? `<p class="small">${early(t[0], e)}</p>` : '') + (one && !a.chosen ? to('loan/figures', 'Change the assumptions') : ''), 'mint') : ''}</div>`,
     ),
   }
 }
@@ -758,17 +793,17 @@ function loan() {
     title,
     sub,
     body: stack(
+      c.state === 'declined' ? '' : answer(live),
       `<div class="even own-quotes">${[...new Set([...live.map(o => o[0]), ...s.selected])].map(k => quote(k, c)).join('')}</div>`,
       c.state === 'declined'
         ? box(
             'What you can do now',
             `<p>Check the figures you shared against the reasons.</p><div class="row">${btn('ownSure:apply', 'Change the order')}${leave}${to('cash', 'Check the statement')}</div>`,
           )
-        : box(
-            'Will this order pay off?',
-            `<p>The stock costs ${ng(a.amount)}. Change your figures to test it.</p><div class="own-even">${form('ownEstimate', `<div class="stack" data-input="ownEstimate">${orderFields(o)}</div><p class="small">Saving tells the lenders your figures changed. Their quotes stay the same.</p>`, 'Save these figures', { kind: 'light' })}<div>${outcome(
-              o,
-              live,
+        : card(
+            `<h2 id="own-figures"${app.route.arg === 'figures' ? ' data-focus="show"' : ''}>Test other figures</h2><p>The stock costs ${ng(a.amount)}. Change your figures to test it.</p><div class="own-even">${form('ownEstimate', `<div class="stack" data-input="ownEstimate">${orderFields(o)}</div><p class="small">Saving tells the lenders your figures changed. Their quotes stay the same.</p>`, 'Save these figures', { kind: 'light' })}<div>${(a.order
+              ? outcome(o, live)
+              : [tell('Enter the sales you expect.', 'The result appears here as you type.'), '']
             )
               .map((h, i) => `<div id="own-out${i}" ${i ? '' : 'aria-live="polite"'}>${h}</div>`)
               .join('')}</div></div>${x ? flat(live) : ''}`,
@@ -954,6 +989,13 @@ app.use({
   pages: { sme: { order, cash, apply, loan, payments, support, profile } },
   actions: {
     ownShop: i => saveShop(businesses[i]),
+    // Brings the form for the owner's figures into view. The page is not redrawn, so figures typed there stay.
+    ownFigures() {
+      const h = $('own-figures')
+      h.tabIndex = -1
+      h.scrollIntoView()
+      h.focus({ preventScroll: true })
+    },
     ownShock(x, el) {
       shock = Number(x)
       for (const b of el.parentNode.children) b.setAttribute('aria-pressed', b === el)

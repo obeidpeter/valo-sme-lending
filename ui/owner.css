@@ -22,6 +22,73 @@
     gap: 40px;
   }
 }
+/* The answer comes before the quotes. Its link sits apart from the sentence above it. */
+.own-answer > .small {
+  margin: 14px 0 0;
+}
+/* Both quotes in two columns. Each figure's name spans the row above its two values, so the table fits
+   the narrowest phone. Wide windows show the two quote cards side by side instead. */
+.own-side {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  border-collapse: collapse;
+}
+.own-side caption {
+  display: block;
+  padding-bottom: 10px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--pine);
+}
+.own-side :is(thead, tbody) {
+  display: block;
+}
+.own-side tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.own-side thead tr {
+  padding: 0 0 8px;
+}
+.own-side tbody tr:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.own-side :is(th, td) {
+  padding: 0;
+  text-align: left;
+}
+.own-side th {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.own-side th[scope='row'] {
+  grid-column: 1 / -1;
+  font-weight: 400;
+}
+.own-side td {
+  font-weight: 600;
+  color: var(--pine);
+  font-variant-numeric: tabular-nums;
+}
+.own-side small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--soft);
+}
+@media (min-width: 900px) {
+  .own-side {
+    display: none;
+  }
+}
 .own-row .facts {
   gap: 20px 32px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
