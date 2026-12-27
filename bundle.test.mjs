@@ -85,6 +85,24 @@ test('The two demo files share the engine and the page frame instead of each hol
   assert.doesNotMatch(code, /\$engine_mjs|\$ui_app_mjs|\$ui_kit_mjs/)
 })
 
+// The server test also searches the served script for demo words. That search cannot see a phrase that the
+// source builds from two strings, so the list of joined modules is checked as well.
+test('V04 the local edition joins none of the modules that belong to the demo alone', () => {
+  const local = []
+  script('ui/local.mjs', {}, local)
+  const own = ['demo', 'access', 'store', 'landing', 'info', 'tour', 'evidence'].map(
+    n => `ui/${n}.mjs`,
+  )
+  assert.deepEqual(
+    local.filter(f => own.includes(f)),
+    [],
+  )
+  // The persona switch and the sample code live in these two, and the demo does join them.
+  const first = []
+  script('ui/demo.mjs', {}, first)
+  for (const f of ['ui/demo.mjs', 'ui/access.mjs']) assert.ok(first.includes(f), f)
+})
+
 test('Valo-Demo.html and Valo-Evidence.js are what the sources build', needsEsbuild, async () => {
   const saved = name => readFileSync(new URL('./' + name, import.meta.url), 'utf8')
   const page = await demo()
