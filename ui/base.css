@@ -40,7 +40,7 @@ h1:focus,h2:focus,main:focus,.error:focus{outline:none}
 .two{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
 .even{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.two{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}.even{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.eyebrow{font:400 13px/1.4 var(--mono);letter-spacing:.03em;text-transform:uppercase;color:var(--emerald);display:flex;flex-wrap:wrap;gap:4px 14px}
+.eyebrow{font:400 14px/1.4 var(--mono);letter-spacing:.03em;text-transform:uppercase;color:var(--emerald);display:flex;flex-wrap:wrap;gap:4px 14px}
 .eyebrow i{font-style:normal;opacity:.75}
 .crumbs{display:flex;flex-wrap:wrap;gap:2px 10px;color:var(--soft)}
 .crumbs i{font-style:normal}
@@ -145,7 +145,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:10px}
 @media(min-width:560px){.pairform{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .chip{min-height:44px;padding:9px 16px;border:1.5px solid var(--edge);border-radius:99px;background:#fff;color:var(--pine);font-weight:600;font-size:15px;text-decoration:none;display:inline-flex;align-items:center}
-.chip:hover:not([disabled]){background:var(--mint)}
+.chip:hover:not([disabled],[aria-pressed=true],[aria-selected=true]){background:var(--mint)}
 .chip[aria-pressed=true],.chip[aria-selected=true]{background:var(--pine);border-color:var(--pine);color:#fff}
 /* Dialog and toast */
 dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:28px;border:0;border-radius:var(--big);background:var(--ivory);color:var(--text);overflow:auto}
@@ -180,12 +180,20 @@ dialog>.error{margin-bottom:16px}
 .phone>a{margin-right:auto;display:flex;align-items:center;min-height:44px}.phone .link{font-size:15px}
 .phone .brand svg{width:97px;height:27px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:18px 0 0}
+/* Role, date and the demo label stay in view on phones. Very short windows keep the space for the page. */
+@media(max-width:1023px) and (min-height:480px){
+  .bar{position:sticky;top:0;z-index:3;margin:0 -20px;padding:10px 20px;background:var(--ivory)}
+  html:has(.bar){scroll-padding-top:110px}
+}
 .pill{border-radius:99px;background:var(--leaf);color:var(--deep);padding:7px 16px;font-size:14px;font-weight:600;line-height:1.4}
 .when,.who{overflow-wrap:anywhere;font-size:14px;font-weight:600}.when{color:var(--emerald)}.who{color:var(--pine)}.who i{font-style:normal;margin:0 8px;font-weight:400}
 .notes{display:grid;gap:12px}.notes:not(:empty){margin-top:18px}
 .head{padding:26px 0 24px;display:grid;gap:10px}
-.sub{overflow-wrap:anywhere;font-size:17px;color:var(--soft);max-width:70ch}
+.sub{font-size:17px;color:var(--soft);max-width:70ch}
 #workspace>.stack{gap:var(--gap)}
+/* Typed text can hold one very long word. Figures, labels and column names still never break. */
+:where(#workspace,#modal) :where(p,dt,dd,li,td,th[scope=row],h1,h2,h3){overflow-wrap:anywhere}
+:where(#workspace,#modal) :is(.num,.tag,.figure,.waiting){overflow-wrap:normal}
 .legal{margin-top:32px;font-size:14px;color:var(--soft)}
 .lead{background:var(--pine);color:#e6efe8;border-radius:var(--big);padding:26px 24px;display:grid;gap:22px}
 .lead>div:first-child{display:grid;gap:8px}
@@ -221,7 +229,7 @@ dialog>.error{margin-bottom:16px}
   .bar{gap:14px;padding:26px 0 20px;border-bottom:1px solid var(--line)}
   .when,.who{font-size:16px}.who{margin-left:auto;text-align:right}
 }
-@media(max-width:380px){.page{padding-inline:16px}.card{padding:22px 18px}.phone{gap:4px}}
+@media(max-width:380px){.page{padding-inline:16px}.work .bar{margin-inline:-16px;padding-inline:16px}.card{padding:22px 18px}.phone{gap:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-@media(forced-colors:active){.tag::before,.bars i{forced-color-adjust:none}.btn{border:2px solid}}
-@media print{.side,.phone,.toast,.do,.btn{display:none!important}body{background:#fff}}
+@media(forced-colors:active){.tag::before,.bars i{forced-color-adjust:none}.btn{border:2px solid}[aria-pressed=true],[aria-selected=true],[aria-current]{forced-color-adjust:none}}
+@media print{.side,.phone,.toast,.do,.btn{display:none!important}body{background:#fff}.dark,.lead,.pine,.pill,.chip,.bars i,.fund-bar i{print-color-adjust:exact}}

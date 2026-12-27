@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {seed,change,project,stages,users} from './engine.mjs'
-import {next} from './ui/guide.mjs'
+import {next,firstTicket} from './ui/guide.mjs'
 const edit=(s,actor,action,args={})=>change(s,actor,{action,...args})
 const see=(s,r)=>next(project(s,r))
 test('V05 every role has exactly one next action or one waiting reason in every sample state',()=>{
@@ -23,7 +23,7 @@ test('V05 every role has exactly one next action or one waiting reason in every 
 })
 test('V05 named states route each role to the right place',()=>{
  const cases=[['draft','sme','apply'],['offers','sme','loan'],['review','cedar','evidence'],['accepted','cedar','releases'],['accepted','sme',null],
-  ['late','sme','payments'],['late','fund','exposure'],['late','cedar','collections'],['dispute','ops','complaints'],['settled','sme','payments'],['active','ops',null]]
+  ['late','sme','payments'],['late','fund','exposure'],['late','cedar','collections'],['dispute','ops','complaints/7'],['settled','sme','payments'],['active','ops',null]]
  for(const [stage,r,go] of cases)assert.equal(see(seed(stage),r).go,go,stage+' '+r)
  assert.equal(see(seed('late'),'sme').title,'Two missed payments')
  assert.equal(see(seed('late'),'fund').title,'One loan is 91 days overdue')
@@ -34,6 +34,19 @@ test('V05 named states route each role to the right place',()=>{
  assert.equal(see(zero,'sme').state,'blocked')
 })
 
+test('V05 Operations is told when a paused owner holds up the order',()=>{
+ const pause=(s,user)=>edit(s,'ops','access',{user,pause:true})
+ for(const stage of ['offers','active']){
+  const n=see(pause(seed(stage),'sme'),'ops');assert.equal(n.state,'paused',stage);assert.equal(n.go,'access');assert.match(n.text,/Wuse Stockroom|cannot act/)
+ }
+ assert.notEqual(see(pause(seed('accepted'),'sme'),'ops').state,'paused') // Cedar acts next, so nothing waits for the owner.
+})
+test('V12 the first ticket is one that still needs a reply',()=>{
+ const t=status=>({status})
+ assert.equal(firstTicket([t('Resolved'),t('Answered'),t('Open')]),2)
+ assert.equal(firstTicket([t('Resolved'),t('Answered')]),1)
+ assert.equal(firstTicket([t('Resolved')]),-1);assert.equal(firstTicket([]),-1)
+})
 test('V05 the guide names the right work after a pause, a reply and a full recovery',()=>{
  let s=seed('review')
  for(const user of ['cedar','grove'])s=edit(s,'ops','access',{user,pause:true})
@@ -58,4 +71,23 @@ test('V05 a paused lender is never named as the one who acts next',()=>{
  s=pause(s,'grove');assert.match(see(s,'ops').text,/Cedar Finance and Grove Credit cannot act/)
  s=edit(edit(seed('review'),'cedar','decline',{reason:'Too thin'}),'grove','decline',{reason:'Too thin'})
  assert.equal(see(s,'ops').who,'The owner');assert.equal(see(pause(s,'cedar'),'ops').state,'declined')
+})
+
+// Found by independent review of the finished screens, 27 December 2026.
+test('V05 every dashboard names the person who really acts next',()=>{
+ const who=(s,...roles)=>roles.map(r=>see(s,r).who),pause=(s,user)=>edit(s,'ops','access',{user,pause:true})
+ let s=seed('draft');assert.deepEqual(who(s,'cedar','grove','fund','ops'),Array(4).fill('The owner'))
+ s=edit(s,'sme','apply',{selected:['cedar'],purpose:'Stock',amount:2e8,consent:true})
+ assert.deepEqual(who(s,'sme','cedar','fund','ops'),['Operations','Operations','Operations','You'])
+ assert.equal(see(s,'grove').who,'The owner') // it was never asked, and learns nothing about the check
+ s=seed('review');assert.deepEqual(who(s,'fund','ops'),['The lender','Cedar Finance and Grove Credit'])
+ s=edit(s,'cedar','offer',{bps:900,reason:'Fine'});assert.deepEqual(who(s,'fund','ops'),['The owner','The owner'])
+ s=seed('offers');assert.deepEqual(who(s,'fund','ops'),['The owner','The owner'])
+ for(const stage of ['accepted','late','settled'])assert.deepEqual([see(seed(stage),'grove').who,see(seed(stage),'grove').state],['No one','closed'],stage)
+ assert.equal(see(pause(seed('accepted'),'cedar'),'fund').who,'Operations')
+ // A question that only a paused lender can use is not the owner's next action.
+ s=edit(seed('review'),'cedar','request',{reason:'Who is the supplier?'});assert.equal(see(s,'sme').state,'question');assert.equal(see(s,'ops').who,'The owner')
+ s=pause(s,'cedar');assert.equal(see(s,'sme').state,'waiting');assert.equal(see(s,'sme').who,'Grove Credit')
+ s=edit(edit(seed('late'),'cedar','default',{reason:'No reply'}),'ops','writeoff')
+ assert.deepEqual([see(s,'ops').state,see(s,'ops').who],['written','The owner'])
 })

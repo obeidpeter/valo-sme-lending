@@ -9,7 +9,7 @@ const history=(x,title,top)=>sheet(title,['Due','Interest','Principal','Received
 function capital(x){
   const o=x.overdue,due=x.plan.find(p=>p.open),behind=`${missed(o.count)} total${o.count===1?'s':''} ${ng(o.total)} including unpaid interest.`
   const [label,big,text]=!x.principal?x.reserved?[['Reserved','Not released'],x.reserved]:[['Available','Nothing deployed'],x.available]
-    :x.loss?[['Principal written off','Claim open'],x.loss,`The book value is ₦0. ${ng(x.claim)} is still owed. ${ng(x.recovered)} of principal has been recovered.`]
+    :x.loss?[['Principal written off',x.claim?'Claim open':'Fully recovered'],x.loss,`The book value is ₦0. ${x.claim?ng(x.claim)+' is still owed.':'Nothing is owed now.'} ${ng(x.recovered)} of principal has been recovered.`]
     :!due?[['Principal repaid','Nothing owed'],x.principal]
     :x.defaulted?[['Defaulted principal','No loss booked'],x.defaulted,o.count?behind:'The unpaid balance is still owed.']
     :o.count?[['Overdue principal','No default recorded'],o.principal,behind]
@@ -22,7 +22,7 @@ function exposure(x){
   const o=x.overdue,use=pct(x.deployed/x.commitment),held=pct(x.reserved/x.commitment)
   return view('What is still out',facility(x),two(
     panel('Share of the ceiling in use',`<p class="figure">${use}</p><div class="fund-bar" role="img" aria-label="${use} out, ${held} reserved"><i style="width:${use}"></i><i class="held" style="width:${held}"></i></div><p>${ng(x.deployed)} of ${ng(x.commitment)} is out.${x.reserved?` ${held} is reserved for an accepted offer.`:''}</p>${table('Changes in the balance',['Capital balance','Amount'],[['Ceiling',ng(x.commitment)],['Reserved, not released',ng(-x.reserved)],['Principal released',ng(-x.principal)],['Principal repaid or recovered',ng(x.paid-x.earned)]],{foot:['Available',ng(x.available)]})}`,'lend-pair'),
-    panel('Exposure now',facts(['Principal out',ng(x.deployed)+(x.loss?small('Written off, still claimed.'):'')],['Overdue principal',ng(o.principal),o.count?'bad':''],['Overdue interest',ng(o.interest),o.count?'bad':''],['Open payment queries',x.disputes+(x.disputes?small('Nothing changes until Operations matches it.'):'')])+link('#/app/losses','Compare default and loss'),'mint')),
+    panel('Exposure now',facts(['Principal out',ng(x.deployed)+(x.loss&&x.claim?small('Written off, still claimed.'):'')],['Overdue principal',ng(o.principal),o.count?'bad':''],['Overdue interest',ng(o.interest),o.count?'bad':''],['Open payment queries',x.disputes+(x.disputes?small('Nothing changes until Operations matches it.'):'')])+link('#/app/losses','Compare default and loss'),'mint')),
   !o.count?'':sheet('Age of each unpaid amount',['Due','Age','Interest','Principal','Unpaid'],o.items.map(i=>[date(i.day),tag(i.late+' days late','bad'),ng(i.interest),ng(i.principal),ng(i.open)]),'',{foot:['Total','',ng(o.interest),ng(o.principal),ng(o.total)]}))
 }
 function receipts(x){

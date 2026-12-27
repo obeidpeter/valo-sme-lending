@@ -1,7 +1,7 @@
 // The browser demo. Every role is a persona on one saved example in this browser. It is not a security boundary.
 // The authenticated local edition uses local.mjs and never loads this file.
 import {users,seed,change,project,businesses} from '../engine.mjs'
-import {createStore,KEY,CLEARED} from './store.mjs'
+import {createStore,KEY,CLEARED,conflictText,blockedText} from './store.mjs'
 import {samples} from './guide.mjs'
 import {app,start,menus} from './app.mjs'
 import {btn,date,notice,link,ico} from './kit.mjs'
@@ -25,9 +25,14 @@ const store=createStore({session,local,tell:x=>{if(x==='conflict')app.stale=true
 app.store=store;Object.defineProperty(app,'saving',{get:()=>store.status})
 const show=()=>visit.role&&store.has(visit.slot)?project(store.read(visit.slot),visit.role):{actor:null}
 const host={
-  act(data,{as}={}){
+  async act(data,{as}={}){
     const full=change(store.read(visit.slot),as||visit.role,data,now())
     store.commit(visit.slot,full,now());app.forget()
+    // Two tabs can save within the same few milliseconds. The one that was replaced must not report success.
+    if(store.remembered){
+      await new Promise(ok=>setTimeout(ok,50))
+      if(store.changed(visit.slot))throw Object.assign(Error(conflictText),{code:'conflict'})
+    }
     return show()
   },
   reload(){store.reload();const s=show();if(!s.actor)app.leave();return s},
@@ -35,8 +40,9 @@ const host={
 }
 // Opens a saved or new example as one persona. Access screens call this after their own checks.
 app.enter=async({slot='tour',role='sme',stage='offers',shop=businesses[0],profile=null,fresh=false,go=null}={})=>{
-  store.reload() // Another tab may have saved a newer copy.
+  if(!fresh)store.reload() // Another tab may have saved a newer copy. Starting fresh never replaces one unseen.
   if(fresh||!store.has(slot))store.create(slot,{full:seed(stage,shop),profile:{...profile,stage,shop:shop.name},at:now(),replace:fresh})
+  store.opened(slot,role)
   visit={role,slot};remember();app.stale=false;app.cache={};app.state=show()
   app.go('app/'+(go||menus[role].home))
 }
@@ -44,7 +50,7 @@ app.leave=()=>{store.leave();visit={role:null,slot:null};try{session.removeItem(
 app.current=()=>({...visit,profile:visit.slot&&store.has(visit.slot)?store.profile(visit.slot):null})
 const changed=()=>{const p=store.profile(visit.slot);return store.read(visit.slot).version!==seed(p?.stage||'offers').version}
 const people=[['sme','store'],['cedar','cedar'],['grove','grove'],['fund','chart'],['ops','shield']]
-export const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example.</p><p><b>What stays</b> is the code in this file. Other tabs keep what they already show until you reload them. The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
+export const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
 function controls(){
   const s=app.state,m=s.stats||{},moves=m.outstanding>0&&!app.stale
   app.popup('Demo controls',`<div class="stack controls">
@@ -55,8 +61,8 @@ function controls(){
   <section><h3>Saving</h3>${saving()}<details><summary>What survives a reset?${ico('plus',16)}</summary><div class="inner">${survives}</div></details></section>
   <section><h3>Evidence and research</h3><div class="links">${[['lab','Cedar receipt replay'],['triage','Memo triage example'],['facilities','Three sample facilities'],['routes','Funding routes compared'],['decisions','Before any live pilot']].map(([k,l])=>link('#/app/'+k,l)).join('')}</div></section></div>`,{wide:true})
 }
-const saving=()=>store.status==='blocked'?notice('This browser blocked saving. The demo runs in this tab only.','bad')
-  :`<label class="check"><input type="checkbox" data-input="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
+const saving=()=>store.status==='blocked'?notice(blockedText,'bad')
+  :`<label class="check"><input type="checkbox" data-input="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small" role="status">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
 app.use({
   views:{library:reading},
   inputs:{
@@ -86,10 +92,15 @@ async function load(stage){
   app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
 }
 addEventListener('storage',ev=>{
-  if(ev.key!==KEY&&ev.key!==null||!visit.slot)return
+  if(ev.key!==KEY&&ev.key!==null)return
+  if(app.route?.view==='clear')return app.render() // It lists what clearing would remove.
+  if(!visit.slot)return
   const was=store.status,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
-  if((store.changed(visit.slot,cleared)||store.status!==was)&&app.role)app.render()
+  if(store.changed(visit.slot,cleared)&&cleared)app.stale='cleared'
+  if((app.stale||store.status!==was)&&app.role&&app.route.view==='app')app.render()
 })
+// A page brought back by the Back button may hold an older copy.
+addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
 globalThis.VALO_ART??={}
 for(const i of document.querySelectorAll('#root img[data-art]'))globalThis.VALO_ART[i.dataset.art]=i.src
 try{const v=JSON.parse(session.getItem(VISIT));if(v&&Object.hasOwn(users,v.role)&&store.has(v.slot))visit=v}catch{}

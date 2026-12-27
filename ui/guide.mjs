@@ -8,6 +8,7 @@ export const calendar=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'s
 export const samples={draft:'New stock order',review:'Waiting for quotes',offers:'Two offers ready',accepted:'Offer accepted, not released',active:'One payment made',late:'Two missed payments',dispute:'Payment query open',settled:'Paid in full'}
 // who: the person who must act. go: the page that holds the action. wait: true when this role can only wait.
 const act=(state,who,title,text,go,label)=>({state,who,title,text,go,label,wait:false})
+const turns={sme:'The owner',ops:'Operations',lender:'The lender',none:'No one'}
 const wait=(state,who,title,text)=>({state,who,title,text,go:null,label:null,wait:true})
 export function next(view) {
   const r=view.actor,m=view.stats||{},a=view.case
@@ -19,9 +20,9 @@ export function next(view) {
     if(!a)return act('draft','You','Start your stock order','Enter the order, the sales you expect and the lenders who may see it.','apply','Start the order')
     if(a.status==='Verification')return wait('verification','Operations','Your order is being checked','Operations checks the sample shop before any lender can see the file.')
     if(!a.funded&&!a.chosen){
-      const c=choices(view),asked=Object.keys(a.requests)
+      const c=choices(view),asked=Object.keys(a.requests).filter(k=>!view.unavailable.includes(k)) // a paused lender cannot use an answer yet
       if(asked.length)return act('question','You',name(asked[0])+' needs more detail','Answer the question so the lender can finish the review.','loan','Answer the question')
-      if(c.state==='declined')return act('declined','You','No offers this time','Both reasons are on file. Check them, then change the order or withdraw it.'.replace('Both reasons are',c.declined.length>1?'Both reasons are':'The reason is'),'loan','Review the reasons')
+      if(c.state==='declined')return act('declined','You','No offers this time',(c.declined.length>1?'Both reasons are on file. Check them':'The reason is on file. Check it')+', then change the order or withdraw it.','loan','Review the reasons')
       if(c.state==='paused')return wait('paused-offer','Operations',c.held.length?'Your quotes are on hold':'Your request is on hold',names(c.stopped)+' cannot act while access is paused. Operations can restore it.')
       if(c.state==='waiting')return wait('waiting',names(c.waiting),'Waiting for a quote',names(c.waiting)+(c.waiting.length>1?' have':' has')+' your file and can reply with terms, a question or a decline.')
       if(c.state==='two')return act('offers','You','Which offer suits this order?','Two illustrative quotes are ready. Check the order’s profit before you choose.','loan','Review both offers')
@@ -37,7 +38,8 @@ export function next(view) {
     return act('current','You','Next payment on '+calendar(due.day),'Preview how the payment splits before you record it.','payments','Preview a payment')
   }
   if(r==='cedar'||r==='grove'){
-    if(!a)return wait('empty','The owner','No application to review','Files appear here after Operations checks them and the owner shares them with '+name(r)+'.')
+    if(!a)return view.turn==='none'?wait('closed','No one','No application to review','The owner chose another quote, so your access to that file has ended.')
+      :wait('empty',turns[view.turn],'No application to review','Files appear here after Operations checks them and the owner shares them with '+name(r)+'.')
     if(a.funded){
       if(!m.outstanding)return act('settled','No one','This loan is repaid','All three payments are recorded.','collections','See the receipts')
       if(a.written)return act('written','You','The claim is still open','The book value is zero. Recoveries still reduce what the buyer owes.','collections','Open the claim')
@@ -56,20 +58,27 @@ export function next(view) {
     return act('review','You','One application needs review','The cash-flow rule is a guide. Check the evidence before you set terms.','evidence','Review evidence')
   }
   if(r==='fund'){
-    if(m.reserved)return wait('reserved','The lender','Capital is reserved','The buyer accepted a quote. The lender has not released it yet.')
-    if(!m.principal)return wait('empty','The lenders','No capital is deployed','Nothing has been accepted against this fictional facility.')
+    if(m.reserved)return wait('reserved',turns[view.turn],'Capital is reserved','The buyer accepted a quote. The lender has not released it yet.')
+    if(!m.principal)return wait('empty',turns[view.turn],'No capital is deployed','Nothing has been accepted against this fictional facility.')
     if(!m.outstanding)return act('settled','No one','One loan is repaid','The principal is available again.','receipts','See the receipts')
     if(m.loss)return act('written','You','One loan is written off','The book value is zero and the claim stays open.','losses','Review the loss')
-    if(m.status==='Default')return act('default','Operations','One loan is in default','A lender recorded the default. No loss is booked yet.','losses','Review the default')
+    if(m.status==='Default')return act('default','Operations','One loan is in default','A lender recorded the default. No loss is booked. Operations decides on a write-off.','losses','Review the default')
     if(late)return act('late','You','One loan is '+days+' days overdue','No default or loss is recorded.','exposure','Inspect exposure')
     return act('current','You','One loan is on schedule','Compare what is out with what has been repaid.','exposure','Inspect exposure')
   }
-  // Queries that still need a reply come before replies that only need closing.
-  const list=view.tickets||[],unread=list.findIndex(t=>!['Resolved','Answered'].includes(t.status)),open=unread<0?list.findIndex(t=>t.status==='Answered'):unread
+  const n=desk(view)
+  // Work that waits for a paused owner only moves when Operations restores access.
+  return n.who==='The owner'&&view.paused.includes('sme')?act('paused','You','Paused access is holding up this order',name('sme')+' cannot act until you restore access.','access','Review access'):n
+}
+// The ticket to handle first. Queries that still need a reply come before replies that only need closing.
+export const firstTicket=list=>{const i=list.findIndex(t=>!['Resolved','Answered'].includes(t.status));return i<0?list.findIndex(t=>t.status==='Answered'):i}
+function desk(view){
+  const m=view.stats,a=view.case,late=m.overdue?.count
+  const list=view.tickets||[],open=firstTicket(list)
   if(open>=0){
-    const t=list[open],pay=t.kind==='payment'
-    if(t.status==='Answered')return act('ticket','You','A reply is sent. Close the ticket','The owner has your answer. Record the outcome when nothing is left to check.','complaints','Open the ticket')
-    return act('ticket','You',pay?'A payment needs matching':'A support case needs a reply',pay?'The buyer reported a payment. The overdue balance stays the same until it is matched.':'The owner is waiting for an answer.','complaints',pay?'Check payment reference':'Open the case')
+    const t=list[open],pay=t.kind==='payment',go='complaints/'+t.no
+    if(t.status==='Answered')return act('ticket','You','A reply is sent. Close the ticket','The owner has your answer. Record the outcome when nothing is left to check.',go,'Open the ticket')
+    return act('ticket','You',pay?'A payment needs matching':'A support case needs a reply',pay?'The buyer reported a payment. The balance stays the same until it is matched.':'The owner is waiting for an answer.',go,pay?'Check payment reference':'Open the case')
   }
   if(a?.status==='Verification')return act('verification','You','One shop needs checking','Lenders cannot see the file until you verify or return it.','verification','Check the shop')
   if(a?.defaulted&&!a.written&&m.outstanding)return act('default','You','A default needs a decision','The lender recorded a default. Decide whether to write off the book value.','reconciliation','Review the write-off')
@@ -77,9 +86,17 @@ export function next(view) {
   // Work that waits for a paused lender can only move when Operations restores access.
   const due=a.chosen?!a.funded||late&&!a.defaulted?[a.chosen]:[]:Object.keys(users).filter(k=>view.selected.includes(k)&&!a.declines[k])
   if(due.length&&due.every(k=>view.paused.includes(k)))return act('paused','You','Paused access is holding up this order',names(due)+' cannot act until you restore access.','access','Review access')
+  const quiet='Nothing needs attention'
   if(!a.funded&&!a.chosen&&!due.length)return wait('declined','The owner','Nothing needs attention','Every lender declined. The owner decides what happens next.')
-  if(!a.funded)return wait(a.chosen?'release':'offers',a.chosen?name(a.chosen):'The owner and lenders','Nothing needs attention',a.chosen?'The chosen lender has not released the sample funds yet.':'Lenders and the owner are working on terms.')
+  if(a.chosen&&!a.funded)return wait('release',name(a.chosen),quiet,'The chosen lender has not released the sample funds yet.')
+  if(!a.funded){
+    const on=due.filter(k=>!view.paused.includes(k)),asks=on.filter(k=>a.requests[k]),quoted=on.filter(k=>a.offers[k])
+    return asks.length?wait('offers','The owner',quiet,names(asks)+' asked the owner a question.')
+      :quoted.length?wait('offers','The owner',quiet,'The owner has '+(quoted.length>1?'two quotes':'a quote')+' to consider.')
+      :wait('offers',names(on),quiet,names(on)+(on.length>1?' have':' has')+' the file and can quote, ask or decline.')
+  }
   if(!m.outstanding)return wait('settled','No one','Nothing needs attention','The loan is repaid and the journal balances.')
-  if(late)return wait('late','The lender',plural(late,'missed payment'),'The lender must review collections. No payment query is open.')
+  if(a.written)return wait('written','The owner',quiet,'The loss is booked. The claim stays open until the buyer pays.')
+  if(late)return wait('late',name(a.chosen),plural(late,'missed payment'),'The lender must review collections. No payment query is open.')
   return wait('current','The owner','Nothing needs attention','The next payment is due on '+calendar(m.plan.find(p=>p.open).day)+'.')
 }

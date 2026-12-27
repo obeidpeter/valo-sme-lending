@@ -2,6 +2,7 @@
 // A ticket never changes a balance. Only a receipt recorded under Reconciliation does.
 import {users,businesses,desk,allocate,receiptFor,matchReceipt} from '../engine.mjs'
 import {app,nextCard,lead} from './app.mjs'
+import {firstTicket} from './guide.mjs'
 import {esc,ng,kobo,date,ticketNo,card,table,facts,link,act,btn,tag,notice,pairs,pair,details,field,money,area,tick,form,eyebrow} from './kit.mjs'
 const kinds={payment:'Payment query',decision:'Decision query',other:'Support query',return:'Returned file'}
 const outcomes={matched:'Matched to an entry',unmatched:'Not matched',answered:'Answered',returned:'Returned with a reason'}
@@ -39,7 +40,7 @@ const said=t=>{
 const about=t=>said(t)+pairs(t.receipt&&[pair('Reported receipt',esc(t.receipt.ref)+' · '+date(t.receipt.day)),pair(...posted(t))],pair('Opened',date(t.day)),live(t)?pair('Reply due',date(t.due)+' · '+due(t),/late/.test(due(t))?'bad':''):pair('Outcome',outcomes[t.outcome]),pair('Handler',t.owner||'No one yet'))
 const history=t=>trail('History of '+ticketNo(t),t.log)
 function queue(){
-  const s=app.state,a=s.case,m=s.stats,n=app.next,id=s.tickets.findIndex(live),t=s.tickets[id],late=m.overdue.total
+  const s=app.state,a=s.case,m=s.stats,n=app.next,id=firstTicket(s.tickets),t=s.tickets[id],late=m.overdue.total
   const rows=s.tickets.filter(live).map(x=>[ticketNo(x),kinds[x.kind]+' · '+x.status,due(x),link('#/app/complaints/'+x.no,'Open the ticket')])
   if(a?.status==='Verification')rows.push(['Shop file',esc(s.org.name),'Before any quote',link('#/app/verification','Check the shop')])
   if(m.defaulted)rows.push(['Default',ng(m.book)+' on the books','Needs a decision',link('#/app/reconciliation','Review the write-off')])
@@ -48,7 +49,7 @@ function queue(){
     const r=t.receipt,c=t.checks,none=c.journal&&c.journal!=='Entry found'
     sub=['Case 024 / '+ticketNo(t),kinds[t.kind],t.owner||'No handler yet',due(t).replace(/^(Due|\d)/,x=>'Reply '+x.toLowerCase())].join(' · ')
     top=nextCard(r?{label:['Disputed payment','Reported by the buyer'],big:ng(r.amount),text:entry(t)?esc(r.ref)+' is in the journal. Check the amount before you reply.':`No matching posting yet. Keep the ${late?'overdue ':''}balance unchanged.`}:{label:[ticketNo(t),kinds[t.kind]],big:due(t),text:esc(t.again||t.q)})
-    detail=`<div class="two">${card(r?`<h2>Reconciliation checklist</h2>${table('Reconciliation checklist',['Evidence','Status'],[['Sample reference',esc(r.ref)],['Case journal',none?`<span class="loss">${c.journal}</span>`:c.journal||'Not checked yet'],['Independent receipt',c.receipt||'Not requested'],['Second review',c.second||'Pending'],posted(t).slice(0,2)])}${link('#/app/reconciliation','Open the balanced journal')}`:`<h2>What the buyer asked</h2>${about(t)}`,'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status',t.status],['Assigned to',t.owner||'No one yet'],['Next step',steps(t).now[1]])}${/^(Ack|Ass|Ans)/.test(t.status)?act(`ops-write:${id}:reply`,'Preview reply'):link('#/app/complaints','Open the ticket')}`,'mint')}</div>`
+    detail=`<div class="two">${card(r?`<h2>Reconciliation checklist</h2>${table('Reconciliation checklist',['Evidence','Status'],[['Sample reference',esc(r.ref)],['Case journal',none?`<span class="loss">${c.journal}</span>`:c.journal||'Not checked yet'],['Independent receipt',c.receipt||'Not requested'],['Second review',c.second||'Pending'],posted(t).slice(0,2)])}${link('#/app/reconciliation','Open the balanced journal')}`:`<h2>What the buyer asked</h2>${about(t)}`,'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status',t.status],['Assigned to',t.owner||'No one yet'],['Next step',steps(t).now[1]])}${steps(t).now[0]==='reply'?act(`ops-write:${id}:reply`,'Preview reply'):link('#/app/complaints/'+t.no,'Open the ticket')}`,'mint')}</div>`
   }else top=nextCard({label:['Case 024'],big:n.state==='verification'?esc(s.org.name):n.state==='default'?ng(m.book)+' on the books':late?ng(late)+' overdue':'No open work'})
   return {title:n.title,sub,body:`<div class="stack">${top}${detail}${card(`<h2>Everything open</h2>${rows.length?table('Everything open',['Item','Details','Due','Action'],rows,{right:[3]}):'<p>Nothing is open. Shop files, tickets and write-off decisions appear here.</p>'}`,'ops-mid')}</div>`}
 }
@@ -76,7 +77,7 @@ function complaints(){
 }
 // The draft reply never says more than the checks found, and the outcome always follows the journal check.
 function write(arg){
-  const [id,kind]=arg.split(':'),t=app.state.tickets[id],key=arg+t.no+t.log.length,ref=t.receipt?.ref,seen=t.checks.journal
+  const [id,kind]=arg.split(':'),t=app.state.tickets[id],key=[arg,t.no,app.state.version].join(),ref=t.receipt?.ref,seen=t.checks.journal&&matchReceipt(app.state.case?.receipts,t.receipt)
   if(draft.key!==key)draft={key,answer:!ref?'':!seen?`We are checking ${ref}. Your balance stays the same until we find a match.`:seen==='Entry found'?`We found ${ref} in your case. Your balance already includes it.`:entry(t)?`We found ${ref} for ${ng(entry(t).amount)}, not ${ng(t.receipt.amount)}. Your balance includes the amount we found.`:`We found no entry for ${ref}, so your balance has not changed. Reopen this ticket if you have new details.`,outcome:!ref?'answered':seen==='Entry found'?'matched':'unmatched'}
   app.popup((kind==='reply'?'Reply on ':'Resolve ')+ticketNo(t),form('ops-draft:'+arg,(kind==='reply'?'':pairs(pair('Outcome',outcomes[draft.outcome])))+area('Answer to the buyer','answer',draft.answer,{hint:'Up to 240 characters.',attrs:'maxlength="240"'}),'Preview the reply'))
 }

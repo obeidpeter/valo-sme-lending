@@ -10,9 +10,9 @@ export const menus={
   ops:{label:'Operations',home:'queue',items:[['queue','Exception queue'],['verification','Verification'],['complaints','Complaints'],['reconciliation','Reconciliation'],['access','Access and audit']]}
 }
 menus.grove=menus.cedar
-const pages={sme:{},cedar:{},grove:{},fund:{},ops:{},common:{}},views={},actions={},forms={},inputs={},after=[],helps={}
+const pages={sme:{},cedar:{},grove:{},fund:{},ops:{},common:{}},views={},actions={},forms={},inputs={},after=[],leave=[],helps={}
 const $=s=>document.querySelector(s)
-let busy=false,timer,opener=null,shown='',pending=null
+let busy=false,timer,opener=null,shown='',pending=null,seen=null,press={},drawn={}
 export const app={
   edition:'demo',host:null,state:{actor:null},route:{view:'home',page:'',arg:''},cache:{},stale:false,saving:'',
   // {pages:{sme:{order(){…}},common:{…}}, views:{login(){…}}, actions, forms, inputs, help:{'sme.order':'…'}, after(route){…}}
@@ -21,6 +21,7 @@ export const app={
     for(const [r,set] of Object.entries(m.pages||{}))for(const role of r==='lender'?['cedar','grove']:[r])add(pages[role],set,'page '+role)
     add(views,m.views,'view');add(actions,m.actions,'action');add(forms,m.forms,'form');add(inputs,m.inputs,'input');add(helps,m.help,'help')
     if(m.after)after.push(m.after)
+    if(m.leave)leave.push(m.leave) // runs when another account, or nobody, takes over the page
   },
   get role(){return app.state.actor},
   get next(){return next(app.state)},
@@ -32,7 +33,7 @@ export const app={
   },
   // Runs one engine decision, then refreshes the page or moves to another one.
   async act(data,{go=null,note='Saved',as=null}={}){
-    if(app.stale)throw Object.assign(Error('This example changed in another tab. Reload to see the latest decision.'),{code:'conflict'})
+    if(app.stale)throw Object.assign(Error('This example changed. Reload to see the latest decision.'),{code:'conflict'})
     // A retry after a lost reply must carry the same request ID, so the server can return the first result.
     const body=JSON.stringify([data,app.state.version,as])
     if(pending?.body!==body)pending={body,id:newId()}
@@ -41,7 +42,7 @@ export const app={
     if(go)app.go('app/'+go);else await app.render()
   },
   // Data files used by the evidence screens: lab, triage, holdout, facilities.
-  async need(names){for(const n of names||[])app.cache[n]??=await app.host.data(n)},
+  async need(names){for(const n of names||[])if(!app.cache[n]){const file=await app.host.data(n);app.cache[n]=file}},
   forget(){delete app.cache.facilities},
   say(text){
     const box=$('#message');clearTimeout(timer);box.textContent=text;box.classList.add('on')
@@ -49,9 +50,11 @@ export const app={
   },
   // Shows an error beside the field it names, or at the top of the open form, dialog or page.
   fail(e,form=null){
-    if(e.code==='conflict'){app.stale=true;app.close(false);app.render();return}
+    // Outside a workspace nothing is open yet, so show the latest copy instead of a read-only page.
+    if(e.code==='conflict'&&app.route.view!=='app'){app.store?.reload();app.stale=false;app.close(false);app.render();return app.say('This example changed in another tab. Nothing was replaced. Open it again to see the latest decision.')}
+    if(e.code==='conflict'){app.stale=true;app.close(false);(app.host.check||app.render)();return}
     const scope=form?.isConnected&&!form.closest('dialog:not([open])')?form:$('#modal').open?$('#modal'):$('#root')
-    for(const x of scope.querySelectorAll('[aria-invalid]')){x.removeAttribute('aria-invalid');x.closest('.field,fieldset,.check')?.querySelector('.wrong')?.remove()}
+    for(const x of scope.querySelectorAll('[aria-invalid=true]'))settle(x)
     const input=e.field&&scope.querySelector(`[name="${e.field}"]`)
     if(input){
       const p=document.createElement('p');p.className='wrong';p.id='e-'+e.field;p.setAttribute('role','alert');p.textContent=e.message
@@ -66,13 +69,15 @@ export const app={
   },
   popup(title,html,{wide=false}={}){
     const d=$('#modal');if(!d.open)opener=mark(document.activeElement)
+    drawn={at:performance.now(),x:press.x,y:press.y}
     d.className=wide?'wide':'';d.innerHTML=`<div class="between"><h2 id="dialog-title" tabindex="-1">${title}</h2><button type="button" class="icon" aria-label="Close" data-act="close">${ico('x',20)}</button></div><div class="error" role="alert" hidden></div>${html}`
     if(!d.open)d.showModal()
     d.querySelector('h2').focus()
   },
-  close(back=true){const d=$('#modal');if(d.open){d.close();if(back)find(opener)?.focus()}},
+  close(back=true){const d=$('#modal');if(d.open){d.close();if(back&&!$('#root').contains(document.activeElement))find(opener)?.focus()}},
   // moved: the visitor opened another page, so focus goes to its heading.
   async render({moved=false}={}){
+    if(app.role!==seen){seen=app.role;for(const f of leave)f()}
     const root=$('#root'),r=app.route
     let html,title
     if(r.view==='app'&&app.role){
@@ -89,12 +94,17 @@ export const app={
     root.innerHTML=html;document.title=(title?title.replace(/<[^>]+>/g,'')+' · ':'')+'Valo demo'
     document.documentElement.classList.remove('booting')
     // A tab that holds an older copy can be read, but none of its forms can be used.
-    if(app.stale)for(const x of root.querySelectorAll('main form :is(button,input,select,textarea)'))x.disabled=true
+    if(app.stale&&r.view==='app')for(const x of root.querySelectorAll('main form :is(button,input,select,textarea)'))x.disabled=true
     for(const f of after)f(r)
     if(r.anchor)return anchor(r)
     if(moved){window.scrollTo(0,0);heading()?.focus({preventScroll:true})}
-    else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus({preventScroll:true})}
+    else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus()}
   }
+}
+function settle(x){
+  x.setAttribute('aria-invalid','false')
+  const p=x.closest('.field,fieldset,.check')?.querySelector('.wrong');if(!p)return
+  x.setAttribute('aria-describedby',(x.getAttribute('aria-describedby')||'').split(' ').filter(k=>k!==p.id).join(' '));p.remove()
 }
 function anchor(r){
   const el=r.anchor&&document.getElementById(r.anchor);r.anchor=''
@@ -104,8 +114,9 @@ function anchor(r){
 const heading=()=>{const h=$('#root [data-focus]')||$('#root h1');if(h)h.tabIndex=-1;return h}
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 // Remembers a control by what it does, because the page is redrawn after each decision.
-const mark=el=>el&&el!==document.body?{act:el.dataset?.act,name:el.name,id:el.id,href:el.getAttribute?.('href')}:null
-const find=m=>m&&(m.id&&document.getElementById(m.id)||m.act&&$(`#root [data-act="${CSS.escape(m.act)}"]`)||m.name&&$(`#root [name="${CSS.escape(m.name)}"]`)||m.href&&$(`#root a[href="${CSS.escape(m.href)}"]`))
+const mark=el=>el&&el!==document.body?{form:el.type==='submit'&&el.form?.dataset.form,act:el.dataset?.act,name:el.name,id:el.id,href:el.getAttribute?.('href')}:null
+const inView=q=>[...document.querySelectorAll('#root '+q)].find(x=>x.checkVisibility())
+const find=m=>m&&(m.id&&document.getElementById(m.id)||m.form&&$(`#root form[data-form="${CSS.escape(m.form)}"] [type=submit]`)||m.act&&inView(`[data-act="${CSS.escape(m.act)}"]`)||m.name&&$(`#root [name="${CSS.escape(m.name)}"]`)||m.href&&$(`#root a[href="${CSS.escape(m.href)}"]`))
 function pick(name){
   const own=pages[app.role]||{},key=Object.hasOwn(own,name)||Object.hasOwn(pages.common,name)?name:menus[app.role].home
   app.route.page=key
@@ -116,8 +127,8 @@ const who=()=>{
   return r==='sme'?['Owner','Ada'+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
 }
 function banners(){
-  return (app.stale?notice(`<b>This example changed in another tab.</b> This tab is read-only. Reload to see the latest decision. ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
-    +(app.saving==='blocked'?notice('<b>This browser blocked saving.</b> The demo runs in this tab only. Closing the tab loses your progress.','bad'):'')
+  return (app.stale?notice(`<b>${app.stale==='cleared'?'This example was cleared in another tab.':app.edition==='demo'?'This example changed in another tab.':'This case changed after you opened it.'}</b> This tab is read-only. ${app.stale==='cleared'?'Reload to start again.':'Reload to see the latest decision.'} ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
+    +(app.saving==='blocked'?notice('<b>This browser blocked saving.</b> Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.','bad'):'')
 }
 function frame(page){
   const r=app.role,m=menus[r],[role,person]=who()
@@ -174,6 +185,11 @@ function read(){
 }
 export async function start({edition,host,prerendered=false}){
   app.edition=edition;app.host=host
+  // The second press of a double press must not reach a button that a dialog has just drawn under the pointer.
+  document.addEventListener('click',ev=>{
+    if(ev.clientX&&performance.now()-drawn.at<500&&Math.hypot(ev.clientX-drawn.x,ev.clientY-drawn.y)<12&&$('#modal').contains(ev.target)){ev.preventDefault();ev.stopImmediatePropagation();return}
+    press={x:ev.clientX,y:ev.clientY}
+  },true)
   document.addEventListener('click',ev=>{
     if(ev.target.closest('dialog a'))app.close(false)
     const b=ev.target.closest('[data-act]');if(!b||b.disabled)return
@@ -194,10 +210,13 @@ export async function start({edition,host,prerendered=false}){
     },f)
   })
   for(const type of ['input','change'])document.addEventListener(type,ev=>{
+    // A message beside a field goes away once the field holds a usable entry.
+    if(ev.target.matches('[aria-invalid=true]')&&ev.target.checkValidity())settle(ev.target)
     const el=ev.target.closest('[data-input]');if(el)inputs[el.dataset.input]?.(el,ev)
   })
   $('#modal').addEventListener('cancel',ev=>{ev.preventDefault();app.close()})
   const route=async moved=>{
+    await app.host.latest?.()
     app.route=read()
     if(app.route.view==='app'&&!app.role)app.route={view:edition==='demo'?'login':'home',page:'',arg:''}
     try{await app.render({moved})}catch(e){console.error(e);$('#root').innerHTML=`<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1><p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`}

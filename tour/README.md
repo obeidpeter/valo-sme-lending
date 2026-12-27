@@ -30,7 +30,7 @@ scene.zoom(1.5)      // 1 to 2
 scene.turn(10)       // degrees, within limits
 scene.reset()        // whole scene, zoom 1
 scene.resize()
-scene.stats()        // frames drawn, size of the last frame, current view and state
+scene.stats()        // frames drawn, milliseconds taken by the last one, current view and state
 scene.dispose()      // frees the graphics memory
 ```
 

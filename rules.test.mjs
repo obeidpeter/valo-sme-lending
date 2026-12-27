@@ -70,6 +70,37 @@ test('V06 malformed statements report the row and the remedy',()=>{
  assert.equal(readStatement([...good,'Jan,1,1,1,1,1,1,1'].join('\n')).errors.at(-1).line,7)
  assert.equal(minAmount,naira(1e5))
 })
+test('V06 each statement remedy fixes the row it names',()=>{
+ const good=sample.map((r,i)=>[['Jul','Aug','Sep','Oct','Nov','Dec'][i],...r].join(','))
+ const one=lines=>{const {rows,errors}=readStatement(lines.join('\n'));assert.equal(rows,null);return errors.map(e=>[e.line,e.fix])}
+ const remove='Remove extra amounts, commas inside a figure and any comma at the end.'
+ // A heading or an empty line is named alone. It never condemns the months that follow.
+ assert.deepEqual(one(['Month,Gross credits,Transfers,Duplicates,Reversals,Loan proceeds,Expenses,Debt',...good]),[[1,'Delete it.']])
+ assert.deepEqual(one([...good.slice(0,3),'',...good.slice(3)]),[[4,'Delete it.']])
+ assert.deepEqual(one(['',...good]),[[1,'Delete it.']])
+ assert.deepEqual(one([...good.slice(0,2),'',...good.slice(3)]),[[3,'Add Sep followed by 7 amounts.']])
+ assert.deepEqual(one([...good.slice(0,2),...good.slice(3)]),[[3,'Add Sep followed by 7 amounts, above row 3.']])
+ assert.deepEqual(one(good.slice(0,5)),[[6,'Add Dec followed by 7 amounts.']])
+ const at=(i,f)=>one(good.map((x,n)=>n===i?f(x):x))
+ assert.deepEqual(at(2,x=>x+',5'),[[3,remove]])
+ assert.deepEqual(at(0,()=>'Jul,5,300,000,200,000,0,0,0,3,000,000,200,000'),[[1,remove]])
+ assert.equal(one(good.map(x=>x+',')).length,6)
+ assert.deepEqual(at(2,x=>x.replace(/,\d+/,',')),[[3,'Enter 0 if there is nothing to record.']])
+ for(const f of [x=>x.replaceAll(',','\t'),x=>x.replaceAll(',',';'),x=>x.split(',').map(y=>'"'+y+'"').join()])assert.match(at(0,f)[0][1],/Put one comma between amounts/)
+ assert.match(at(0,x=>x.replace('Jul','July'))[0][1],/Write the month as Jul/)
+ assert.match(at(3,x=>x.replace('Oct','Nov'))[0][1],/Keep the months in order/)
+ assert.equal(one(Array(500).fill('')
+  .concat('x')).length,1)
+ assert.deepEqual(readStatement('\uFEFF'+good.join('\r\n')+'\r\n\r\n').rows,sample)
+})
+test('V06 the limit never sits one naira under an order that passes the rule',()=>{
+ const rows=expense=>Array(6).fill([1000000,0,0,0,0,expense,0])
+ const c=assess(rows(845500));assert.equal(c.max,naira(1e5));assert.equal(terms(naira(1e5),900).instalments[0].amount,c.cap)
+ for(let e=700000;e<845600;e+=137){
+  const {max,cap}=assess(rows(e)),first=x=>terms(x,900).instalments[0].amount
+  if(max>100)assert.ok(first(max)<=cap&&first(max+100)>cap,'costs '+e)
+ }
+})
 test('V07 every lender decision records reviewer, input version, time and reason',()=>{
  const at='2026-12-26T10:00:00.000Z'
  let s=edit(seed('review'),'cedar','request',{reason:'Send the supplier invoice'},at)
@@ -86,7 +117,7 @@ test('V07 every lender decision records reviewer, input version, time and reason
  assert.doesNotMatch(JSON.stringify(project(s,'grove')),/Lower price|218000000/)
  assert.equal(project(s,'sme').case.reviews,undefined)
  s=edit(s,'sme','accept',{bank:'cedar',revision:s.case.offers.cedar.revision,confirm:true},at)
- assert.deepEqual(project(s,'grove'),{actor:'grove',version:s.version,day:0})
+ assert.deepEqual(project(s,'grove'),{actor:'grove',version:s.version,day:s.day,turn:'none'})
  s=edit(s,'cedar','release',{},at)
  assert.equal(project(s,'cedar').case.reviews.at(-1).action,'release')
 })
@@ -149,7 +180,7 @@ test('V12 a payment query keeps its receipt, owner, dates and outcome through re
  s=edit(s,'ops','resolve',{id:0,answer:'No entry matches this reference',outcome:'unmatched'},at)
  assert.equal(s.tickets[0].status,'Resolved');assert.equal(summary(s).disputes,0)
  s=edit(s,'sme','reopen',{id:0,text:'Please check the second page'},at)
- assert.equal(s.tickets[0].status,'Reopened');assert.equal(s.tickets[0].owner,'Operations · 02');assert.equal(s.tickets[0].due,153)
+ assert.equal(s.tickets[0].status,'Reopened');assert.equal(s.tickets[0].outcome,'');assert.equal(s.tickets[0].owner,'Operations · 02');assert.equal(s.tickets[0].due,153)
  assert.throws(()=>edit(s,'ops','resolve',{id:0,answer:'Same as before',outcome:'unmatched'}),/journal/)
  s=edit(s,'ops','investigate',{id:0,step:'journal'},at)
  assert.throws(()=>edit(s,'ops','resolve',{id:0,answer:'It matches',outcome:'matched'}),/agree/)
@@ -208,7 +239,7 @@ test('V12 a query without a receipt always closes as answered',()=>{
  for(const outcome of ['matched','nonsense',{a:1},undefined])assert.equal(edit(s,'ops','resolve',{id:0,answer:'Explained',outcome}).tickets[0].outcome,'answered')
 })
 test('V11 one receipt reference cannot be posted twice in another spelling',()=>{
- for(const ref of ['REC-001','rec-001',' REC-001 ','REC-001\u200b','REC\u2011001','REC - 001','ＲＥＣ-001'])assert.throws(()=>edit(late(),'sme','payment',{amount:naira(1e3),ref}),/already/,ref)
+ for(const ref of ['REC-001','rec-001',' REC-001 ','REC-001\u200b','REC\u2011001','REC\u2212001','REC-001\ufe0f','REC-0\u034f01','REC - 001','ＲＥＣ-001'])assert.throws(()=>edit(late(),'sme','payment',{amount:naira(1e3),ref}),/already/,ref)
  assert.equal(edit(late(),'sme','payment',{amount:naira(1e3),ref:'REC-0011'}).case.receipts.length,2)
 })
 test('V07 a lender learns nothing from the rival’s questions, answers or decisions',()=>{

@@ -6,6 +6,7 @@
 .own-row .facts{gap:20px 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 .own-quotes>.card{display:flex;flex-direction:column}
 .own-quotes .between{align-items:center;flex-wrap:wrap}
+.own-quotes p{overflow-wrap:anywhere}
 .own-quotes .card>p:nth-last-child(2){margin-bottom:auto}
 .own-due .tag,.own-quotes .tag,.own-sums dd{white-space:nowrap}
 .own-why td::before{overflow-wrap:normal}

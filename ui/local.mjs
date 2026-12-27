@@ -20,10 +20,41 @@ async function call(path,body){
   return result
 }
 const set=s=>{app.state=s.actor?s:{actor:null,enrol:s.enrol};app.cache={};app.stale=false;return app.state}
+// Another account can change the case at any time. Pages load the latest copy when they open, on focus and every 15 seconds.
+const changed=s=>s.actor!==app.state.actor||s.version!==app.state.version||!!s.denied!==!!app.state.denied
+const typed=()=>[...document.querySelectorAll('form :is(input,textarea)')].some(x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.value!==x.defaultValue)
+let busy=0
+async function check(){
+  if(!app.role||document.hidden||busy)return
+  const was=app.state;let s
+  try{s=await call('state')}catch{return app.stale?app.render():undefined} // offline: the page stays as it is
+  if(busy||app.state!==was)return // This tab's own decision finished first.
+  if(!changed(s))return app.stale?app.render():undefined
+  if(!s.actor){set(s);app.close(false);history.replaceState(null,'','#/');return app.go('')}
+  // Losing the file takes effect at once. Otherwise unfinished typing stays on screen, in a read-only page.
+  const other=s.actor!==app.role,lost=other||s.denied||app.state.case&&!s.case
+  if(!lost&&(app.stale||typed()))app.stale=true
+  else{set(s);app.close(false)}
+  await app.render()
+  if(other)app.say('Another account signed in to this browser. Anything you had not sent was not recorded.')
+}
 const host={
-  act:(data,{id,version})=>call('action',{data,id,version}).then(s=>{app.forget();return s}),
+  check,
+  async latest(){
+    if(!app.role)return
+    try{const s=await call('state');if(changed(s))set(s)}catch{}
+  },
+  async act(data,{id,version}){
+    busy++
+    try{const s=await call('action',{data,id,version,role:app.role});app.forget();return s}finally{busy--}
+  },
   reload:()=>call('state').then(set),
-  data:name=>call('data/'+name)
+  // Another tab may have signed in as someone else, or Operations may have paused this account. Show what is true now.
+  data:name=>call('data/'+name+'?role='+app.role).catch(async e=>{
+    if(e.status!==403&&e.code!=='conflict')throw e
+    await host.reload()
+    return app.role&&!app.state.denied?call('data/'+name+'?role='+app.role):null
+  })
 }
 app.login=async(path,data)=>{set(await call(path,data));app.go('app/'+menus[app.role].home)}
 export const survives='<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
@@ -46,4 +77,7 @@ app.use({
   },
   forms:{sample:(_,stage)=>app.act({action:'reset',stage,confirm:true},{note:'Loaded: '+samples[stage],go:menus[app.role].home})}
 })
-call('state').then(s=>{set(s);return start({edition:'local',host})}).then(()=>{if(app.role&&app.route.view!=='app')app.go('app/'+menus[app.role].home)})
+call('state').then(s=>{set(s);return start({edition:'local',host})}).then(()=>{
+  addEventListener('focus',check);setInterval(check,15000)
+  if(app.role&&app.route.view!=='app')app.go('app/'+menus[app.role].home)
+})

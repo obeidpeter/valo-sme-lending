@@ -1,0 +1,11 @@
+Pictures used by Valo
+
+hero.avif, scene.avif and podium.avif are crops of the artwork in the project owner's assessment pack
+(documents 04, 07 and 05, 26 December 2026), resized and recompressed for the web.
+
+The pack calls the artwork illustrative and the businesses fictional. It does not record who made the
+pictures or on what terms. Confirm that before any public release.
+
+The person in hero.avif is not a customer. Nothing in the demo says or implies that they are.
+
+The 3D scene in Valo-Tour.js is drawn by the code in tour/src. It contains no bought or downloaded models.

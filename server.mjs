@@ -81,9 +81,9 @@ http.createServer(async (req,res)=>{
     if(req.method==='GET'&&path==='/api/state')return send(u?project(read(),u.role):{enrol:enrol()})
     if(req.method==='GET'&&path.startsWith('/api/data/')){
       check(u,'Sign in first.',401)
-      const name=path.slice(10)
+      const name=path.slice(10),as=new URLSearchParams(req.url.split('?')[1]).get('role')
       // Each account gets its own slice of the three sample facilities.
-      if(name==='facilities'){check(!read().paused.includes(u.role),'Permission denied',403);return send(portfolioView(u.role))}
+      if(name==='facilities'){check(!as||as===u.role,'Information changed. Refresh before continuing.',409);check(!read().paused.includes(u.role),'Permission denied',403);return send(portfolioView(u.role))}
       check(['lab','triage','holdout'].includes(name)&&data(name),'Unknown evidence file.',404)
       return send(data(name))
     }
@@ -131,18 +131,22 @@ http.createServer(async (req,res)=>{
     }
     check(u,'Your session has ended. Sign in again.',401)
     check(path==='/api/action','Unknown endpoint.',404)
+    // Tabs share one session. A tab still showing another account must not act as this one.
+    check(d.role===undefined||d.role===u.role,'Information changed. Refresh before continuing.',409)
     check(typeof d.id==='string'&&/^[a-z0-9-]{8,80}$/i.test(d.id)&&d.data,'Missing request ID.')
     const result=atomic(()=>{
       let s=read(),prior=get('SELECT * FROM receipts WHERE actor=? AND request_id=?',u.role,d.id)
       if(prior){
         check(prior.request===body,'Request ID reused with different data.',409)
+        // The receipt still stops a second posting. The answer must not claim that the new case holds the old entry.
+        check(prior.version>=(s.reset||0),'Information changed. The case was reset after this request, so it is not in the new case.',409)
         return project(s,u.role)
       }
       check(d.version===s.version,'Information changed. Refresh before continuing.',409)
       if(d.data.action==='reset'){
         check(u.role==='ops'&&stages.includes(d.data.stage)&&d.data.confirm===true,'Only operations can reset the scenario.',403)
         db.exec('DELETE FROM postings; DELETE FROM audit;')
-        const fresh=seed(d.data.stage);fresh.version+=s.version+1;s=fresh
+        const fresh=seed(d.data.stage);fresh.version+=s.version+1;fresh.reset=fresh.version;s=fresh
       }else s=change(s,u.role,d.data,new Date().toISOString())
       write(s)
       run('INSERT INTO receipts VALUES(?,?,?,?)',u.role,d.id,body,s.version)

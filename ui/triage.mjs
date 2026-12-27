@@ -29,8 +29,8 @@ function review(){
 // Compares the open case with how it stood before the first decision here.
 function untouched(){
   const s=app.state,c=s.rows&&assess(s.rows),q=Object.values(s.case?.offers||{})
-  const now={actor:s.actor,raw:JSON.stringify([s.case,s.rows]),rows:[['Limit for each payment',c&&ng(c.cap)],['Quotes',q.map(o=>ng(o.total)).join(' and ')||'None'],['Typical monthly adjusted receipts',c&&ng(c.inflow*100)]]}
-  if(!first||!decided.size||first.actor!==now.actor)first=now
+  const now={raw:JSON.stringify([s.case,s.rows]),rows:[['Limit for each payment',c&&ng(c.cap)],['Quotes',q.map(o=>ng(o.total)).join(' and ')||'None'],['Typical monthly adjusted receipts',c&&ng(c.inflow*100)]]}
+  if(!first||!decided.size)first=now
   if(!c)return ''
   const same=first.raw===now.raw
   return card(`<div class="between"><h2>Quotes, limits and the statement</h2>${same?tag('Unchanged'):tag('Changed elsewhere','wait')}</div><p>Your decisions stay on this page. ${same?'The open case has not changed.':'Someone changed the open case in another view.'}</p>${table('The open case before and after your decisions',['Figure','Before','Now'],now.rows.map(([k,v],i)=>[k,first.rows[i][1],v]))}`,'memo-case')
@@ -39,7 +39,7 @@ function second(h){
   if(!h)return ''
   const m=h.methods,[c,r]=m,row=(label,f)=>[label,...m.map(f)]
   const by=(k,rows)=>[kinds[k],...m.map(x=>{const v=x.by_class[k];return `${v.correct} right, ${v.incorrect} wrong, ${v.abstained} left`})]
-  return card(`<h2>Does the classifier beat simple rules?</h2><p>A second test used ${h.holdout_count} messier memos with abbreviations, misspellings and traps. Each method was scored once.</p>
+  return card(`<h2>Does the classifier beat simple rules?</h2><p>A second test used ${h.holdout_count} messier memos with abbreviations, misspellings and traps. Each method was scored once. One person wrote the rules, the memos and the answers for both tests, so the results say nothing about real bank memos.</p>
   ${table('Three methods on '+h.holdout_count+' new invented memos',['Measure',...m.map(x=>ways[x.id])],[row('Correct',x=>x.correct),row('Incorrect',x=>x.incorrect),row('No suggestion',x=>x.abstained),row('False sales: other money called a sale',x=>x.false_sales),row('Value of false sales',x=>ng(x.false_sale_kobo)),row('Value of genuine sales missed',x=>ng(x.missed_sale_kobo)),row('Decisions left for a person',x=>x.reviewer_decisions)])}
   ${notice(`<b>The simple rules did slightly better.</b> They labelled ${r.correct} memos correctly and the classifier ${c.correct}. Most sales they suggested were wrong: ${r.false_sales} of ${r.suggested_sales} for the rules and ${c.false_sales} of ${c.suggested_sales} for the classifier. The test is too small to rank them. It gives no reason to add the classifier, and both need a person to check.`)}
   <p>Counting every credit asks nobody to check. It treats ${ng(h.other_kobo)} of other money as sales.</p>
@@ -55,12 +55,13 @@ export function triage(){
   ${lead({label:['Memo '+wrong.ref,'Suggested as a sale'],big:ng(wrong.kobo)+' was not a sale',text:`“${wrong.memo}” is a reversal: money coming back to the shop. Counting it would overstate receipts by ${ng(wrong.kobo)}.`,action:btn('memo-start','Review the suggestions',{kind:'leaf',icon:'down'})})}
   ${notice('This example is separate from every order. It cannot approve, price or decline anything, or change a quote, limit or statement. It sends memos nowhere.')}
   <div class="two">${card(`<h2>${t.correct} correct, ${t.incorrect} incorrect, ${t.abstained} with no suggestion</h2><p>It made a suggestion on ${t.holdout_count-t.abstained} of ${t.holdout_count} memos. It found ${m.sale.sale} of the ${sales.length} genuine sales.</p>${table('Results for each kind of credit',['Really a','Correct','Incorrect','No suggestion'],rows,{foot:['Total',t.correct,t.incorrect,t.abstained]})}`)}
-  ${card(`<h2>Two memos to question</h2><p><b>${wrong.ref}, ${ng(wrong.kobo)}.</b> The classifier knew “${wrong.known_tokens.join(' ')}” from past sales. It had never seen “${ignored(wrong).join(' ')}”, so it ignored that word.</p><p><b>${big.ref}, ${ng(big.kobo)}.</b> “${big.memo}” is a genuine sale. A separate rule flagged it because it is over five times the usual recent amount. A flag asks for a check. It does not prove a fault.</p>`,'mint')}</div>
+  ${card(`<h2>Two memos to question</h2><p><b>${wrong.ref}, ${ng(wrong.kobo)}.</b> The classifier knew “${wrong.known_tokens.join(' ')}” from the 40 invented memos it learned from. It had never seen “${ignored(wrong).join(' ')}”, so it ignored that word.</p><p><b>${big.ref}, ${ng(big.kobo)}.</b> “${big.memo}” is a genuine sale. A separate rule flagged it because it is over five times the usual recent amount. A flag asks for a check. It does not prove a fault.</p>`,'mint')}</div>
   ${review()}${untouched()}${second(app.cache.holdout)}
   ${details('All '+t.holdout_count+' memos and their answers',table('All memos in the first test',['Memo','Amount','Suggested','Really'],t.examples.map(r=>[r.ref+' · '+r.memo,ng(r.kobo),kinds[r.suggestion],kinds[r.actual]])))}</div>`}
 }
 triage.needs=['triage','holdout']
 app.use({
+  leave(){decided.clear();first=null},
   actions:{
     'memo-start'(){const h=document.getElementById('memos');h.scrollIntoView();h.focus({preventScroll:true})},
     'memo-decide'(ref){

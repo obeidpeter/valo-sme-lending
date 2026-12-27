@@ -55,7 +55,7 @@ test('zero, one and two separate offers with rival bid isolation',()=>{
  assert.deepEqual(Object.keys(project(s,'cedar').case.offers),['cedar'])
 })
 test('capital provider receives no borrower data',()=>{
- assert.deepEqual(Object.keys(project(seed('late'),'fund')).sort(),['actor','day','stats','version'])
+ assert.deepEqual(Object.keys(project(seed('late'),'fund')).sort(),['actor','day','stats','turn','version'])
 })
 test('treasury envelope stays out of borrower and lender views',()=>{
  for(const s of [seed(),accept(),active(),seed('late')])for(const actor of ['sme','cedar','grove']){
@@ -257,6 +257,15 @@ test('HTTP server, sessions, transactional controls and SQLite',async t=>{
      const began=Date.now()
      assert.equal((await send('action',{id:randomUUID(),version:1,data:{x:'a'.repeat(300000)}},b.cookie)).status,413)
      assert.equal((await send('state',null,b.cookie)).status,200);assert.ok(Date.now()-began<3000)
+   })
+   await t.test('a retry after a reset is refused, so nothing is reported as recorded that the case does not hold',async()=>{
+     const o=await send('login',{account:'ops',pass:'desk-27'}),load=stage=>send('state',null,o.cookie).then(s=>op(o,s.json.version,{action:'reset',stage,confirm:true}))
+     const start=(await load('active')).json,id=randomUUID(),d={action:'payment',amount:100000,ref:'REC-900'}
+     const first=await op(a,start.version,d,id);assert.equal(first.status,200)
+     assert.equal((await op(a,start.version,d,id)).status,200) // A plain retry returns the case that holds the payment.
+     await load('active');const again=await op(a,start.version,d,id)
+     assert.equal(again.status,409);assert.match(again.json.error,/^Information changed\. The case was reset/)
+     assert.equal((await send('state',null,a.cookie)).json.case.receipts.length,1)
    })
    await t.test('a decision that arrives after sign-out is refused',async()=>{
      const o=await send('login',{account:'ops',pass:'desk-27'}),was=o.json.version

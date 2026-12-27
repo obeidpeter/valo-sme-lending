@@ -1,5 +1,5 @@
 // Business owner screens: order, shop, statement, application, quotes, payments and support.
-import {users,banks,months,sample,businesses,minAmount,assess,readStatement,terms,economics,timing,strain,allocate,choices} from '../engine.mjs'
+import {users,banks,months,sample,businesses,minAmount,assess,readStatement,receiptFor,terms,economics,timing,strain,allocate,choices} from '../engine.mjs'
 import {app,nextCard} from './app.mjs'
 import {esc,ng,kobo,pct,date,ticketNo,ico,card,table,facts,link,goto,btn,notice,pairs,pair,tag,details,field,money,area,select,tick,form,lender,bars} from './kit.mjs'
 const $=s=>document.querySelector('#'+s)
@@ -26,7 +26,11 @@ const result=p=>p<0?ng(-p)+' loss':p?ng(p)+' profit':'Breaks even'
 const tone=p=>p<0?'loss':''
 // Typed values. A problem is shown beside the field it belongs to.
 const wrong=(message,at)=>{throw Object.assign(Error(message),{field:at})}
-const amount=(d,name)=>{const v=kobo(d[name]);if(!Number.isSafeInteger(v)||v<0)wrong('Enter an amount in naira, using numbers only.',name);return v}
+const amount=(d,name)=>{
+  if(!/^\s*₦?[\d,\s]*\d(\.\d{1,2})?\s*$/.test(d[name]))wrong('Enter an amount in naira, using numbers only.',name)
+  const v=kobo(d[name]);if(!(v<=1e11))wrong('Enter ₦1,000,000,000 or less.',name)
+  return v
+}
 const dayRange='Choose a day from 1 to 180.'
 const estimate=d=>{
   const saleDay=Number(d.saleDay)
@@ -39,7 +43,7 @@ const noOrder={sales:0,costs:0,saleDay:45}
 // Quotes
 const fullTerms=t=>sums(pair('You receive',ng(t.amount)),pair(`90-day charge, ${t.bps/100}% flat`,ng(t.charge)),pair('Borrower fees','₦0'),pair('Total to repay',ng(t.total)),pair('Effective annual cost',pct(t.annual)),t.instalments.map(i=>pair('Pay on '+date(i.day),...exact(i.amount))))
 const flat=live=>details('How the flat charge works',`<p>${live.map(([k,t])=>`${short(k)} charges ${t.bps/100}% of ${ng(t.amount)}, which is ${ng(t.charge)}.`).join(' ')} You repay in three parts, so you owe less each month while the charge stays the same. That is why the effective annual cost is much higher.</p>`)
-const revised=(k,t)=>t.edition>1&&t.was?tell(short(k)+' changed this quote.',`The total was ${ng(t.was)}. It is now ${ng(t.total)}.`):''
+const revised=(k,t)=>t.edition>1&&t.was?tell(short(k)+' changed this quote.',t.was===t.total?'The price is the same. Read the new note.':`The total was ${ng(t.was)}. It is now ${ng(t.total)}.`):''
 const profit=(t,o=app.state.case.order)=>o&&economics({amount:t.amount,bps:t.bps,...o})
 const heads=live=>live.map(([k])=>short(k))
 export function compareTable(live){
@@ -50,7 +54,7 @@ function standing(k){
   const a=app.state.case
   return a.declines[k]?['Declined','quiet']:app.state.unavailable.includes(k)?['On hold','wait']:a.offers[k]?['Quote ready']:a.requests[k]?['Question for you','wait']:a.status==='Review'?['No reply yet','quiet']:['Not shared yet','quiet']
 }
-const past=()=>{const a=app.state.case;return a.defaulted?tell(users[a.chosen].name+' recorded a default.',`Its reason: ${esc(a.cause)} You still owe the balance. You can pay it or <a href="#/app/support">ask for a review</a>.`,'bad'):''}
+const past=()=>{const a=app.state.case;return a.defaulted?tell(users[a.chosen].name+' recorded a default.',`Its reason: ${esc(a.cause)} ${app.state.stats.outstanding?'You still owe the balance. You can pay it or <a href="#/app/support">ask for a review</a>.':'You have since paid it in full.'}`,app.state.stats.outstanding?'bad':''):''}
 
 // Each overdue payment keeps its own row, so two missed payments never read as one.
 const overdue=(o,title)=>card(`${title}${table('Overdue payments',['Due','Interest','Principal','Amount','Help'],o.items.map(i=>[date(i.day)+' '+tag(late(i.late),'bad'),...exact(i.interest,i.principal,i.open),`<a class="link" href="#/app/support/${i.no}">Query this payment</a>`]),{foot:['Total overdue',...exact(o.interest,o.principal,o.total),'']})}`,'own-due')
@@ -92,8 +96,8 @@ function order(){
   const p=e&&(one?profit(t[0]).profit:e.sales-a.amount-e.costs)
   return {title,sub:c.state==='two'?`Two illustrative offers for ${ng(a.amount)} of stock. Both give you the full amount on day one.`:`${ng(a.amount)} for 90 days · ${esc(a.purpose)}`,
     body:stack(news(),nextCard({label,big,text}),a.funded?s.stats.overdue.count?overdue(s.stats.overdue,'<h2>Payments you missed</h2>')+to('loan','See the full loan'):schedule()
-      :`<div class="two">${one?box('Three payments over 90 days',compareTable(live)+to('loan',`How the ${t.map(o=>o.bps/100+'%').join(' and ')} flat charge${t[1]?'s work':' works'}`))
-        :box('Where each lender stands',pairs(s.selected.map(k=>pair(lender(k),tag(...standing(k)))),pair('Active quotes',0)))}${e?box('Will this order pay off?',facts(['Sales you expect',ng(e.sales)],['Other costs',ng(e.costs)],[one?`After ${one}’s charge`:'Before any lender’s charge',result(p),p<0?'bad':''])+(one&&!a.chosen?to('loan','Change the assumptions'):''),'mint'):''}</div>`)}
+      :`<div class="two">${one?box('Three payments over 90 days',compareTable(live)+to('loan',`How the ${[...new Set(t.map(o=>o.bps/100+'%'))].join(' and ')} flat charge${t[1]&&t[0].bps!==t[1].bps?'s work':' works'}`))
+        :box('Where each lender stands',pairs(s.selected.map(k=>pair(lender(k),tag(...standing(k)))),pair('Active quotes',0)))}${e?box('Will this order pay off?',facts(['Sales you expect',ng(e.sales)],['Other costs',ng(e.costs)],[c.state==='tie'?'After either charge':one?`After ${one}’s charge`:'Before any lender’s charge',result(p),p<0?'bad':''])+(t[0]&&early(t[0],e)?`<p class="small">${early(t[0],e)}</p>`:'')+(one&&!a.chosen?to('loan','Change the assumptions'):''),'mint'):''}</div>`)}
 }
 
 // Shop
@@ -102,8 +106,8 @@ const saveShop=({name,market,reg})=>app.act({action:'profile',name,market,reg},{
 function profile(){
   const o=app.state.org||{}
   if(app.state.case)return blank('Your sample shop',esc(o.name)+'. You cannot change the shop while an order is open.','order','Back to my order')
-  return {title:'Choose a sample shop',sub:'Every shop here is invented. Do not enter a real business.',body:wide(box('Pick a fictional shop',`<div class="own-shops">${businesses.map((b,i)=>`<button type="button" class="role" data-act="ownShop:${i}" aria-pressed="${b.name===o.name}">${ico('store',22)}<span><b>${b.name}</b><small>${b.trade} · ${b.market}</small></span></button>`).join('')}</div>`),
-    box('Or invent one',form('ownShop',field('Shop name','name',o.name,{attrs:limit(55)})+field('Market','market',o.market,{attrs:limit(45)})+field('Sample code','reg',o.reg,{hint:'DEMO- and four numbers, such as DEMO-2048.',attrs:'pattern="DEMO-[0-9]{4}" data-missing="Use a fictional code such as DEMO-2048."'}),'Use this shop',{kind:'light'})))}
+  return {title:'Choose a sample shop',sub:'Every shop here is invented. Do not enter a real business.',body:(app.edition==='demo'?stack:wide)(box('Pick a fictional shop',`<div class="own-shops">${businesses.map((b,i)=>`<button type="button" class="role" data-act="ownShop:${i}" aria-pressed="${b.name===o.name}">${ico('store',22)}<span><b>${b.name}</b><small>${b.trade} · ${b.market}</small></span></button>`).join('')}</div>`),
+    app.edition==='demo'?'':box('Or invent one',form('ownShop',field('Shop name','name',o.name,{attrs:limit(55)})+field('Market','market',o.market,{attrs:limit(45)})+field('Sample code','reg',o.reg,{hint:'DEMO- and four numbers, such as DEMO-2048.',attrs:'pattern="DEMO-[0-9]{4}" data-missing="Use a fictional code such as DEMO-2048."'}),'Use this shop',{kind:'light'})))}
 }
 
 // Cash flow and the stress test
@@ -136,6 +140,11 @@ function cash(){
     stack(box('What if sales fall?',`<div class="chips" role="group" aria-label="Fall in sales">${[10,20].map(x=>chip('ownShock:'+x,x+'% fall',`aria-pressed="${x===shock}"`)).join('')}</div><div id="own-figures">${figures()}</div><div id="own-verdict" aria-live="polite">${verdict()}</div><p class="small">Only sales change in this test. Costs and existing debt stay the same.</p>`,'mint'),
       box('Is a figure wrong?',s.case?`<p>The statement is fixed once you share an order.</p>${to('support','Ask about a figure')}`:`<p>You can change the figures until you share an order.</p>${btn('ownEdit','Edit the statement',{kind:stop?'':'light'})}`))))}
 }
+// The browser demo never opens a visitor's file. It offers these supplied statements.
+const fixtures={
+  slow:[()=>csv(sample.map(([g,...r])=>[g-900000,...r])),'A slower season is loaded. Save to use it.'],
+  broken:[()=>csv(sample).replace('Sep,','Oct,').replace('5700000','5.7m'),'This copy has two mistakes. Press Save to see how to fix them.']
+}
 const csv=rows=>rows.map((r,i)=>[months[i],...r].join()).join('\n')
 // Lists every problem at once and moves the reader to the list. An empty list hides it.
 function problems(list){
@@ -156,16 +165,18 @@ function apply(){
   return {title:'Start your stock order',sub:esc(s.org.name)+' · Use invented figures only.',body:wide(card(form('ownApply',money('Order value','amount',typed(sum),{hint:`From ${ng(minAmount)} to ${ng(c.max)}. You borrow this amount.`})
     +field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{attrs:limit(120)})
     +orderFields(o||{sales:part(1.12),costs:part(.04),saleDay:45})
-    +`<fieldset><legend>Who may see this order?</legend>${banks.map(k=>tick(users[k].name,k,{checked:true,required:false})).join('')}</fieldset>`
+    +`<fieldset><legend>Who may see this order?</legend>${banks.map(k=>tick(users[k].name,k,{checked:!o||o.selected.includes(k),required:false})).join('')}</fieldset>`
     +tick('Share my sample shop, statement and order with the lenders I ticked. Operations checks them first.','consent'),'Share this order')),
     box('What you can ask for',facts(['Your limit',ng(c.max)],['Smallest request',ng(minAmount)],['Payment ceiling each month',ng(c.cap)])+`<p class="small">This is an estimate from unverified figures. Lenders decide for themselves.</p>${to('cash','See how it works')}`,'mint'))}
 }
 
+// Names every payment that falls before the sales arrive.
+const early=(t,o)=>{const x=t.instalments.filter(i=>i.day<o.saleDay).map(i=>shortDay(i.day)),n=x.length;return n?`Sales from this order arrive after the ${n>2?x.slice(0,-1).join(', ')+' and '+x[2]:x.join(' and ')} payment${n>1?'s':''}. You would need other money.`:''}
 // Loan: quotes, acceptance, then the schedule. Returns a summary and a table for one set of figures.
 function outcome(o,live){
   if(!live.length){const p=o.sales-app.state.case.amount-o.costs;return [tell(result(p),'before any lender’s charge.',p<0?'bad':''),'']}
-  const e=live.map(x=>profit(x[1],o)),cover=live.map(x=>timing(x[1],o)),early=cover[0].filter(i=>i.day<o.saleDay).map(i=>shortDay(i.day)),n=early.length
-  return [tell(heads(live).map((k,i)=>`${k}: ${result(e[i].profit)}.`).join(' '),n?`<br>Sales from this order arrive after the ${early.join(' and ')} payment${n>1?'s':''}. You would need other money.`:'',n||e.some(x=>x.profit<0)?'bad':'good'),
+  const e=live.map(x=>profit(x[1],o)),cover=live.map(x=>timing(x[1],o)),n=early(live[0][1],o)
+  return [tell(heads(live).map((k,i)=>`${k}: ${result(e[i].profit)}.`).join(' '),n&&'<br>'+n,n||e.some(x=>x.profit<0)?'bad':'good'),
     table('What this order earns with each quote',['Figure',...heads(live)],[
       ['Profit or loss',...e.map(x=>`<b class="${tone(x.profit)}">${result(x.profit)}</b>`)],['Break-even sales',...e.map(x=>ng(x.breakEven))],['Mark-up to break even',...e.map(x=>pct(x.markup,1))],
       ...cover[0].map((i,n)=>['Payment on '+shortDay(i.day),...cover.map(l=>l[n].covered?'Covered by sales':i.day<o.saleDay?'Before sales arrive':ng(l[n].short)+' short')])])]
@@ -219,11 +230,11 @@ function payments(){
 
 // Support
 const kinds={payment:'Payment query',decision:'Decision query',other:'General query',return:'Order returned'}
-const outcomes={matched:'Your payment was found. Your balance already includes it.',unmatched:'No matching payment was found. Your balance has not changed.',answered:'Operations answered your question.',returned:'Operations returned your order.'}
+const outcomes={matched:'Your payment was found. Your balance already includes it.',unmatched:'Your payment was not matched as you reported it. The reply explains why.',answered:'Operations answered your question.',returned:'Operations returned your order.'}
 function ticket(t,i){
   const done=t.status==='Resolved',mine=t.kind!=='return',slow=t.due<app.state.day
   return card(`<div class="between"><h2>${ticketNo(t)} · ${kinds[t.kind]}</h2>${tag(t.status,/pen/.test(t.status)?'wait':'')}</div>${done?tell(outcomes[t.outcome],'<br>'+esc(t.answer),/un|ret/.test(t.outcome)?'':'good'):''}${mine?say('You asked:',esc(t.q)):''}${!done&&t.answer?say('Reply from Operations:',esc(t.answer)):''}${t.again?say('Why you reopened it:',esc(t.again)):''}
-  ${pairs(t.receipt&&pair('Receipt',esc(t.receipt.ref)+' · '+ng(t.receipt.amount)),mine&&pair('Case handler',t.owner||'Not assigned yet'),pair('Opened',date(t.day)),!done&&pair('Reply due',date(t.due)+(slow?' · late':''),slow?'bad':''))}
+  ${pairs(t.receipt&&pair('Receipt',esc(t.receipt.ref)+' · '+ng(t.receipt.amount)),mine&&pair('Case handler',t.owner||'Not assigned yet'),pair('Opened',date(t.day)),!/Answered|Resolved/.test(t.status)&&pair('Reply due',date(t.due)+(slow?' · late':''),slow?'bad':''))}
   ${details('Case history',`<ol class="own-log">${t.log.map(x=>`<li><span>${date(x.day)}</span> ${esc(x.event)}</li>`).join('')}</ol>`)}${done&&mine?btn('ownReopen:'+i,'Reopen this query',{kind:'light'}):''}`)
 }
 function support(){
@@ -254,12 +265,13 @@ app.use({
       const {rows}=app.state,c=assess(rows),n=v=>v.toLocaleString('en-GB')
       app.popup('Every month',stack(table('Amounts in naira',['Month','Gross credits',...out.map(r=>r[0]),'Adjusted receipts'],rows.map((r,i)=>[months[i],...r.slice(0,5).map(n),n(c.sales[i])]),{show:true}),`<p class="small">The test uses the median month for costs, ${ng(c.outflow*100)}, and the highest month for debt, ${ng(c.debt*100)}.</p>`),{wide:true})
     },
-    ownEdit:()=>app.popup('Edit the statement',stack('<p>These figures are invented and unverified. Do not paste a real statement.</p>',form('ownStatement',`<div id="own-rows" class="error" tabindex="-1" role="group" aria-label="Rows to fix" hidden></div>${area('Six months, July to December','csv',csv(app.state.rows),{rows:8,hint:'Month, gross credits, transfers, duplicates, reversals, loan proceeds, expenses, debt. Whole naira.'})}<div class="field"><label for="f-file">Or open a .csv file, up to 4 KB</label><input id="f-file" type="file" accept=".csv" data-input="ownFile"><p id="own-file" role="status"></p></div>`,'Save the statement',{extra:btn('ownSample','Restore the sample',{kind:'light'})})),{wide:true}),
+    ownEdit:()=>app.popup('Edit the statement',stack('<p>These figures are invented and unverified. Do not paste a real statement.</p>',form('ownStatement',`<div id="own-rows" class="error" tabindex="-1" role="group" aria-label="Rows to fix" hidden></div>${area('Six months, July to December','csv',csv(app.state.rows),{rows:8,hint:'Month, gross credits, transfers, duplicates, reversals, loan proceeds, expenses, debt. Whole naira.'})}${app.edition==='demo'?`<div class="row">${btn('ownFixture:slow','Load a slower season',{kind:'light small'})}${btn('ownFixture:broken','Load one with mistakes',{kind:'light small'})}</div><p id="own-file" role="status"></p>`:'<div class="field"><label for="f-file">Or open a sample .csv file, up to 4 KB</label><input id="f-file" type="file" accept=".csv" data-input="ownFile"><p id="own-file" role="status"></p></div>'}`,'Save the statement',{extra:btn('ownSample','Restore the sample',{kind:'light'})})),{wide:true}),
+    ownFixture(k){$('f-csv').value=fixtures[k][0]();problems([]);set('file',fixtures[k][1])},
     ownSample(){$('f-csv').value=csv(sample);problems([]);set('file','The sample is back. Save to use it.')},
     ownAmount(k){preview($('f-amount').value=typed(Number(k)))},
     ownReview(k){
       const {offers:{[k]:t},order:o}=app.state.case,e=profit(t),name=short(k),lost=e?.profit<0
-      app.popup(`Review ${name}’s offer`,stack(revised(k,t),fullTerms(t),`<p class="small">Version ${t.edition}, reference ${name}-${t.revision}, sent ${date(t.day)}.</p>`,lost?tell(`This order loses ${ng(-e.profit)} on your figures.`,`You expect ${ng(e.sales)} of sales and need ${ng(e.breakEven)} to break even.`,'bad'):'',o?.saleDay>30?notice(`Sales from this order arrive after the ${shortDay(30)} payment.`):'',
+      app.popup(`Review ${name}’s offer`,stack(revised(k,t),fullTerms(t),`<p class="small">Version ${t.edition}, reference ${name}-${t.revision}, sent ${date(t.day)}.</p>`,lost?tell(`This order loses ${ng(-e.profit)} on your figures.`,`You expect ${ng(e.sales)} of sales and need ${ng(e.breakEven)} to break even.`,'bad'):'',o&&early(t,o)?notice(early(t,o)):'',
         form(`ownAccept:${k}:${t.revision}`,tick(`I have read the total, the charge and the three dates${lost?', and I understand the expected loss':''}.`),`Accept ${name}’s offer`)))
     },
     ownSure(k){const [title,text,label]=sure[k];app.popup(title,stack(`<p>${text}</p>`,form('ownSure:'+k,'',label,{kind:'danger',extra:btn('close','Keep it',{kind:'light'})})))},
@@ -281,13 +293,15 @@ app.use({
     ownReply:(d,bank)=>app.act({action:'reply',bank,text:d['text-'+bank]},{note:'Answer sent to '+short(bank)}),
     ownAccept(d,arg){const [bank,revision]=arg.split(':');return app.act({action:'accept',bank,revision:Number(revision),confirm:!!d.confirm},{note:short(bank)+'’s offer accepted',go:'loan'})},
     ownSure(_,k){
-      const {org,case:a}=app.state
+      const {org,case:a,selected}=app.state
       if(k==='cancel')return app.act({action:k},{note:'Acceptance cancelled',go:'loan'})
-      last=k==='apply'?{...noOrder,...a.order,reg:org.reg,amount:a.amount,purpose:a.purpose}:null
+      last=k==='apply'?{...noOrder,...a.order,reg:org.reg,amount:a.amount,purpose:a.purpose,selected}:null
       return app.act({action:'withdraw'},{note:'Order withdrawn',go:k})
     },
     async ownPay(d){
       const k=amount(d,'amount'),owed=app.state.stats.outstanding
+      const same=receiptFor(app.state.case.receipts,d.ref)
+      if(same)wrong(`This receipt is already recorded: ${ng(same.amount)} on ${date(same.day)}.`,'ref')
       if(!k||k>owed)wrong(k?`You owe ${ng(owed)}. Enter that amount or less.`:'Enter an amount above ₦0.','amount')
       try{await app.act({action:'payment',amount:k,ref:d.ref},{note:`Sample payment of ${ng(k)} recorded`})}
       catch(e){if(/already been applied/.test(e.message))e.field='ref';throw e}
@@ -311,7 +325,7 @@ app.use({
   },
   help:{
     'sme.order':'<p>This page shows where your order stands and the one thing to do next.</p>',
-    'sme.profile':'<p>Pick a fictional shop or invent one. You cannot change it while an order is open.</p>',
+    'sme.profile':'<p>Every shop here is invented. You cannot change it while an order is open.</p>',
     'sme.apply':'<p>The limit comes from the sample statement. You choose which lenders may see the order.</p>',
     'sme.cash':'<p>Adjusted receipts leave out money that is not sales. The test then cuts sales by 10% or 20%. A payment should fit inside two-thirds of the free cash.</p>',
     'sme.loan':'<p>Read the total, the dates and your own profit together. You accept nothing until you open one offer and tick the box.</p>',

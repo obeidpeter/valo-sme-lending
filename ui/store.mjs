@@ -1,14 +1,23 @@
 // Saved examples for the browser demo. Never used by the authenticated local edition.
 // By default everything stays in this tab. Saving on the device is opt-in.
 // Only a decision writes case data. Moving between pages never does.
+import {users,summary,project} from '../engine.mjs'
+import {next} from './guide.mjs'
 export const KEY='valo-demo-3'
 export const OLD=['valo-sandbox-2027-4'] // Saved by the earlier edition. Removed only when the visitor clears the demo.
 export const conflictText='This example changed in another tab. Reload to see the latest decision.'
-export const blockedText='This browser blocked saving. The demo runs in this tab only. Closing the tab loses your progress.'
+export const blockedText='This browser blocked saving. Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.'
 export const CLEARED='cleared' // Written for a moment, so other open tabs can tell a clear from an opt-out.
 const stop=(message,code)=>Object.assign(Error(message),{code})
 const blank=()=>({format:3,slots:{}})
-const usable=s=>s&&s.rev&&Array.isArray(s.full?.paused)&&Array.isArray(s.full.tickets)
+// An example counts as saved only if every role can open it.
+const usable=s=>{
+  try{
+    if(!s.rev||!['paused','tickets','audit','journal','rows'].every(k=>Array.isArray(s.full[k])))return false
+    summary(s.full);for(const role of Object.keys(users))next(project(s.full,role))
+    return true
+  }catch{return false}
+}
 // Each write gets a new revision. Two tabs that saved different decisions never share one.
 const newRev=old=>1+(parseInt(old)||0)+'-'+Math.random().toString(36).slice(2,10)
 export function createStore({session,local,tell=()=>{}}={}) {
@@ -41,11 +50,14 @@ export function createStore({session,local,tell=()=>{}}={}) {
     if(disk?.slots[id]?.rev!==doc.slots[id].rev)throw conflict()
     doc=disk // Keep other examples saved by other tabs.
   }
+  const rows=x=>Object.entries(x.slots).map(([id,s])=>({id,profile:s.profile,saved:s.saved,rev:s.rev,full:s.full}))
   return {
     get status(){return blocked?'blocked':keep?'saved':'tab'},
     get stale(){return stale},
     get remembered(){return keep},
-    list:()=>Object.entries(doc.slots).map(([id,s])=>({id,profile:s.profile,saved:s.saved,rev:s.rev,full:s.full})),
+    list:()=>rows(doc),
+    // What clearing removes: this tab's examples, and any copy another tab saved on the device.
+    all(){const own=rows(doc);return [...own,...rows(load(local)||blank()).filter(x=>!own.some(o=>o.id===x.id&&o.rev===x.rev)).map(x=>({...x,device:true}))]},
     has:id=>Object.hasOwn(doc.slots,id),
     read:id=>slot(id).full,
     profile:id=>slot(id).profile,
@@ -67,6 +79,13 @@ export function createStore({session,local,tell=()=>{}}={}) {
       const mine=slot(id);compare(id)
       doc.slots[id]={...mine,rev:newRev(mine.rev),full,saved:at};persist()
       return full
+    },
+    // Notes who opened an example, so a return visit offers the same role. Case data and its revision stay as they are.
+    opened(id,role){
+      const s=slot(id),disk=keep&&load(local)
+      if(s.profile?.role===role||keep&&disk?.slots[id]?.rev!==s.rev)return
+      if(disk)doc=disk
+      doc.slots[id]={...doc.slots[id],profile:{...doc.slots[id].profile,role}};persist()
     },
     // Called when another tab writes. Marks this tab read-only when its open example changed.
     // When another tab only stopped saving on the device, this tab keeps its own copy.

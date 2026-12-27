@@ -65,6 +65,8 @@ A false sale is other money suggested or counted as a sale. A missed sale is a g
 
 The simple rules did slightly better. They had more correct labels, one fewer false sale and ₦174,000 less money wrongly suggested as sales. The classifier missed ₦26,000 less in genuine sales. With 15 memos in each class, these gaps are too small to rank the two methods. The clearer result is that both failed. Most of the sales they suggested were wrong, and seven memos fooled both of them. The classifier was wrong once in the first test and 12 times here, so the first test was too kind.
 
+The same rules were later run on the first 24 memos. They got 16 right, 4 wrong and left 4, with two false sales worth ₦100,000. The classifier had one, worth ₦56,000. Across both tests each method made 10 false sales: ₦1,318,100 for the classifier and ₦1,188,100 for the rules.
+
 On this evidence there is no reason to add the classifier. Keep plain rules and human review. A reviewer who checks only suggested sales and abstentions would also miss sales given another label: one for the classifier, two for the rules.
 
 ### Limits

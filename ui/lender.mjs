@@ -100,7 +100,7 @@ function offers(){
   return put(o?'Your offer is live':'Set your terms',versions(),two(panel(o?'Revise your price':'Your price',`${o?`<p>Offer ${o.edition}: ${flat(o.bps)} flat, ${ng(o.total)} to repay. The buyer can accept it until you revise or decline.</p>`:''}${form('lendoffer',
     field('Flat rate for 90 days (%)','rate',start/100,{hint:`Between 1 and ${maxBps/100}. This is a share of the amount, not an annual rate.`,attrs:'inputmode="decimal" autocomplete="off" data-input="lendrate"'})
     +reason('Reason for this price','reason','The buyer sees this with the offer.')+tick(`I have reviewed the order and receipts, input version ${a.inputs}.`,'reviewed'),o?'Send revised offer':'Send offer')}${decline(o?'Withdraw this offer and decline':'Decline this order')}`),
-  panel('What this price means',`<div class="stack" id="lend-preview">${preview(start)}</div>`,'mint')))
+  panel('What this price means',`<div class="stack" id="lend-preview">${preview(start)}</div><p class="sr" id="lend-say" role="status"></p>`,'mint')))
 }
 const agreed=(after='')=>{const o=own();return panel('Accepted terms',pairs(pair('The buyer receives',ng(o.amount)),pair('Flat charge',flat(o.bps)+', '+ng(o.charge)),pair('Total to repay',ng(o.total)),pair('Effective annual cost',pct(o.annual)),dates(o),pair('Your platform fee',ng(o.fee)))+after)}
 function releases(){
@@ -108,7 +108,7 @@ function releases(){
   if(!a.chosen)return view('Nothing to release yet',about(),panel('Waiting for an accepted offer','<p>A release opens only after the buyer accepts your terms.</p>'))
   if(a.funded)return view('Released once',about(),notice(`<b>${ng(a.amount)} is recorded as released.</b> A second release is blocked.`,'good'),agreed(link('#/app/collections','Open collections')),record())
   return view('Ready to release',about(),versions(),two(agreed(),panel('Checks before release',facts(['Shop','Checked by Operations'],['Terms',`Offer ${o.edition}, accepted by the buyer`],['Inputs',(changed()?'Changed':'Unchanged')+' since your review',changed()?'bad':'']),'mint')),
-    panel('Record the release',`${form('lendrelease',reason('What did you check?','reason','','Accepted terms and sample evidence checked'),'Release once')}${leave('lendcancel','Decline to fund instead','Decline to fund')}`))
+    panel('Record the release',`${form('lendrelease',reason('What did you check?','reason','',changed()?'':'Accepted terms and sample evidence checked')+(changed()?notice('The buyer changed the figures after your review. '+link('#/app/evidence','Read the new figures'),'bad')+tick(`I have reviewed the order and receipts, input version ${a.inputs}.`,'reviewed'):''),'Release once')}${leave('lendcancel','Decline to fund instead','Decline to fund')}`))
 }
 function schedule(){
   const {day,stats:m}=app.state,o=m.overdue
@@ -119,17 +119,21 @@ function collections(){
   const a=file(),m=app.state.stats,late=m.lateDays,got=a.receipts||[],fell=a.defaulted
   if(!a.funded)return view('Nothing to collect yet',about(),panel('No payment is due','<p>The schedule starts when you release the loan.</p>'))
   return view(!m.claim?'Paid in full':m.loss?'Written off, still owed':fell?'Default recorded':late?missed(m.overdue.count):'Payments are on schedule',about(),
-    m.disputes?notice('<b>A payment query is open.</b> The buyer reported a payment that is not in the record. Nothing changes until Operations matches it.','bad'):'',
+    m.disputes?notice('<b>A payment query is open.</b> The buyer has asked about a payment and Operations is checking it. These figures count recorded receipts only.','bad'):'',
     schedule(),
     !m.claim?'':fell?panel('The claim stays open',`<p>${m.loss?'A write-off changes the accounts, not the debt.':'No loss is booked. Operations can now review a write-off.'} The buyer still owes ${ng(m.claim)}, and each payment reduces it.</p>${pairs(pair('Principal written off',ng(m.loss)),pair('Principal recovered since',ng(m.recovered)))}`)
-      :late>=90?panel('Record a default',`<p>The oldest payment is ${late} days late. A default is your decision. It does not change the debt or book a loss.</p>${form('lenddefault',reason('Reason','cause','Say what you checked.')+(m.disputes?tick('I have checked the open payment query. The payment is still missing.','reviewed'):''),'Record a default',{kind:'danger'})}`)
+      :late>=90?panel('Record a default',`<p>The oldest payment is ${late} days late. A default is your decision. It does not change the debt or book a loss.</p>${form('lenddefault',reason('Reason','cause','Say what you checked.')+(m.disputes?tick('I have checked the open payment query with Operations.','reviewed'):''),'Record a default',{kind:'danger'})}`)
       :late?panel('Too early for a default',`<p>A payment must be at least 90 days late. The oldest is ${late} days late.</p>`):'',
     !got.length?'':sheet('Receipts',['Reference','Date','Interest','Principal','Received'],got.map(r=>[`<p>${esc(r.ref)}</p>`,date(r.day),ng(r.interest),ng(r.principal),ng(r.amount)]),'',{foot:['Total','',ng(m.earned),ng(m.paid-m.earned),ng(m.paid)]}),fell?record():'')
 }
-let checks=''
+let checks='',speak
 app.use({
   pages:{lender:{queue:page(queue),evidence:page(evidence),offers:page(offers),releases:page(releases),collections:page(collections)}},
-  inputs:{lendrate(el){document.getElementById('lend-preview').innerHTML=preview(rate(el.value))}},
+  inputs:{lendrate(el){
+    const box=document.getElementById('lend-preview');box.innerHTML=preview(rate(el.value));clearTimeout(speak)
+    // Announce the result after a pause, not at each key.
+    speak=setTimeout(()=>{const p=document.getElementById('lend-say'),f=box.querySelector('.figure'),d=box.querySelector('.facts');if(p)p.textContent=f?`${f.textContent} to repay. Payment ceiling: ${d.querySelector('dd').firstChild.textContent}.`:box.textContent},700)
+  }},
   actions:{lendpay:()=>app.act({action:'release',reason:checks},{note:'Released once'})},
   forms:{
     lendask:d=>app.act({action:'request',reason:words(d.note,'note',d.item+': ')},{note:'Question sent'}),

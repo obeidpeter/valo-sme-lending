@@ -16,7 +16,7 @@ app.use({views:{
     ['What is stored?','The order, quotes, payments, queries and history of each example you open, the sample details you picked and the view you last used.'],
     ['Where is it?',`By default, only this tab keeps it, until you close it. If you tick “Remember this demo on this device”, this browser keeps it until you clear it. Anyone who uses this browser profile can then open it. <b>Right now:</b> ${kept[app.store?.status]||kept.tab}`],
     ['What does clearing remove?','Every example in this tab, every copy saved in this browser and any copy left by an earlier edition. <a href="#/clear">Clear demo</a>.'],
-    ['What stays?','This file, your browser history and anything you downloaded. Other open tabs keep what they show until you clear or close them.'],
+    ['What stays?','This file, your browser history and anything you downloaded. Other open tabs that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.'],
     ['Does anything leave this browser?','No. Once open, the demo makes no network requests. A link to another site opens only when you press it.'],
     ['What about the local edition?','It is a separate program with its own sign-in and database. Clearing this demo never touches it. Its own reset keeps past request receipts, so a repeated request cannot post twice.']
   ]),

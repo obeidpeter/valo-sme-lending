@@ -27,6 +27,8 @@ const states={
  unasked:()=>e(seed('review'),'ops','access',{user:'cedar',pause:true}),
  heldrelease:()=>e(seed('accepted'),'ops','access',{user:'cedar',pause:true}),
  defaulted:()=>e(seed('late'),'cedar','default',{reason:'No reply after two reminders.'}),
+ recovered:()=>e(states.defaulted(),'sme','payment',{ref:'REC-099',amount:145333333}),
+ reopened:()=>e(states.resolved(),'sme','reopen',{id:0,text:'Please look again.'}),
  answered:()=>ops(seed('dispute'),['acknowledge'],['respond',{answer:'We are checking the sample reference.'}]),
  resolved:()=>ops(seed('dispute'),['acknowledge'],['assign',{owner:'Operations · 02'}],['investigate',{step:'journal'}],['resolve',{outcome:'unmatched',answer:'No entry uses REF-2407.'}])
 }
@@ -131,7 +133,13 @@ def homes(s, b):
         close(p)
     s.check('V05 every owner state has one next action or one waiting reason', not bad, bad)
     p = seeded(b, 'returned', 'order'); s.check('V05 a returned order says what to fix', 'The shop code does not match.' in text(p)); close(p)
-    p = seeded(b, 'answered', 'order'); s.check('V12 an answered query appears on the home page', 'Ticket 007 is answered.' in text(p)); close(p)
+    p = seeded(b, 'answered', 'order'); s.check('V12 an answered query appears on the home page', 'Ticket 007 is answered.' in text(p)); go(p, 'support')
+    s.check('V12 an answered query shows no reply date', 'Reply due' not in text(p), text(p)); close(p)
+    p = seeded(b, 'reopened', 'order'); s.check('V12 a reopened query no longer shows the old outcome', 'was not matched as you reported it' not in text(p), text(p)); close(p)
+    c = b.new_context(viewport={'width': 390, 'height': 780}); p = open_demo(b, context=c); enter(p); go(p, 'loan'); low = []
+    for y in (0, 400, 900, 1600): p.evaluate('y=>scrollTo(0,y)', y); p.wait_for_timeout(60); low.append(p.evaluate("['.pill','.when','.who'].every(q=>{const r=document.querySelector('.bar '+q).getBoundingClientRect(),e=document.elementFromPoint(r.x+4,r.y+r.height/2);return r.top>=0&&r.bottom<innerHeight&&e?.closest('.bar')})"))
+    s.check('V01 the demo label, role and date stay in view while a phone page scrolls', all(low), low); p.context.close()
+    p = seeded(b, 'recovered', 'loan'); s.check('V08 a default that was paid in full says so', 'You have since paid it in full.' in text(p) and 'You still owe' not in text(p), text(p)); close(p)
     p = seeded(b, 'late', 'order'); t = text(p)
     s.check('V05 the late home page names each missed payment', all(x in t for x in ['₦1,453,333.33', '91 days late', '61 days late']) and p.locator('text=Query this payment').count() == 2); close(p)
 
@@ -157,10 +165,10 @@ def statement(s, b):
     p.fill('#f-csv', '\n'.join(lines)); submit(p, 'ownStatement'); e = text(p, '#own-rows')
     s.check('V06 malformed rows name the row, the problem and the fix', 'Row 3 · Sep: Expected Sep but found “Oct”. Keep the months in order from Jul to Dec.' in e and 'Row 5 · Nov: Found 2 amounts.' in e and 'Row 6 · Dec: Gross credits is not a whole naira amount.' in e, e)
     s.check('V06 focus moves to the list and nothing is saved', focus(p).endswith('#own-rows') and saved(p)['rows'][2][0] == 5500000, focus(p))
-    p.set_input_files('#f-file', {'name': 'big.csv', 'mimeType': 'text/csv', 'buffer': b'x' * 5000}); p.wait_for_timeout(80)
-    s.check('V06 a file above 4 KB is refused', 'up to 4 KB' in text(p, '#own-file') and 'Oct' in p.input_value('#f-csv').split('\n')[2])
-    p.set_input_files('#f-file', {'name': 'six.csv', 'mimeType': 'text/csv', 'buffer': good.replace('5300000', '5400000').encode()}); p.wait_for_timeout(80)
-    s.check('V06 a small .csv fills the editor and clears the errors', p.input_value('#f-csv').startswith('Jul,5400000') and not p.locator('#own-rows').is_visible())
+    s.check('V01 the browser demo has no file picker', p.locator('input[type=file]').count() == 0)
+    press(p, 'ownFixture:broken'); clean = not p.locator('#own-rows').is_visible(); submit(p, 'ownStatement'); e = text(p, '#own-rows')
+    s.check('V06 a supplied statement shows both kinds of mistake', clean and 'Row 3 · Sep' in e and 'Row 5 · Nov' in e and p.locator('#modal').is_visible(), e)
+    press(p, 'ownFixture:slow'); s.check('V06 a supplied slower season is ready to save', p.input_value('#f-csv').startswith('Jul,4400000') and 'slower season' in text(p, '#own-file') and not p.locator('#own-rows').is_visible())
     press(p, 'ownSample'); s.check('V06 the sample can be restored', p.input_value('#f-csv') == good)
 
     # ₦1m in and ₦1m out each month leaves nothing to repay with.
@@ -187,10 +195,8 @@ def statement(s, b):
     submit(p, 'ownApply'); s.check('V02 consent is required', p.locator('#e-consent').count() == 1 and saved(p)['case'] is None); close(p)
 
     p = seeded(b, 'new', 'profile')
-    p.fill('#f-name', 'Ada & Sons'); p.fill('#f-market', 'Sample Market'); p.fill('#f-reg', 'RC-12'); submit(p, 'ownShop')
-    s.check('V05 a real-looking code is refused', 'DEMO-2048' in text(p, '#e-reg') and saved(p)['org'] is None)
-    p.fill('#f-reg', 'DEMO-1234'); submit(p, 'ownShop'); s.check('V05 an invented shop is saved and shown as typed', 'Ada & Sons · Sample Market' in text(p))
-    go(p, 'profile'); press(p, 'ownShop:2'); s.check('V05 a fictional shop can be chosen', saved(p)['org']['name'] == 'Garki Pantry'); close(p)
+    s.check('V01 the browser demo offers supplied shops only', p.locator('.own-shops .role').count() == 3 and p.locator('main :is(input,textarea)').count() == 0)
+    press(p, 'ownShop:2'); s.check('V05 a fictional shop can be chosen', saved(p)['org']['name'] == 'Garki Pantry'); close(p)
 
 def money(s, b):
     p = seeded(b, 'late', 'payments'); r = rows(p, 'Overdue payments')
@@ -204,8 +210,9 @@ def money(s, b):
     got = rows(p, 'Receipts')
     s.check('V11 a double press records one receipt that equals the preview', len(got) == 2 and got[1] == ['REC-002', '1 Jun 2027', '₦100,000.00', seen[0][1], seen[0][2]] and text(p, '.own-total') == '₦1,353,333.33 overdue', got)
     p.fill('#f-ref', 'REC-002'); submit(p, 'ownPay')
-    s.check('V11 a repeated reference is refused and records nothing', 'This receipt has already been applied.' in text(p, '#e-ref') and len(saved(p)['case']['receipts']) == 2)
+    s.check('V11 a repeated reference is refused and records nothing', 'This receipt is already recorded: ₦100,000 on 1 Jun 2027.' in text(p, '#e-ref') and len(saved(p)['case']['receipts']) == 2)
     p.fill('#f-amount', '9,000,000'); s.check('V11 too much is explained while typing', 'You owe ₦1,353,333.33' in text(p, '#own-left') and text(p, '#own-split') == '')
+    p.fill('#f-ref', 'REC-003'); s.check('V10 a message goes away once its field changes to a usable entry', p.locator('#e-ref').count() == 0 and p.get_attribute('#f-ref', 'aria-invalid') == 'false')
     submit(p, 'ownPay'); s.check('V11 too much is refused', 'You owe ₦1,353,333.33' in text(p, '#e-amount') and len(saved(p)['case']['receipts']) == 2)
     p.locator('.chip', has_text='Oldest payment').click(); first = p.input_value('#f-amount'); p.locator('.chip', has_text='Everything overdue').click()
     seen = rows(p, 'How this payment splits')
@@ -225,9 +232,9 @@ def queries(s, b):
     p.fill('#f-ref', 'REF-3001'); submit(p, 'ownTicket'); p.reload(); p.wait_for_selector('#workspace h1'); t = text(p)
     s.check('V12 the query keeps its number, owner, dates and receipt after a reload', all(x in t for x in ['Ticket 007', 'Open', 'Not assigned yet', 'Opened 1 Jun 2027', 'Reply due 3 Jun 2027', 'REF-3001 · ₦726,666.67']), t)
     go(p, 'payments'); s.check('V12 payments show the open query and the same balance', 'You have an open payment query.' in text(p) and '₦1,453,333.33 overdue' in text(p)); close(p)
-    p = seeded(b, 'resolved', 'order'); s.check('V12 a resolved query appears on the home page', 'Ticket 007 is resolved. No matching payment was found.' in text(p), text(p))
+    p = seeded(b, 'resolved', 'order'); s.check('V12 a resolved query appears on the home page', 'Ticket 007 is resolved. Your payment was not matched as you reported it. The reply explains why.' in text(p), text(p))
     go(p, 'support'); t = text(p)
-    s.check('V12 the outcome, answer and case handler are clear', all(x in t for x in ['Resolved', 'No matching payment was found. Your balance has not changed.', 'No entry uses REF-2407.', 'Operations · 02']), t)
+    s.check('V12 the outcome, answer and case handler are clear', all(x in t for x in ['Resolved', 'Your payment was not matched as you reported it. The reply explains why.', 'No entry uses REF-2407.', 'Operations · 02']), t)
     p.locator('details', has_text='Case history').locator('summary').click()
     s.check('V12 the history lists each step', p.locator('.own-log li').all_inner_texts()[-1].endswith('Resolved') and p.locator('.own-log li').count() == 5, p.locator('.own-log li').all_inner_texts())
     press(p, 'ownReopen:0'); submit(p, 'ownReopen:0'); need = p.locator('#modal #e-text').count(); p.fill('#modal [name=text]', 'My receipt shows ₦100,000.'); submit(p, 'ownReopen:0'); p.reload(); p.wait_for_selector('#workspace h1'); t = text(p)

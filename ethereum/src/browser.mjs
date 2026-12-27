@@ -11,10 +11,10 @@ function render(){
  if(!data)return;
  const box=el('view');
  for(const button of document.querySelectorAll('[data-view]')) button.setAttribute('aria-pressed',String(view===button.dataset.view));
- el('viewTitle').textContent={receipts:'Loan receipts',blocks:'Signed transactions',checks:'Control checks'}[view];
+ el('viewTitle').textContent={receipts:'Cedar example receipts',blocks:'Signed transactions',checks:'Control checks'}[view];
  if(view==='receipts'){
   box.innerHTML='<div class="labels cols"><span>Event</span><span>Date</span><span>SME amount</span><span>Confirmation</span><span>Status</span><span></span></div>'+data.receipts.map((r,i)=>
-   '<details><summary class="cols"><b>'+(i?'Instalment '+i:'Disbursement')+'</b><span class="date">'+new Date(r.date+'T00:00:00Z').toLocaleDateString('en-GB',{dateStyle:'medium',timeZone:'UTC'})+'</span><b>'+money(r.principalKobo+r.interestKobo)+'</b><code class="tx">'+short(r.tx)+'</code><span class="tag">Confirmed</span>'+more+'</summary><div class="more">'+
+   '<details><summary class="cols"><b>'+'Cedar example · '+(i?'Payment '+i:'Release')+'</b><span class="date">'+new Date(r.date+'T00:00:00Z').toLocaleDateString('en-GB',{dateStyle:'medium',timeZone:'UTC'})+'</span><b>'+money(r.principalKobo+r.interestKobo)+'</b><code class="tx">'+short(r.tx)+'</code><span class="tag">Confirmed</span>'+more+'</summary><div class="more">'+
    list([['Principal',money(r.principalKobo)], [i?'Interest':'Lender-paid fee',money(i?r.interestKobo:r.feeKobo)],['Fingerprint',code(r.commitment)],['Lender submission',code(r.submitTx)],['Confirmation',code(r.tx)],['Execution',nl(r.submitGas+r.confirmGas)+' gas · confirmed in block '+r.block]])+
    '<div class="sandbox"><p>Compare this record with a copy containing one extra kobo of principal. This recalculates the fingerprint locally.</p><div class="row"><button data-change="'+i+'">Add one kobo</button><span role="status" class="verify" id="match'+i+'">Original matches</span></div></div></div></details>').join('');
   for(const b of box.querySelectorAll('[data-change]'))b.onclick=()=>{

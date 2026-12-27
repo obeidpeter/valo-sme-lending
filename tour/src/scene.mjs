@@ -13,7 +13,7 @@ const stopOf={shop:2,boxes:0,bank:1,receipt:3,calendar:3}
 // Camera for the whole scene, then one for each stop: turn and tilt in degrees, point looked at, distance.
 const views=[
   {turn:-36,tilt:15,at:[.55,.58,.2],far:26.4},
-  {turn:-33,tilt:16,at:[1.0,3.3,-4.3],near:[1.0,3.95,-5.1],far:13.5},
+  {turn:-33,tilt:16,at:[1.0,3.62,-4.75],near:[1.0,3.95,-5.1],far:10.6},
   {turn:-37,tilt:15,at:[3.7,2.65,-1.0],near:[4.9,3.1,.1],far:16.6},
   {turn:-27,tilt:11,at:[-.1,1.15,.4],near:[.1,1.2,1.2],far:14.5},
   {turn:-29,tilt:17,at:[-.35,-.4,3.4],near:[-2.7,-.75,3.0],far:16.8}
@@ -100,7 +100,7 @@ const routes={
   receipts:[[-2.2,-1.72,3.87],[-1.6,-2.15,5.0],[-.2,-2.3,5.6],[.8,-1.9,5.3],[1.12,-1.52,4.7]]
 }
 // Which routes and tiles light up at each stop
-const bright=[{stock:1},{pay:.6,lend:1},{stock:.7,dates:.4},{dates:1,receipts:1}]
+const bright=[{stock:1},{lend:.35},{stock:.7,dates:.4},{dates:1,receipts:1}]
 
 function grain(){ // Tiling noise for concrete, card, wood and cloth
   const n=256,rnd=dice(77),data=new Uint8Array(n*n*4)
@@ -177,7 +177,7 @@ export async function mount(el,{stop=-1,state={},still=false,label='',onPick=()=
     // The whole-scene view keeps everything bright, with a little more on the chosen object.
     const want=[],b=bright[current],w=wide()
     for(const k of Object.keys(tiles)){const on=stopOf[k]===current;want.push([glow[k],on?1:w?.55:.32],[lit[k],on?1.06:w?.95:k==='shop'?.6:.48])}
-    for(const k of Object.keys(routes))want.push([line[k],k==='pay'?(state.accepted?1.35:w?.4:.15):w?.75:b?.[k]??.22])
+    for(const k of Object.keys(routes))want.push([line[k],k==='pay'?(state.accepted&&current===1?1.35:0):w?.75:b?.[k]??.22])
     return want
   }
   function apply(v){

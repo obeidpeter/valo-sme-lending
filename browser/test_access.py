@@ -140,7 +140,7 @@ def returning(b):
     s.check('V14 not remembered: a new tab starts clean', q.locator('text=Resume').count() == 0 and q.evaluate("localStorage.length") == 0); q.close()
     sign_out(p); to(p, 'login'); login(p, remember=True)
     controls(p); s.check('V14 the choice carries into Demo controls', p.is_checked('#modal [type=checkbox]')); p.keyboard.press('Escape')
-    sample(p, 'late'); controls(p); p.click('#modal [data-act="advance:1"]'); p.wait_for_function('!document.querySelector("#modal").open'); sign_out(p); p.close()
+    sample(p, 'late'); controls(p); p.click('#modal [data-act="advance:1"]'); p.wait_for_function('!document.querySelector("#modal").open'); p.wait_for_timeout(150); sign_out(p); p.close()
     p = open_demo(b, context=c, path='#/login'); t = text(p, '.access-saved')
     s.check('V14 a return visit offers Resume with the case date and status', '2 Jun 2027 · Overdue' in t and 'Ada · Wuse Stockroom' in t and p.locator('[data-act^="access-resume"]').count() == 1, t)
     p.click('[data-act^="access-resume"]'); p.locator('.work').wait_for()
@@ -166,9 +166,18 @@ def returning(b):
     to(q, 'clear'); s.check('V14 clear with nothing saved says so', 'Nothing is saved.' in text(q))
     s.check('V14 return visits: no script errors and no requests', clean(p) and clean(q), (p.problems, q.problems)); c.close()
 
+def roles(b):
+    """A return visit offers and opens the role the visitor chose, not the first one."""
+    p = open_demo(b); c = p.context; p.locator('[data-act="lenderexample"]').click(); p.locator('.work').wait_for(); controls(p); p.check('#modal [data-input="keep"]'); p.keyboard.press('Escape'); sign_out(p); p.close()
+    p = open_demo(b, path='#/login', context=c); t = text(p, '.access-saved')
+    s.check('V04 the saved lender example names the lender', 'Cedar reviewer' in t and 'Ada' not in t, t)
+    p.click('[data-act="access-resume:lender"]'); p.locator('.work').wait_for(); s.check('V04 Resume opens the lender', 'Cedar Finance' in text(p, '.who'), text(p, '.who')); sign_out(p)
+    p.locator('[data-act="try"]:visible').first.click(); p.locator('.work').wait_for(); sign_out(p); to(p, 'login'); login(p, 'cedar'); sign_out(p); to(p, 'login'); t = text(p, '.access-saved')
+    s.check('V04 a login as another role is what the return visit offers', 'Cedar reviewer' in t, t); s.check('V04 return visits send nothing and raise no errors', clean(p)); p.context.close()
+
 def blocked(b):
     c = b.new_context(viewport={'width': 390, 'height': 844}); c.add_init_script("Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError') }")
-    p = open_demo(b, context=c, path='#/login'); warn = 'This browser blocked saving. The demo runs in this tab only. Closing the tab loses your progress.'
+    p = open_demo(b, context=c, path='#/login'); warn = 'This browser blocked saving. Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.'
     pick(p, 'sme'); p.click('[data-act="access-fill"]'); p.click('[name=remember]')
     s.check('V14 blocked storage is explained and the box clears', warn in text(p, '#access-note') and not p.is_checked('[name=remember]'), text(p, '#access-note'))
     p.click(SUBMIT); p.locator('.work').wait_for(); s.check('V14 the visitor can still continue', warn in text(p, '#workspace') and 'Which offer' in h1(p)); s.check('V14 blocked storage: no script errors', clean(p), p.problems); c.close()
@@ -240,7 +249,7 @@ def local(b):
         sign(p, 'shop-one', 'throwaway-pass'); p.locator('.work').wait_for(); s.check('V04 the new account signs in again', True); s.check('V04 enrolment: no script errors', not p.problems, p.problems); p.context.close()
 
 with chromium() as b:
-    for part in (entry, keyboard, profiles, returning, blocked, fits, local):
+    for part in (entry, keyboard, profiles, returning, roles, blocked, fits, local):
         try: part(b)
         except Exception as e: s.check(f'{part.__name__} ran to the end', False, e)
 s.done()

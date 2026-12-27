@@ -12,6 +12,7 @@ console.log(JSON.stringify({
   file:file('Wuse Stockroom','DEMO-2048'),wrong:file('Bello Stores','DEMO-2048'),unknown:file('Bello Stores','DEMO-9999'),checked,
   defaulted:run(seed('late'),[['cedar','default',{reason:'Two payments are missing.'}]]),
   reopened:run(checked,[['ops','resolve',{id:0,outcome:'unmatched',answer:'We found no entry for that reference.'}],['sme','reopen',{id:0,text:'Please look again. I used the same reference.'}]]),
+  long:file('W'.repeat(55),'DEMO-9999'),answered:run(checked,[['ops','investigate',{id:0,step:'receipt'}],['ops','investigate',{id:0,step:'second',by:'Operations · 01'}],['ops','respond',{id:0,answer:'We are still checking.'}],['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}]]),
   late:run(seed('dispute'),[['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}],['ops','advance',{days:4}]])
 }))'''
 STATES = json.loads(subprocess.run([shutil.which('node') or '/opt/node24/bin/node', '--input-type=module', '-e', MAKE], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
@@ -24,7 +25,9 @@ def full(p): return p.evaluate("JSON.parse(sessionStorage.getItem('valo-demo-3')
 def books(p): s = full(p); return s['case']['paid'], len(s['journal']), len(s['case']['receipts'])
 def main(p): return re.sub(r'\s+', ' ', p.locator('#workspace').inner_text())
 def dialog(p): return re.sub(r'\s+', ' ', p.locator('#modal').inner_text())
-def press(p, name, where='#workspace'): p.locator(where).get_by_role('button', name=name, exact=True).click(); p.wait_for_timeout(70)
+def press(p, name, where='#workspace'):
+    if where == '#modal': p.wait_for_timeout(520) # A new dialog ignores the second press of a double press.
+    p.locator(where).get_by_role('button', name=name, exact=True).click(); p.wait_for_timeout(70)
 def shut(p): p.wait_for_function('!document.querySelector("#modal").open')
 s, pages = Suite('operations'), []
 with chromium() as b:
@@ -64,7 +67,7 @@ with chromium() as b:
     x = full(p)['tickets'][0]
     s.check('V12 the query closes as unmatched', x['status'] == 'Resolved' and x['outcome'] == 'unmatched' and h1(p) == 'No open tickets' and 'Ticket 007 · Not matched' in main(p), x)
     s.check('V12 no step changed the balance, receipts or journal', all(x == before for x in same) and len(same) == 7, same)
-    p.locator('summary', has_text='Ticket 007').click(); t = main(p)
+    s.check('V12 the ticket that was just closed stays open to read', p.locator('details[open]', has_text='Ticket 007').count() == 1); t = main(p)
     s.check('V12 history lists each step with a case date and recorded time', all(x in t for x in ('Acknowledged', 'Assigned to Operations · 02', 'Case journal checked', 'Second review by Operations · 01', 'Reply sent', 'Resolved')) and bool(re.search(r'\d{1,2} \w{3} 20\d\d, \d\d:\d\d', t)), t)
     go(p, 'reconciliation'); s.check('V12 the buyer still owes the same amount', 'Still owed by the buyer ₦1,453,333.33' in main(p))
     # The other roles after the outcome
@@ -88,6 +91,21 @@ with chromium() as b:
     p.locator('[name=ref]').fill('REF-2407'); p.locator('[name=amount]').fill('90,000'); press(p, 'Record this sample receipt'); go(p, 'complaints'); t = main(p)
     s.check('V12 an entry posted after the check asks for a new check', 'REF-2407 was posted after your last check' in t and '₦90,000 · differs from the query' in t, t)
     press(p, 'Check for REF-2407'); s.check('V12 an entry for another amount is not called a match', 'Case journal: Amount differs' in main(p), main(p)[:400])
+    p = seeded(b, 'checked'); t = main(p)
+    s.check('V12 the queue offers a reply only when the reply is the next step', 'Preview reply' not in t and 'Open the ticket' in t and p.locator('a[href="#/app/complaints/7"]').count() >= 1, t)
+    p = seeded(b, 'answered'); t = main(p)
+    s.check('V12 with two tickets, the queue leads with the one that needs a reply', 'Ticket 008' in p.locator('.lead').inner_text().title() and p.locator('.lead a').get_attribute('href') == '#/app/complaints/8', p.locator('.lead').inner_text())
+    p.locator('.lead a').click(); p.wait_for_timeout(80); s.check('V12 it opens that ticket first', 'Why did Grove' in p.locator('main section').first.inner_text())
+    # A fast double press on Preview must not send the reply.
+    p = seeded(b, 'checked', 'complaints'); press(p, 'Request a receipt'); press(p, 'Record a review by Operations · 01'); press(p, 'Write the reply'); p.wait_for_timeout(520)
+    p.locator('#modal').get_by_role('button', name='Preview the reply').dblclick(); p.wait_for_timeout(150)
+    s.check('V12 a double press on Preview shows the reply and does not send it', full(p)['tickets'][0]['status'] == 'Assigned' and 'Send this reply' in dialog(p), dialog(p))
+    press(p, 'Send this reply', '#modal'); shut(p); s.check('V12 a later press sends it', full(p)['tickets'][0]['status'] == 'Answered')
+    wide = []
+    for page in ('queue', 'verification', 'complaints', 'access'):
+        p = seeded(b, 'long', page, 320)
+        if overflow(p) > 0: wide.append((page, overflow(p)))
+    s.check('V10 one very long word never scrolls a page sideways at 320 px', not wide, wide)
     # Verification
     p = seeded(b, 'file'); s.check('V05 a new shop file is the next action', h1(p) == 'One shop needs checking' and p.locator('.lead .btn').inner_text() == 'Check the shop')
     p.locator('.lead .btn').click(); p.locator('form[data-form="ops-verify"]').wait_for(); t = main(p)
@@ -95,7 +113,7 @@ with chromium() as b:
     shot(p, 'ops-verification', True)
     press(p, 'Verify this shop'); s.check('V12 verifying needs the tick', p.locator('.check .wrong').inner_text() == 'Tick this box to continue.' and full(p)['case']['status'] == 'Verification')
     p.locator('[name=verified]').check(); press(p, 'Verify this shop'); p.wait_for_timeout(80)
-    s.check('V05 a verified shop moves on and the queue says who acts next', full(p)['case']['status'] == 'Review' and h1(p) == 'Nothing needs attention' and 'Waiting for the owner and lenders' in main(p) and 'Nothing is open' in main(p), main(p))
+    s.check('V05 a verified shop moves on and the queue says who acts next', full(p)['case']['status'] == 'Review' and h1(p) == 'Nothing needs attention' and 'Waiting for Cedar Finance and Grove Credit' in main(p) and 'Nothing is open' in main(p), main(p))
     p = seeded(b, 'unknown', 'verification'); s.check('V12 an unknown code is flagged', 'DEMO-9999 is not in the simulated registry' in main(p))
     p = seeded(b, 'wrong', 'verification'); s.check('V12 a borrowed code is flagged', 'DEMO-2048 belongs to Wuse Stockroom, not Bello Stores' in main(p), main(p))
     press(p, 'Return it with a reason'); p.locator('#modal textarea').fill('The code belongs to another shop.'); press(p, 'Return the file', '#modal'); shut(p); x = full(p)

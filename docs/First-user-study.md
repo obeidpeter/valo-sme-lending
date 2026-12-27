@@ -1,6 +1,6 @@
 # First-user study kit
 
-**No sessions have been run.** This kit is ready to use, but nobody has taken part yet. `first-user-results.csv` holds five empty rows. Do not quote any result from it until they are filled in.
+**No sessions have been run.** This kit is ready to use, but nobody has taken part yet. `first-user-results.csv` holds five empty rows. Do not quote any result from it until they are filled in. When the first session is done, change the first sentence to “Sessions run on” and the date.
 
 Backlog item V15. It also holds the manual checks for V10 and the still and 3D comparison for V17.
 
@@ -13,6 +13,7 @@ Five people can show you which words and steps cause trouble. Five people cannot
 - [ ] The founder has approved running the study.
 - [ ] You have one build to test. Write its commit or file date in each row.
 - [ ] You have a lower-cost Android phone and a laptop. Clear Valo’s saved data before each session.
+- [ ] The phone can open the demo. A phone cannot reach the local server, and its file viewer may not run the page. Ask the founder to approve a private web address for `Valo-Demo.html`, `Valo-Tour.js` and the `ethereum` folder. Take it down after the last session.
 - [ ] You have read the script aloud once.
 - [ ] A second person can take notes. The person who speaks should not also write.
 
@@ -24,6 +25,8 @@ Invite five people. Each one should answer yes to all four.
 2. Have you ever had to decide whether to buy stock on credit or wait?
 3. Is this your first time seeing Valo?
 4. Are you 18 or over?
+
+See one person at a time. Nobody who will take part later may watch or hear about an earlier session.
 
 Aim for a mix of people who are confident on a phone and people who are not. Do not invite staff, friends who have seen the demo, or anyone who works for a lender.
 
@@ -99,8 +102,7 @@ Also write down the minutes taken to find the tour, the number of prompts, any w
 
 These come from the backlog. Do not change them after you see the results.
 
-- **At least four of the five** find the tour without help.
-- **At least four of the five** explain Cedar’s total without help.
+- **At least four of the five** do both without help: find the tour and explain Cedar’s total. The same person must do both to count.
 - **All five** recognise a simulation.
 
 If one person believes that money moved or that a real loan was offered, the study fails. Fix it before anyone else sees the demo.

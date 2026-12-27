@@ -134,6 +134,13 @@ with chromium() as b:
     text = card.inner_text()
     s.check('V18 the protocol, limits and keyword rules can be read', all(x in text for x in second['protocol'] + second['limits']) and all(', '.join(k['words']) in text for k in second['keywords']))
     s.check('V18 every false sale is listed', all(r['memo'] in text for r in second['false_sales']) and card.locator('table').nth(2).locator('tbody tr').count() == len(second['false_sales']))
+    # One account's review is never shown as another's.
+    go(page, 'triage'); decide(page, 'R05', 'Count as sales', 'Matched to an invoice or till record')
+    go(page, 'lab'); page.locator('[data-act="kobo:1"]').click()
+    role(page, 'cedar'); go(page, 'triage')
+    s.check('V13 another role starts with no decisions', confirmed(page) == '₦0' and page.locator('.memo-review .facts dd').nth(1).inner_text() == '11 of 11')
+    go(page, 'lab'); s.check('V09 another role starts with four matching records', page.locator('.replay-record[data-ok="true"]').count() == 4)
+    role(page, 'sme')
     for name, title in (('lab', 'Check the Cedar receipts'), ('triage', 'Where memo suggestions fail')):
         go(page, name); page.locator('.side [data-act="help"]').click()
         s.check(f'Help explains the {name} page', len(page.locator('#modal').inner_text()) > 200 and 'This page shows one part' not in page.locator('#modal').inner_text())

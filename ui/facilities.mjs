@@ -25,7 +25,7 @@ const own=v=>({title:'Your sample cases, and no one else’s',sub:'These loans a
   ${grid('Your figures',[book,...flows],v.cases,c=>'Case '+c.no)}</div>`})
 const explain=()=>({title:'Three sample loans, kept apart',sub:'This test checks that no lender can see another’s files.',body:`<div class="stack">${notice('<b>You receive no figures here.</b> Owners and visitors have no need to see other shops’ loans.')}
   <div class="routes-prose">${sheet('What each role receives',['Role','Receives','Never receives'],[['Lender','Its own cases','Another lender’s case'],['Treasury','Totals','Names, dates or a count by status'],['Operations','Totals and the case behind each','Shop or lender names'],['Owner or visitor','This page','Any amount']],{right:[]})}</div>
-  ${card(`<h2>How the test works</h2><p>One loan is on schedule. One is accepted but not released. One was written off and partly recovered. Totals match all three to the kobo.</p><p>${app.edition==='demo'?'In this demo one person can play every role, so it is not a security boundary.':'The local server sends each account its own part only.'}</p>`,'mint')}</div>`})
+  ${card(`<h2>How the test works</h2><p>The three loans are at different stages. Totals match all three to the kobo.</p><p>${app.edition==='demo'?'In this demo one person can play every role, so it is not a security boundary.':'The local server sends each account its own part only.'}</p>`,'mint')}</div>`})
 export const facilities=()=>{
   const v=app.cache.facilities
   return v?.totals?sums(v):v?.cases?own(v):explain()

@@ -32,3 +32,9 @@ test('V09 the saved evidence holds 18 passed checks and the Cedar totals',()=>{
  assert.equal(lab.amounts.paidKobo,218000000)
  assert.equal(lab.receipts.reduce((n,r)=>n+r.principalKobo*(r.type==='repayment')+r.interestKobo,0),218000000)
 })
+test('V09 the lab was built from the engine in this project and names its loan on every row',()=>{
+ const lab=n=>readFileSync(new URL('ethereum/'+n,import.meta.url),'utf8')
+ const shop=readFileSync(new URL('engine.mjs',import.meta.url),'utf8').match(/Wuse Stockroom/)[0]
+ for(const f of ['run.mjs','Valo-Ethereum-Lab.html'])assert.ok(lab(f).includes(shop),f+' is older than engine.mjs. Run node build.mjs in ethereum/')
+ assert.ok(lab('Valo-Ethereum-Lab.html').includes('Cedar example · '))
+})

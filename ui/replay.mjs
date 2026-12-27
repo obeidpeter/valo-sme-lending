@@ -61,6 +61,7 @@ export function replay(){
 }
 replay.needs=['lab']
 app.use({
+  leave(){altered.clear()},
   actions:{
     async kobo(arg){
       const all=arg==='lead',i=all?1:Number(arg)

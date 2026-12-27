@@ -49,7 +49,7 @@ h1:focus,h2:focus,main:focus,.error:focus{outline:none}
 .two{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
 .even{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.two{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}.even{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.eyebrow{font:400 13px/1.4 var(--mono);letter-spacing:.03em;text-transform:uppercase;color:var(--emerald);display:flex;flex-wrap:wrap;gap:4px 14px}
+.eyebrow{font:400 14px/1.4 var(--mono);letter-spacing:.03em;text-transform:uppercase;color:var(--emerald);display:flex;flex-wrap:wrap;gap:4px 14px}
 .eyebrow i{font-style:normal;opacity:.75}
 .crumbs{display:flex;flex-wrap:wrap;gap:2px 10px;color:var(--soft)}
 .crumbs i{font-style:normal}
@@ -150,7 +150,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:10px}
 @media(min-width:560px){.pairform{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .chip{min-height:44px;padding:9px 16px;border:1.5px solid var(--edge);border-radius:99px;background:#fff;color:var(--pine);font-weight:600;font-size:15px;text-decoration:none;display:inline-flex;align-items:center}
-.chip:hover:not([disabled]){background:var(--mint)}
+.chip:hover:not([disabled],[aria-pressed=true],[aria-selected=true]){background:var(--mint)}
 .chip[aria-pressed=true],.chip[aria-selected=true]{background:var(--pine);border-color:var(--pine);color:#fff}
 dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:28px;border:0;border-radius:var(--big);background:var(--ivory);color:var(--text);overflow:auto}
 dialog.wide{width:min(760px,calc(100vw - 32px))}
@@ -182,12 +182,18 @@ dialog>.error{margin-bottom:16px}
 .phone>a{margin-right:auto;display:flex;align-items:center;min-height:44px}.phone .link{font-size:15px}
 .phone .brand svg{width:97px;height:27px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:18px 0 0}
+@media(max-width:1023px) and (min-height:480px){
+.bar{position:sticky;top:0;z-index:3;margin:0 -20px;padding:10px 20px;background:var(--ivory)}
+html:has(.bar){scroll-padding-top:110px}
+}
 .pill{border-radius:99px;background:var(--leaf);color:var(--deep);padding:7px 16px;font-size:14px;font-weight:600;line-height:1.4}
 .when,.who{overflow-wrap:anywhere;font-size:14px;font-weight:600}.when{color:var(--emerald)}.who{color:var(--pine)}.who i{font-style:normal;margin:0 8px;font-weight:400}
 .notes{display:grid;gap:12px}.notes:not(:empty){margin-top:18px}
 .head{padding:26px 0 24px;display:grid;gap:10px}
-.sub{overflow-wrap:anywhere;font-size:17px;color:var(--soft);max-width:70ch}
+.sub{font-size:17px;color:var(--soft);max-width:70ch}
 #workspace>.stack{gap:var(--gap)}
+:where(#workspace,#modal) :where(p,dt,dd,li,td,th[scope=row],h1,h2,h3){overflow-wrap:anywhere}
+:where(#workspace,#modal) :is(.num,.tag,.figure,.waiting){overflow-wrap:normal}
 .legal{margin-top:32px;font-size:14px;color:var(--soft)}
 .lead{background:var(--pine);color:#e6efe8;border-radius:var(--big);padding:26px 24px;display:grid;gap:22px}
 .lead>div:first-child{display:grid;gap:8px}
@@ -223,10 +229,10 @@ dialog>.error{margin-bottom:16px}
 .bar{gap:14px;padding:26px 0 20px;border-bottom:1px solid var(--line)}
 .when,.who{font-size:16px}.who{margin-left:auto;text-align:right}
 }
-@media(max-width:380px){.page{padding-inline:16px}.card{padding:22px 18px}.phone{gap:4px}}
+@media(max-width:380px){.page{padding-inline:16px}.work .bar{margin-inline:-16px;padding-inline:16px}.card{padding:22px 18px}.phone{gap:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-@media(forced-colors:active){.tag::before,.bars i{forced-color-adjust:none}.btn{border:2px solid}}
-@media print{.side,.phone,.toast,.do,.btn{display:none!important}body{background:#fff}}
+@media(forced-colors:active){.tag::before,.bars i{forced-color-adjust:none}.btn{border:2px solid}[aria-pressed=true],[aria-selected=true],[aria-current]{forced-color-adjust:none}}
+@media print{.side,.phone,.toast,.do,.btn{display:none!important}body{background:#fff}.dark,.lead,.pine,.pill,.chip,.bars i,.fund-bar i{print-color-adjust:exact}}
 .land-in{max-width:1440px;margin:auto;padding-inline:clamp(20px,4.86vw,70px)}
 .land h2{font-size:clamp(33px,3.5vw,50px);line-height:1.14}
 .land p.figure{font-size:clamp(28px,calc(24px + 1.4vw),44px);overflow-wrap:anywhere}
@@ -280,6 +286,14 @@ dialog>.error{margin-bottom:16px}
 .land-foot nav{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 28px}
 .land-info{display:grid;gap:16px;padding-top:20px}.land-info .pill,.land-info>.link{justify-self:start}.land-info>.link{flex-direction:row-reverse}
 @media(max-width:699px){.land-do .light{border:0;background:none;justify-content:center;text-decoration:underline;text-underline-offset:4px}.land-do .light .ico{transform:rotate(90deg)}.land-do .light span{flex:none}}
+@media(max-width:699px) and (max-height:700px){
+.land-top{min-height:60px}.land-hero{padding-top:10px;gap:0}
+.land-hero>div:first-child{display:contents}.land-hero .eyebrow,.land-note{display:none}
+.land-hero h1{font-size:36px;margin:10px 0 12px}
+.land-photo{order:1}.land-photo>img{aspect-ratio:2.4}
+.land-lead{order:2;font-size:17px;line-height:1.45;margin-top:12px}.land-do{order:3;margin:14px 0 0}
+}
+@media(max-width:380px){.land-calc select{padding-inline:12px 34px;font-size:16px;letter-spacing:-.01em}}
 @media(min-width:700px){
 .land-do{display:flex;margin:34px 0 20px}.land-do .btn{min-width:196px}
 .land-note{text-align:left;color:var(--emerald)}
@@ -311,6 +325,7 @@ dialog>.error{margin-bottom:16px}
 .access-side header{display:flex;align-items:center;justify-content:space-between;min-height:68px;border-bottom:1px solid var(--line);margin-bottom:28px}
 .access header>.link{color:var(--pine)}
 .access header .brand{padding:6px 0}
+.access .pill{display:inline-block;border-radius:18px}
 .access main{display:grid;gap:22px}
 .access main>*{min-width:0}
 .access main>.eyebrow{margin-bottom:-10px}
@@ -352,6 +367,7 @@ dialog>.error{margin-bottom:16px}
 .access-art>a,.access-art>div{position:absolute;left:24px;top:28px;padding:16px 28px 14px 20px;border-radius:18px;background:var(--deep)}
 .access-art>div{right:24px;top:auto;bottom:24px;padding:22px 24px;color:var(--pale);display:grid;gap:8px}
 .access-art .eyebrow{color:var(--leaf)}
+.access-art :focus-visible{outline-color:var(--leaf)}
 .access-line{font:400 min(2.4vw,36px)/1.2 var(--serif);color:#fff}
 .access-side{width:100%;padding:16px 32px 48px;max-width:664px}
 .access-side header{border:0;margin-bottom:34px}
@@ -364,6 +380,7 @@ dialog>.error{margin-bottom:16px}
 .own-row .facts{gap:20px 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 .own-quotes>.card{display:flex;flex-direction:column}
 .own-quotes .between{align-items:center;flex-wrap:wrap}
+.own-quotes p{overflow-wrap:anywhere}
 .own-quotes .card>p:nth-last-child(2){margin-bottom:auto}
 .own-due .tag,.own-quotes .tag,.own-sums dd{white-space:nowrap}
 .own-why td::before{overflow-wrap:normal}
@@ -409,6 +426,8 @@ dialog>.error{margin-bottom:16px}
 .fund-bar .held{background:var(--edge)}
 @media(forced-colors:active){.fund-bar i{forced-color-adjust:none}}
 .ops-check td{font-weight:600}
+.ops-wide :is(td,p){overflow-wrap:anywhere}
+.ops-wide .num{white-space:nowrap}
 .ops-mid .table :is(th,td){vertical-align:middle;align-items:center}
 .ops-mid td::before{flex:none}
 .ops-post .field{align-content:start}
@@ -425,6 +444,7 @@ dialog>.error{margin-bottom:16px}
 .ops-check .table th{font-weight:400;padding:0}
 .ops-check .table td::before{content:none}
 }
+.ops-check td.num{overflow-wrap:anywhere;white-space:normal}
 .reading{max-width:1180px;margin:auto;padding:0 20px 56px}
 .reader{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
 .reader .btn{margin-left:auto}
@@ -507,16 +527,18 @@ dialog>.error{margin-bottom:16px}
 .tour .facts .bad dd{color:#ffbda8}
 .tour p .tag{margin-right:8px}
 .tour .btn{min-width:46px;justify-content:center;font-size:16px}
-.tour .btn:not(.leaf){border-color:#6d9a8a}
+.tour .btn:not(.leaf){border-color:#8fb5a7}
 .tour .btn[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--deep)}
 .tour-pick,.tour-tools,.tour-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .tour-nav{gap:12px 20px;margin-top:20px}
-.tour-view{--h:min(100vw,42dvh);position:relative;height:var(--h);overflow:hidden;touch-action:pan-y;background:#00130d}
+.tour-view{--h:min(100vw,42dvh);position:relative;height:var(--h);overflow:hidden;touch-action:pan-y pinch-zoom;background:#00130d}
+.tour-view:focus-visible{outline-offset:-4px}
 .tour-pic{position:absolute;left:50%;top:50%;width:min(100%,var(--h));transform:translate(-50%,-50%) scale(var(--z,1));transform-origin:var(--x,50%) var(--y,50%);transition:transform .4s}
 .tour-pic::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),#0000 calc(var(--s)*.75),#00130dbd calc(var(--s)*1.5))}
 [data-at=all] .tour-pic::after{display:none}
-[data-at="0"]{--x:25%;--y:16%;--s:17%}[data-at="1"]{--x:80%;--y:28%;--s:19%}[data-at="2"]{--x:39%;--y:50%;--s:31%}[data-at="3"]{--x:78%;--y:74%;--s:20%}
-.tour-view canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;touch-action:pan-y}
+[data-at=missed] .tour-pic::before{content:'';position:absolute;z-index:1;left:76.5%;top:71%;width:10%;aspect-ratio:1;border-radius:50%;background:linear-gradient(45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/54% 54% no-repeat,linear-gradient(-45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/54% 54% no-repeat,#c4452c}
+[data-at="0"]{--x:25%;--y:16%;--s:17%}[data-at="1"]{--x:80%;--y:28%;--s:19%}[data-at="2"]{--x:39%;--y:50%;--s:31%}[data-at="3"],[data-at=missed]{--x:78%;--y:74%;--s:20%}
+.tour-view canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;touch-action:pan-y pinch-zoom}
 [data-mode=live] canvas{opacity:1}[data-mode=live] .tour-pic{display:none}
 .tour-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;padding:16px 0 26px}
 .tour-load{display:grid;gap:10px;justify-items:start;max-width:22em;font-size:15px}
@@ -524,25 +546,32 @@ dialog>.error{margin-bottom:16px}
 .tour-tools .btn{padding-inline:12px}
 @media(max-width:999px){
 html:has(.tour){scroll-padding-top:44dvh}
-.tour main{display:flex;flex-direction:column}.tour-side,.tour-stage{display:contents}
+.tour main{display:flex;flex-direction:column}.tour-stage{display:contents}
 .tour-view{order:1;margin:22px -20px 0;z-index:1;flex:none}.tour-bar{order:2}#tour-steps{order:3}
 .tour-stops{margin:0}
 }
 @media(max-width:999px) and (min-height:640px){.tour-view{position:sticky;top:0}}
+@media(max-width:999px) and (max-height:500px) and (min-width:600px){
+.tour main{display:grid;grid-template:auto 1fr/1fr 1fr;gap:0 20px;align-items:start}
+.tour-stage{display:block;grid-area:1/2/3/3;position:sticky;top:0}.tour-side,#tour-steps{grid-column:1}
+.tour-view,.full .tour-view{--h:calc(100dvh - 126px);margin:0}
+.tour-tools .btn{padding-inline:8px}
+}
 @media(min-width:1000px){
 .tour{padding-inline:clamp(32px,4.2vw,70px)}
-.tour main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(32px,5vw,84px);align-items:start}
-.tour-stage{position:sticky;top:16px;overflow:hidden;border-radius:28px;background:#00130d}
+.tour main{display:grid;grid-template:auto 1fr/minmax(0,5fr) minmax(0,8fr);gap:0 clamp(32px,5vw,84px);align-items:start}
+.tour-side,#tour-steps{grid-column:1}
+.tour-stage{grid-area:1/2/3/3;position:sticky;top:16px;overflow:hidden;border-radius:28px;background:#00130d}
 .tour-view{--h:clamp(340px,100dvh - 250px,860px)}
 .tour-bar{padding:16px 20px 20px}
 }
 .full{position:fixed;inset:0;z-index:20;overflow:auto}
-.full :is(.tour-top,.eyebrow,h1,.tour-sub){display:none}
+.full :is(.tour-top,.tour-side){display:none}
 .full .tour-view{--h:58dvh;margin-top:0}
 @media(min-width:1000px){
 .full{padding:0}
 .full main{grid-template:1fr auto/minmax(0,400px) 1fr;gap:0;height:100dvh}
-.full :is(.tour-side,.tour-stage){display:contents}
+.full .tour-stage{display:contents}
 .full #tour-steps{grid-row:1/3;max-height:100dvh;overflow:auto;padding:0 20px 20px}
 .full .tour-view{--h:100%;height:100%}
 .full .tour-pic{height:100%;width:auto;aspect-ratio:1}
@@ -567,8 +596,8 @@ html:has(.tour){scroll-padding-top:44dvh}
   <div class="card pine"><p class="eyebrow"><span>Sample order</span></p><p class="figure">₦2,000,000</p><p>Two offers to compare</p></div></div></section>
 <ol class="land-strip"><li><span aria-hidden="true">01</span>Choose a sample order</li><li><span aria-hidden="true">02</span>Compare the total cost</li><li><span aria-hidden="true">03</span>Check your profit</li></ol>
 <section id="costs" class="stack land-part"><p class="eyebrow"><span>Sample calculator</span><i aria-hidden="true">/</i><span>Fictional offers</span></p><h2>Check what the stock could earn.</h2><div class="even land-calc"><form class="card stack" autocomplete="off" aria-label="Order and loan figures">
-    <div><div class="field"><label for="f-amount">Order value</label><div class="naira"><span aria-hidden="true">₦</span><input id="f-amount" name="amount" inputmode="decimal" autocomplete="off" value="2,000,000" required  data-input="landcalc" aria-describedby="land-amount" maxlength=20></div></div><p class="wrong" id="land-amount" hidden></p></div><div class="field"><label for="f-loan">90-day loan option</label><div class="pick"><select id="f-loan" name="loan"  data-input="landcalc"><option value="cedar" selected>Cedar Finance · 9% flat</option><option value="grove" >Grove Credit · 10.5% flat</option></select><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></div></div>
-    <div class="pairform"><div><div class="field"><label for="f-sales">Expected sales</label><div class="naira"><span aria-hidden="true">₦</span><input id="f-sales" name="sales" inputmode="decimal" autocomplete="off" value="2,240,000" required  data-input="landcalc" aria-describedby="land-sales" maxlength=20></div></div><p class="wrong" id="land-sales" hidden></p></div><div><div class="field"><label for="f-costs">Other costs</label><div class="naira"><span aria-hidden="true">₦</span><input id="f-costs" name="costs" inputmode="decimal" autocomplete="off" value="80,000" required  data-input="landcalc" aria-describedby="land-costs" maxlength=20></div></div><p class="wrong" id="land-costs" hidden></p></div></div>
+    <div><div class="field"><label for="f-amount">Order value</label><div class="naira"><span aria-hidden="true">₦</span><input id="f-amount" name="amount" inputmode="decimal" autocomplete="off" value="2,000,000" required aria-invalid="false"  data-input="landcalc" aria-describedby="land-amount" maxlength=20></div></div><p class="wrong" id="land-amount" hidden></p></div><div class="field"><label for="f-loan">90-day loan option</label><div class="pick"><select id="f-loan" name="loan"  data-input="landcalc"><option value="cedar" selected>Cedar Finance · 9% flat</option><option value="grove" >Grove Credit · 10.5% flat</option></select><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></div></div>
+    <div class="pairform"><div><div class="field"><label for="f-sales">Expected sales</label><div class="naira"><span aria-hidden="true">₦</span><input id="f-sales" name="sales" inputmode="decimal" autocomplete="off" value="2,240,000" required aria-invalid="false"  data-input="landcalc" aria-describedby="land-sales" maxlength=20></div></div><p class="wrong" id="land-sales" hidden></p></div><div><div class="field"><label for="f-costs">Other costs</label><div class="naira"><span aria-hidden="true">₦</span><input id="f-costs" name="costs" inputmode="decimal" autocomplete="off" value="80,000" required aria-invalid="false"  data-input="landcalc" aria-describedby="land-costs" maxlength=20></div></div><p class="wrong" id="land-costs" hidden></p></div></div>
     <div class="land-profit"><h3>Expected profit after financing</h3><p class="figure loss"><span data-out="profit">−₦20,000</span></p><p><span data-out="say">This order makes a loss of ₦20,000. Break-even sales are ₦2,260,000.</span></p></div></form>
   <section class="card pine dark" aria-label="Sample loan"><p class="eyebrow"><span>Total repayment</span></p><p class="figure"><span data-out="total">₦2,180,000</span></p><p><span data-out="receive">You receive ₦2,000,000. Borrower fees are ₦0.</span></p>
     <dl class="pairs"><div class="entry "><dt>90-day charge</dt><dd><span data-out="charge">₦180,000</span></dd></div><div class="entry "><dt>Effective annual cost</dt><dd><span data-out="annual">69.57%</span></dd></div><div class="entry "><dt>31 Jan 2027</dt><dd><span data-out="p0">₦726,666.67</span></dd></div><div class="entry "><dt>2 Mar 2027</dt><dd><span data-out="p1">₦726,666.67</span></dd></div><div class="entry "><dt>1 Apr 2027</dt><dd><span data-out="p2">₦726,666.66</span></dd></div></dl>
@@ -588,14 +617,14 @@ html:has(.tour){scroll-padding-top:44dvh}
   <p class="land-lead">Check six sample months of receipts. See what was excluded and ask the owner about the cost of the order before setting terms.</p>
   <div class="row"><button type="button" class="btn " data-act="lenderexample" ><span>View lender example</span><svg class="ico" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button><a class="link" href="#/library/lab">Evidence guide<svg class="ico" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div></div>
   <section class="card "><p class="eyebrow"><span>Sample figures</span><i aria-hidden="true">/</i><span>Unverified</span></p><p class="figure">₦5,150,000</p><p>Median adjusted monthly receipts</p><div class="bars" role="img" aria-label="Adjusted receipts by month. Jul ₦4,800,000, Aug ₦5,100,000, Sep ₦5,000,000, Oct ₦5,300,000, Nov ₦5,200,000, Dec ₦5,600,000."><div><i style="height:101px"><b>4.8m</b></i><span>Jul</span></div><div><i style="height:107px"><b>5.1m</b></i><span>Aug</span></div><div><i style="height:105px"><b>5.0m</b></i><span>Sep</span></div><div><i style="height:112px"><b>5.3m</b></i><span>Oct</span></div><div><i style="height:110px"><b>5.2m</b></i><span>Nov</span></div><div><i style="height:118px"><b>5.6m</b></i><span>Dec</span></div></div><details ><summary>See what was excluded<svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><div class="inner"><p>Transfers, duplicates, reversals and loan proceeds are excluded.</p><table class="table"><caption class="sr">Sample receipts by month</caption><thead><tr><th scope="col">Month</th><th scope="col" class="num">All receipts</th><th scope="col" class="num">Excluded</th><th scope="col" class="num">Adjusted</th></tr></thead><tbody><tr><th scope="row">Jul</th><td class="num" data-label="All receipts">₦5,300,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦4,800,000</td></tr><tr><th scope="row">Aug</th><td class="num" data-label="All receipts">₦5,600,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,100,000</td></tr><tr><th scope="row">Sep</th><td class="num" data-label="All receipts">₦5,500,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,000,000</td></tr><tr><th scope="row">Oct</th><td class="num" data-label="All receipts">₦5,800,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,300,000</td></tr><tr><th scope="row">Nov</th><td class="num" data-label="All receipts">₦5,700,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,200,000</td></tr><tr><th scope="row">Dec</th><td class="num" data-label="All receipts">₦6,100,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,600,000</td></tr></tbody></table></div></details></section></section>
-<section id="faqs" class="stack land-part"><h2>Before you try Valo</h2><dl class="land-faqs"><div><dt>Can I borrow here?</dt><dd>No. These loans are fictional. No money moves.</dd></div><div><dt>Who decides?</dt><dd>A sample lender reviews the order. AI cannot approve an application.</dd></div><div><dt>Do I need a wallet?</dt><dd>No. You can check a sample receipt separately, without connecting a wallet.</dd></div><div><dt>What will you ask me for?</dt><dd>Nothing personal. You pick from sample names and figures.</dd></div><div><dt>Is anything saved?</dt><dd>Only in this tab, unless you ask the demo to remember it. <a href="#/data">See what is stored</a>.</dd></div></dl></section></div></main>
+<section id="faqs" class="stack land-part"><h2>Before you try Valo</h2><dl class="land-faqs"><div><dt>Can I borrow here?</dt><dd>No. These loans are fictional. No money moves.</dd></div><div><dt>Who decides?</dt><dd>A sample lender reviews the order. AI cannot approve an application.</dd></div><div><dt>Do I need a wallet?</dt><dd>No. You can check a sample receipt separately, without connecting a wallet.</dd></div><div><dt>What will you ask me for?</dt><dd>Nothing personal. You pick a sample shop and can change its sample figures.</dd></div><div><dt>Is anything saved?</dt><dd>Only in this tab, unless you ask the demo to remember it. <a href="#/data">See what is stored</a>.</dd></div></dl></section></div></main>
 <footer class="land-foot"><div class="land-in"><a class="home" href="#/" aria-label="Valo home"><span class="brand"><svg viewBox="0 0 122 34" width="122" height="34" role="img" aria-label="Valo"><path class="v1" d="M0 3h9l13 27h-9Z"/><path class="v2" d="M25 3h10L22 30h-9Z"/><path class="v3" d="m13 30 4.55-9.48L22 30Z"/><path class="vw" transform="translate(42 5) scale(.0365)" d="M274 700 17 0H146L347 577L551 0H678L420 700ZM890 712Q828 712 787 691Q746 670 726 635Q706 600 706 559Q706 511 730 476Q755 441 803 422Q851 402 921 402H1048Q1048 362 1037 336Q1026 309 1003 296Q980 283 944 283Q903 283 874 302Q845 320 838 358H720Q726 304 756 266Q786 227 836 206Q885 184 944 184Q1015 184 1065 208Q1115 233 1142 278Q1168 324 1168 388V700H1066L1054 619Q1044 639 1028 656Q1013 673 993 686Q973 698 948 705Q922 712 890 712ZM917 617Q946 617 968 606Q991 596 1008 576Q1024 557 1033 533Q1042 509 1045 482V480H934Q899 480 876 488Q853 497 843 513Q833 529 833 550Q833 571 843 586Q853 601 872 609Q891 617 917 617ZM1288 700V-20H1408V700ZM1769 712Q1697 712 1640 678Q1582 645 1550 586Q1517 526 1517 449Q1517 370 1550 310Q1583 251 1640 218Q1698 184 1770 184Q1842 184 1900 218Q1957 251 1990 310Q2022 369 2022 448Q2022 527 1989 586Q1956 645 1898 678Q1841 712 1769 712ZM1769 609Q1805 609 1834 591Q1864 573 1882 537Q1900 501 1900 448Q1900 395 1882 360Q1865 324 1836 306Q1806 288 1770 288Q1735 288 1705 306Q1675 324 1657 360Q1639 395 1639 448Q1639 501 1657 537Q1675 573 1704 591Q1734 609 1769 609Z"/></svg></span></a><nav aria-label="About this demo"><a href="#/limits">Demo limits</a><a href="#/data">Local data</a><a href="#/accessibility">Accessibility</a><a href="#/clear">Clear demo</a><a href="https://github.com/obeidpeter/valo-sme-lending" target="_blank" rel="noopener">Source<svg class="ico" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="sr"> on GitHub, opens in a new tab</span></a><button type="button" class="link" data-act="try">Try the demo<svg class="ico" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button></nav></div></footer></div></div>
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div class="toast" id="message" role="status" aria-live="polite"></div>
 <noscript><p class="plain">Enable JavaScript to use the demo. No money moves and no real loans are offered.</p></noscript>
 <script>(()=>{
 globalThis.VALO_ART={podium:'data:image/avif;base64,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'};
-globalThis.VALO_DATA={"lab":{"chainId":31337,"contract":"0x70fff758f8381d797b137e21fe73eda2ed28c2b9","summary":{"tests":18,"passed":18},"description":"Synthetic loan from the Valo application engine. Local EVM only. Public test salts.","amounts":{"principalKobo":200000000,"paidKobo":218000000,"interestKobo":18000000,"lenderFeeKobo":3000000,"preFundingMarginKobo":15000000},"compiler":"0.8.30+commit.73712a01.Emscripten.clang","soliditySHA256":"f8155328155435196222eaa180cc9beb55f55e9b0427cc9c2a5532795e8f159f","genesis":"0x2583f2880e3bfeeced9b40de7898ed4a1227f1809c607d5b8cdd9e4ac861e5f1","deploymentGas":311003,"receiptGas":412048,"receipts":[{"type":"issue","date":"2027-01-01","principalKobo":200000000,"interestKobo":0,"feeKobo":3000000,"commitment":"0xcd6c0e26a288791deacb754e3fbcee4d8943c7c178d91e8f8bba29871bed4e17","submitTx":"0x8bb9b1891dde8f5be85094d61c869196378821cfac7e198c98e847e49c652ec1","tx":"0x56fc32812eb4e013282ad0b13cc7bd4408fd2e330aa221678f1007ea573f91da","block":13,"submitGas":47642,"confirmGas":68201},{"type":"repayment","date":"2027-01-31","principalKobo":66666667,"interestKobo":6000000,"feeKobo":0,"commitment":"0xfe087075be3667789e50cd53a9e626bff72fb5aea59cf0c70e0f29477bfd842d","submitTx":"0x734a40ba2027503a5fc54613a663a6644c881c665be8aa73eeaf071236faeed0","tx":"0x8aa323d9eb94fd7aad6e53b8fce19a89d573430f65c37e8a334bfc28849e8a68","block":15,"submitGas":47642,"confirmGas":51101},{"type":"repayment","date":"2027-03-02","principalKobo":66666667,"interestKobo":6000000,"feeKobo":0,"commitment":"0xc2b33642d6017ebec3bc7bfe4d21d35681e1fa766c23191cc50e7ab9af3c014d","submitTx":"0x99bd489c840eefad4a7843546a57180d10d815bd82041c85a174aca77962e2da","tx":"0xd0bca09d596502b46d5c70df5029e98268e2574d7300bd7342fc2f8504b5c0bf","block":17,"submitGas":47642,"confirmGas":51101},{"type":"repayment","date":"2027-04-01","principalKobo":66666666,"interestKobo":6000000,"feeKobo":0,"commitment":"0xe400dfa67c5e3605e035093ed58e8b5cdf472567dd1572fea4669b14a267fd99","submitTx":"0x23a586962dbb0017bf6ad098b5b09f0cb19ad95498cf03dcf87ab9b1fcbfc19a","tx":"0x81bfa8230b8fbb5c6cff6aeeb75a199353921619ded315ce9354081bafeaa582","block":19,"submitGas":47630,"confirmGas":51089}],"checks":["Application ledger matches all four naira amounts","Lender cash margin is ₦150,000 before funding costs and losses","Deployed with separate lender and reconciler roles","Same-party deployment refused","Observer cannot submit","Empty commitment refused","Observer cannot cancel","Cancelled record cannot be confirmed","Lender cannot self-confirm","Second submission refused while pending","One-kobo mismatch cannot confirm an existing record","Commitment 1 confirmed and reconciled to 2027-01-01","Lost submission response recovered without resending","Commitment 2 confirmed and reconciled to 2027-01-31","Commitment 3 confirmed and reconciled to 2027-03-02","Commitment 4 confirmed and reconciled to 2027-04-01","Final record resists resubmission, double confirmation and cancellation","Every block links to its parent with four final events"]},"triage":{"warning":"Synthetic memo illustration only. No model validation, credit decisions or automatic sales recognition.","train_count":40,"holdout_count":24,"correct":16,"incorrect":1,"abstained":7,"matched_fraction":0.6667,"coverage":0.7083,"correct_given_suggestion":0.9412,"mislabelled_as_sales":["R05"],"confusion_actual_rows":{"sale":{"sale":3,"internal":0,"financing":0,"reversal":0,"abstain":3},"internal":{"sale":0,"internal":5,"financing":0,"reversal":0,"abstain":1},"financing":{"sale":0,"internal":0,"financing":5,"reversal":0,"abstain":1},"reversal":{"sale":1,"internal":0,"financing":0,"reversal":3,"abstain":2}},"flags":["S06"],"examples":[{"ref":"S01","memo":"POS settlement for terminal 033","kobo":4500000,"actual":"sale","suggestion":"sale","known_tokens":["pos","settlement","for","terminal"],"top_two":["sale","financing"],"log_score_gap":3.417,"human_review":true,"flags":[]},{"ref":"S02","memo":"Customer invoice paid 3991","kobo":2500000,"actual":"sale","suggestion":"sale","known_tokens":["customer","invoice","paid"],"top_two":["sale","financing"],"log_score_gap":2.478,"human_review":true,"flags":[]},{"ref":"S03","memo":"NIP transfer for tiles from customer","kobo":4100000,"actual":"sale","suggestion":"abstain","known_tokens":["nip","transfer","for","from","customer"],"top_two":["internal","sale"],"log_score_gap":0.223,"human_review":true,"flags":[]},{"ref":"S04","memo":"Deposit against stock order","kobo":3500000,"actual":"sale","suggestion":"abstain","known_tokens":["stock","order"],"top_two":["financing","sale"],"log_score_gap":0.083,"human_review":true,"flags":[]},{"ref":"S05","memo":"Goods returned to buyer paid in full","kobo":5800000,"actual":"sale","suggestion":"sale","known_tokens":["goods","returned","paid"],"top_two":["sale","financing"],"log_score_gap":1.379,"human_review":true,"flags":[]},{"ref":"S06","memo":"Trade customer loan desk buys goods","kobo":51000000,"actual":"sale","suggestion":"abstain","known_tokens":["customer","loan","goods"],"top_two":["sale","financing"],"log_score_gap":0.686,"human_review":true,"flags":["amount_above_5x_recent_median"]},{"ref":"I01","memo":"Transfer own trading account","kobo":5000000,"actual":"internal","suggestion":"internal","known_tokens":["transfer","own","account"],"top_two":["internal","reversal"],"log_score_gap":2.902,"human_review":true,"flags":[]},{"ref":"I02","memo":"Director float","kobo":2300000,"actual":"internal","suggestion":"internal","known_tokens":["director","float"],"top_two":["internal","financing"],"log_score_gap":1.708,"human_review":true,"flags":[]},{"ref":"I03","memo":"Internal account topup","kobo":4000000,"actual":"internal","suggestion":"internal","known_tokens":["internal","account","topup"],"top_two":["internal","financing"],"log_score_gap":2.765,"human_review":true,"flags":[]},{"ref":"I04","memo":"Funds injection proprietor","kobo":3900000,"actual":"internal","suggestion":"internal","known_tokens":["funds","injection","proprietor"],"top_two":["internal","financing"],"log_score_gap":1.954,"human_review":true,"flags":[]},{"ref":"I05","memo":"Transfer from store sales","kobo":4400000,"actual":"internal","suggestion":"internal","known_tokens":["transfer","from","store","sales"],"top_two":["internal","sale"],"log_score_gap":0.916,"human_review":true,"flags":[]},{"ref":"I06","memo":"Incoming NIP credit 10:21","kobo":2600000,"actual":"internal","suggestion":"abstain","known_tokens":["nip","credit"],"top_two":["reversal","sale"],"log_score_gap":0.062,"human_review":true,"flags":[]},{"ref":"F01","memo":"Advance credit from lender","kobo":5500000,"actual":"financing","suggestion":"financing","known_tokens":["advance","credit","from","lender"],"top_two":["financing","internal"],"log_score_gap":1.958,"human_review":true,"flags":[]},{"ref":"F02","memo":"New facility drawdown","kobo":5900000,"actual":"financing","suggestion":"financing","known_tokens":["facility","drawdown"],"top_two":["financing","reversal"],"log_score_gap":1.813,"human_review":true,"flags":[]},{"ref":"F03","memo":"Microfinance loan proceeds paid","kobo":4800000,"actual":"financing","suggestion":"financing","known_tokens":["loan","proceeds","paid"],"top_two":["financing","sale"],"log_score_gap":1.106,"human_review":true,"flags":[]},{"ref":"F04","memo":"Payout for working capital","kobo":4100000,"actual":"financing","suggestion":"financing","known_tokens":["payout","for","working","capital"],"top_two":["financing","sale"],"log_score_gap":1.553,"human_review":true,"flags":[]},{"ref":"F05","memo":"Stock finance transferred by bank","kobo":4300000,"actual":"financing","suggestion":"financing","known_tokens":["stock","finance","by","bank"],"top_two":["financing","reversal"],"log_score_gap":2.122,"human_review":true,"flags":[]},{"ref":"F06","memo":"Quickcash business support","kobo":6000000,"actual":"financing","suggestion":"abstain","known_tokens":[],"top_two":[],"log_score_gap":0,"human_review":true,"flags":[]},{"ref":"R01","memo":"Chargeback reversed by bank","kobo":3100000,"actual":"reversal","suggestion":"abstain","known_tokens":["chargeback","reversed","by","bank"],"top_two":["reversal","financing"],"log_score_gap":0.651,"human_review":true,"flags":[]},{"ref":"R02","memo":"Failed debit NIP","kobo":3400000,"actual":"reversal","suggestion":"reversal","known_tokens":["failed","debit","nip"],"top_two":["reversal","sale"],"log_score_gap":2.29,"human_review":true,"flags":[]},{"ref":"R03","memo":"Card refund for failed payment","kobo":4200000,"actual":"reversal","suggestion":"reversal","known_tokens":["card","refund","for","failed","payment"],"top_two":["reversal","sale"],"log_score_gap":1.542,"human_review":true,"flags":[]},{"ref":"R04","memo":"Reversal credit 772","kobo":4300000,"actual":"reversal","suggestion":"reversal","known_tokens":["reversal","credit"],"top_two":["reversal","financing"],"log_score_gap":1.183,"human_review":true,"flags":[]},{"ref":"R05","memo":"Merchant settlement correction","kobo":5600000,"actual":"reversal","suggestion":"sale","known_tokens":["merchant","settlement"],"top_two":["sale","financing"],"log_score_gap":2.114,"human_review":true,"flags":[]},{"ref":"R06","memo":"Returned erroneous transfer","kobo":3100000,"actual":"reversal","suggestion":"abstain","known_tokens":["returned","transfer"],"top_two":["reversal","internal"],"log_score_gap":0.245,"human_review":true,"flags":[]}]},"holdout":{"warning":"Invented memos only. No field performance, credit risk or time saving is measured.","protocol":["The classifier and its training memos were frozen first.","Keyword rules were picked by hand from the same 40 training memos, then frozen.","The 60 holdout memos were written after that, 15 for each class.","Each method was scored once. Nothing was tuned afterwards."],"limits":["One author wrote the rules, the memos and the labels. No second person checked the labels.","Fifteen memos in each class is too few to rank the methods with confidence.","The memos imitate bank wording. They do not come from any bank or customer."],"holdout_count":60,"genuine_sales":15,"genuine_sale_kobo":244765000,"other_kobo":858690000,"keywords":[{"class":"reversal","words":["reversal","reversed","refund","returned","chargeback"]},{"class":"financing","words":["loan","facility","overdraft","advance","lender","drawdown","debt","finance","disbursement"]},{"class":"internal","words":["own","director","proprietor","owner","internal","sweep","float"]},{"class":"sale","words":["pos","customer","invoice","sales","sale","goods","order","merchant","wholesale"]}],"methods":[{"id":"classifier","name":"Word classifier that may abstain","correct":11,"incorrect":12,"abstained":37,"suggested_sales":12,"false_sales":9,"false_sale_kobo":126210000,"missed_sales":12,"missed_sale_kobo":224265000,"mislabelled_sales":1,"mislabelled_sale_kobo":9600000,"reviewer_decisions":49,"by_class":{"sale":{"correct":3,"incorrect":1,"abstained":11},"internal":{"correct":2,"incorrect":3,"abstained":10},"financing":{"correct":5,"incorrect":4,"abstained":6},"reversal":{"correct":1,"incorrect":4,"abstained":10}}},{"id":"rules","name":"Simple keyword rules","correct":14,"incorrect":11,"abstained":35,"suggested_sales":11,"false_sales":8,"false_sale_kobo":108810000,"missed_sales":12,"missed_sale_kobo":226865000,"mislabelled_sales":2,"mislabelled_sale_kobo":13350000,"reviewer_decisions":46,"by_class":{"sale":{"correct":3,"incorrect":2,"abstained":10},"internal":{"correct":5,"incorrect":3,"abstained":7},"financing":{"correct":4,"incorrect":2,"abstained":9},"reversal":{"correct":2,"incorrect":4,"abstained":9}}},{"id":"everything","name":"Count every credit as sales","correct":15,"incorrect":45,"abstained":0,"suggested_sales":60,"false_sales":45,"false_sale_kobo":858690000,"missed_sales":0,"missed_sale_kobo":0,"mislabelled_sales":0,"mislabelled_sale_kobo":0,"reviewer_decisions":0,"by_class":{"sale":{"correct":15,"incorrect":0,"abstained":0},"internal":{"correct":0,"incorrect":15,"abstained":0},"financing":{"correct":0,"incorrect":15,"abstained":0},"reversal":{"correct":0,"incorrect":15,"abstained":0}}}],"false_sales":[{"ref":"N05","memo":"Merchant settlement against tomorrow sales repay daily","kobo":13500000,"actual":"financing","methods":["classifier","rules"]},{"ref":"N06","memo":"POS SETTLEMENT REPROCESSED DUPLICATE","kobo":11200000,"actual":"reversal","methods":["classifier","rules"]},{"ref":"N13","memo":"Money for goods to be paid back with interest","kobo":22000000,"actual":"financing","methods":["classifier","rules"]},{"ref":"N14","memo":"MERCHANT STLMT ADJUSTMENT CR","kobo":7360000,"actual":"reversal","methods":["classifier","rules"]},{"ref":"N27","memo":"RVSL POS DR 0417","kobo":1850000,"actual":"reversal","methods":["classifier","rules"]},{"ref":"N35","memo":"TRF INVOICE COLLECTIONS ACCT TO MAIN","kobo":26800000,"actual":"internal","methods":["classifier","rules"]},{"ref":"N39","memo":"Moving sales money from POS wallet to main acct","kobo":21200000,"actual":"internal","methods":["classifier","rules"]},{"ref":"N43","memo":"POS merchant cash advance daily deduction","kobo":16500000,"actual":"financing","methods":["classifier"]},{"ref":"N46","memo":"Your customer payment returned wrong acct","kobo":5800000,"actual":"reversal","methods":["classifier"]},{"ref":"N50","memo":"Duplicate sale entry corrected","kobo":4900000,"actual":"reversal","methods":["rules"]}],"sha256":{"train.csv":"0a4485083da99db68e84a15138e8e070bae556113cc66167fb770cf100c7385f","triage.py":"408cc3f8a550242a9b78702bf0d430a4b3cabe9e0f483c8e2cd19ebccdfc46e4","holdout2.csv":"b0f07a6fd9b064ae5374fae76ae4a6aee0610f701c620463c78eb767dc496b2d"}}};
+globalThis.VALO_DATA={"lab":{"chainId":31337,"contract":"0x70fff758f8381d797b137e21fe73eda2ed28c2b9","summary":{"tests":18,"passed":18},"description":"Synthetic loan from the Valo application engine. Local EVM only. Public test salts.","amounts":{"principalKobo":200000000,"paidKobo":218000000,"interestKobo":18000000,"lenderFeeKobo":3000000,"preFundingMarginKobo":15000000},"compiler":"0.8.30+commit.73712a01.Emscripten.clang","soliditySHA256":"f8155328155435196222eaa180cc9beb55f55e9b0427cc9c2a5532795e8f159f","genesis":"0x2583f2880e3bfeeced9b40de7898ed4a1227f1809c607d5b8cdd9e4ac861e5f1","deploymentGas":311003,"receiptGas":412048,"receipts":[{"type":"issue","date":"2027-01-01","principalKobo":200000000,"interestKobo":0,"feeKobo":3000000,"commitment":"0xcd6c0e26a288791deacb754e3fbcee4d8943c7c178d91e8f8bba29871bed4e17","submitTx":"0x8bb9b1891dde8f5be85094d61c869196378821cfac7e198c98e847e49c652ec1","tx":"0x56fc32812eb4e013282ad0b13cc7bd4408fd2e330aa221678f1007ea573f91da","block":13,"submitGas":47642,"confirmGas":68201},{"type":"repayment","date":"2027-01-31","principalKobo":66666667,"interestKobo":6000000,"feeKobo":0,"commitment":"0xfe087075be3667789e50cd53a9e626bff72fb5aea59cf0c70e0f29477bfd842d","submitTx":"0x734a40ba2027503a5fc54613a663a6644c881c665be8aa73eeaf071236faeed0","tx":"0x8aa323d9eb94fd7aad6e53b8fce19a89d573430f65c37e8a334bfc28849e8a68","block":15,"submitGas":47642,"confirmGas":51101},{"type":"repayment","date":"2027-03-02","principalKobo":66666667,"interestKobo":6000000,"feeKobo":0,"commitment":"0xc2b33642d6017ebec3bc7bfe4d21d35681e1fa766c23191cc50e7ab9af3c014d","submitTx":"0x99bd489c840eefad4a7843546a57180d10d815bd82041c85a174aca77962e2da","tx":"0xd0bca09d596502b46d5c70df5029e98268e2574d7300bd7342fc2f8504b5c0bf","block":17,"submitGas":47642,"confirmGas":51101},{"type":"repayment","date":"2027-04-01","principalKobo":66666666,"interestKobo":6000000,"feeKobo":0,"commitment":"0xe400dfa67c5e3605e035093ed58e8b5cdf472567dd1572fea4669b14a267fd99","submitTx":"0x23a586962dbb0017bf6ad098b5b09f0cb19ad95498cf03dcf87ab9b1fcbfc19a","tx":"0x81bfa8230b8fbb5c6cff6aeeb75a199353921619ded315ce9354081bafeaa582","block":19,"submitGas":47630,"confirmGas":51089}],"checks":["Application ledger matches all four naira amounts","Lender cash margin is ₦150,000 before funding costs and losses","Deployed with separate lender and reconciler roles","Same-party deployment refused","Observer cannot submit","Empty commitment refused","Observer cannot cancel","Cancelled record cannot be confirmed","Lender cannot self-confirm","Second submission refused while pending","One-kobo mismatch cannot confirm an existing record","Commitment 1 confirmed and reconciled to 2027-01-01","Lost submission response recovered without resending","Commitment 2 confirmed and reconciled to 2027-01-31","Commitment 3 confirmed and reconciled to 2027-03-02","Commitment 4 confirmed and reconciled to 2027-04-01","Final record resists resubmission, double confirmation and cancellation","Every block links to its parent with four final events"]},"triage":{"warning":"Synthetic memo illustration only. No model validation, credit decisions or automatic sales recognition.","train_count":40,"holdout_count":24,"correct":16,"incorrect":1,"abstained":7,"matched_fraction":0.6667,"coverage":0.7083,"correct_given_suggestion":0.9412,"mislabelled_as_sales":["R05"],"confusion_actual_rows":{"sale":{"sale":3,"internal":0,"financing":0,"reversal":0,"abstain":3},"internal":{"sale":0,"internal":5,"financing":0,"reversal":0,"abstain":1},"financing":{"sale":0,"internal":0,"financing":5,"reversal":0,"abstain":1},"reversal":{"sale":1,"internal":0,"financing":0,"reversal":3,"abstain":2}},"flags":["S06"],"examples":[{"ref":"S01","memo":"POS settlement for terminal 033","kobo":4500000,"actual":"sale","suggestion":"sale","known_tokens":["pos","settlement","for","terminal"],"top_two":["sale","financing"],"log_score_gap":3.417,"human_review":true,"flags":[]},{"ref":"S02","memo":"Customer invoice paid 3991","kobo":2500000,"actual":"sale","suggestion":"sale","known_tokens":["customer","invoice","paid"],"top_two":["sale","financing"],"log_score_gap":2.478,"human_review":true,"flags":[]},{"ref":"S03","memo":"NIP transfer for tiles from customer","kobo":4100000,"actual":"sale","suggestion":"abstain","known_tokens":["nip","transfer","for","from","customer"],"top_two":["internal","sale"],"log_score_gap":0.223,"human_review":true,"flags":[]},{"ref":"S04","memo":"Deposit against stock order","kobo":3500000,"actual":"sale","suggestion":"abstain","known_tokens":["stock","order"],"top_two":["financing","sale"],"log_score_gap":0.083,"human_review":true,"flags":[]},{"ref":"S05","memo":"Goods returned to buyer paid in full","kobo":5800000,"actual":"sale","suggestion":"sale","known_tokens":["goods","returned","paid"],"top_two":["sale","financing"],"log_score_gap":1.379,"human_review":true,"flags":[]},{"ref":"S06","memo":"Trade customer loan desk buys goods","kobo":51000000,"actual":"sale","suggestion":"abstain","known_tokens":["customer","loan","goods"],"top_two":["sale","financing"],"log_score_gap":0.686,"human_review":true,"flags":["amount_above_5x_recent_median"]},{"ref":"I01","memo":"Transfer own trading account","kobo":5000000,"actual":"internal","suggestion":"internal","known_tokens":["transfer","own","account"],"top_two":["internal","reversal"],"log_score_gap":2.902,"human_review":true,"flags":[]},{"ref":"I02","memo":"Director float","kobo":2300000,"actual":"internal","suggestion":"internal","known_tokens":["director","float"],"top_two":["internal","financing"],"log_score_gap":1.708,"human_review":true,"flags":[]},{"ref":"I03","memo":"Internal account topup","kobo":4000000,"actual":"internal","suggestion":"internal","known_tokens":["internal","account","topup"],"top_two":["internal","financing"],"log_score_gap":2.765,"human_review":true,"flags":[]},{"ref":"I04","memo":"Funds injection proprietor","kobo":3900000,"actual":"internal","suggestion":"internal","known_tokens":["funds","injection","proprietor"],"top_two":["internal","financing"],"log_score_gap":1.954,"human_review":true,"flags":[]},{"ref":"I05","memo":"Transfer from store sales","kobo":4400000,"actual":"internal","suggestion":"internal","known_tokens":["transfer","from","store","sales"],"top_two":["internal","sale"],"log_score_gap":0.916,"human_review":true,"flags":[]},{"ref":"I06","memo":"Incoming NIP credit 10:21","kobo":2600000,"actual":"internal","suggestion":"abstain","known_tokens":["nip","credit"],"top_two":["reversal","sale"],"log_score_gap":0.062,"human_review":true,"flags":[]},{"ref":"F01","memo":"Advance credit from lender","kobo":5500000,"actual":"financing","suggestion":"financing","known_tokens":["advance","credit","from","lender"],"top_two":["financing","internal"],"log_score_gap":1.958,"human_review":true,"flags":[]},{"ref":"F02","memo":"New facility drawdown","kobo":5900000,"actual":"financing","suggestion":"financing","known_tokens":["facility","drawdown"],"top_two":["financing","reversal"],"log_score_gap":1.813,"human_review":true,"flags":[]},{"ref":"F03","memo":"Microfinance loan proceeds paid","kobo":4800000,"actual":"financing","suggestion":"financing","known_tokens":["loan","proceeds","paid"],"top_two":["financing","sale"],"log_score_gap":1.106,"human_review":true,"flags":[]},{"ref":"F04","memo":"Payout for working capital","kobo":4100000,"actual":"financing","suggestion":"financing","known_tokens":["payout","for","working","capital"],"top_two":["financing","sale"],"log_score_gap":1.553,"human_review":true,"flags":[]},{"ref":"F05","memo":"Stock finance transferred by bank","kobo":4300000,"actual":"financing","suggestion":"financing","known_tokens":["stock","finance","by","bank"],"top_two":["financing","reversal"],"log_score_gap":2.122,"human_review":true,"flags":[]},{"ref":"F06","memo":"Quickcash business support","kobo":6000000,"actual":"financing","suggestion":"abstain","known_tokens":[],"top_two":[],"log_score_gap":0,"human_review":true,"flags":[]},{"ref":"R01","memo":"Chargeback reversed by bank","kobo":3100000,"actual":"reversal","suggestion":"abstain","known_tokens":["chargeback","reversed","by","bank"],"top_two":["reversal","financing"],"log_score_gap":0.651,"human_review":true,"flags":[]},{"ref":"R02","memo":"Failed debit NIP","kobo":3400000,"actual":"reversal","suggestion":"reversal","known_tokens":["failed","debit","nip"],"top_two":["reversal","sale"],"log_score_gap":2.29,"human_review":true,"flags":[]},{"ref":"R03","memo":"Card refund for failed payment","kobo":4200000,"actual":"reversal","suggestion":"reversal","known_tokens":["card","refund","for","failed","payment"],"top_two":["reversal","sale"],"log_score_gap":1.542,"human_review":true,"flags":[]},{"ref":"R04","memo":"Reversal credit 772","kobo":4300000,"actual":"reversal","suggestion":"reversal","known_tokens":["reversal","credit"],"top_two":["reversal","financing"],"log_score_gap":1.183,"human_review":true,"flags":[]},{"ref":"R05","memo":"Merchant settlement correction","kobo":5600000,"actual":"reversal","suggestion":"sale","known_tokens":["merchant","settlement"],"top_two":["sale","financing"],"log_score_gap":2.114,"human_review":true,"flags":[]},{"ref":"R06","memo":"Returned erroneous transfer","kobo":3100000,"actual":"reversal","suggestion":"abstain","known_tokens":["returned","transfer"],"top_two":["reversal","internal"],"log_score_gap":0.245,"human_review":true,"flags":[]}]},"holdout":{"warning":"Invented memos only. No field performance, credit risk or time saving is measured.","protocol":["The classifier and its training memos were frozen first.","Keyword rules were picked by hand from the same 40 training memos, then frozen.","The 60 holdout memos were written after that, 15 for each class.","Each method was scored once. Nothing was tuned afterwards.","The files were added to the project together, so this order rests on the author’s word."],"limits":["One author wrote the rules, the memos and the labels. No second person checked the labels.","Fifteen memos in each class is too few to rank the methods with confidence.","The memos imitate bank wording. They do not come from any bank or customer."],"holdout_count":60,"genuine_sales":15,"genuine_sale_kobo":244765000,"other_kobo":858690000,"keywords":[{"class":"reversal","words":["reversal","reversed","refund","returned","chargeback"]},{"class":"financing","words":["loan","facility","overdraft","advance","lender","drawdown","debt","finance","disbursement"]},{"class":"internal","words":["own","director","proprietor","owner","internal","sweep","float"]},{"class":"sale","words":["pos","customer","invoice","sales","sale","goods","order","merchant","wholesale"]}],"methods":[{"id":"classifier","name":"Word classifier that may abstain","correct":11,"incorrect":12,"abstained":37,"suggested_sales":12,"false_sales":9,"false_sale_kobo":126210000,"missed_sales":12,"missed_sale_kobo":224265000,"mislabelled_sales":1,"mislabelled_sale_kobo":9600000,"reviewer_decisions":49,"by_class":{"sale":{"correct":3,"incorrect":1,"abstained":11},"internal":{"correct":2,"incorrect":3,"abstained":10},"financing":{"correct":5,"incorrect":4,"abstained":6},"reversal":{"correct":1,"incorrect":4,"abstained":10}}},{"id":"rules","name":"Simple keyword rules","correct":14,"incorrect":11,"abstained":35,"suggested_sales":11,"false_sales":8,"false_sale_kobo":108810000,"missed_sales":12,"missed_sale_kobo":226865000,"mislabelled_sales":2,"mislabelled_sale_kobo":13350000,"reviewer_decisions":46,"by_class":{"sale":{"correct":3,"incorrect":2,"abstained":10},"internal":{"correct":5,"incorrect":3,"abstained":7},"financing":{"correct":4,"incorrect":2,"abstained":9},"reversal":{"correct":2,"incorrect":4,"abstained":9}}},{"id":"everything","name":"Count every credit as sales","correct":15,"incorrect":45,"abstained":0,"suggested_sales":60,"false_sales":45,"false_sale_kobo":858690000,"missed_sales":0,"missed_sale_kobo":0,"mislabelled_sales":0,"mislabelled_sale_kobo":0,"reviewer_decisions":0,"by_class":{"sale":{"correct":15,"incorrect":0,"abstained":0},"internal":{"correct":0,"incorrect":15,"abstained":0},"financing":{"correct":0,"incorrect":15,"abstained":0},"reversal":{"correct":0,"incorrect":15,"abstained":0}}}],"false_sales":[{"ref":"N05","memo":"Merchant settlement against tomorrow sales repay daily","kobo":13500000,"actual":"financing","methods":["classifier","rules"]},{"ref":"N06","memo":"POS SETTLEMENT REPROCESSED DUPLICATE","kobo":11200000,"actual":"reversal","methods":["classifier","rules"]},{"ref":"N13","memo":"Money for goods to be paid back with interest","kobo":22000000,"actual":"financing","methods":["classifier","rules"]},{"ref":"N14","memo":"MERCHANT STLMT ADJUSTMENT CR","kobo":7360000,"actual":"reversal","methods":["classifier","rules"]},{"ref":"N27","memo":"RVSL POS DR 0417","kobo":1850000,"actual":"reversal","methods":["classifier","rules"]},{"ref":"N35","memo":"TRF INVOICE COLLECTIONS ACCT TO MAIN","kobo":26800000,"actual":"internal","methods":["classifier","rules"]},{"ref":"N39","memo":"Moving sales money from POS wallet to main acct","kobo":21200000,"actual":"internal","methods":["classifier","rules"]},{"ref":"N43","memo":"POS merchant cash advance daily deduction","kobo":16500000,"actual":"financing","methods":["classifier"]},{"ref":"N46","memo":"Your customer payment returned wrong acct","kobo":5800000,"actual":"reversal","methods":["classifier"]},{"ref":"N50","memo":"Duplicate sale entry corrected","kobo":4900000,"actual":"reversal","methods":["rules"]}],"sha256":{"train.csv":"0a4485083da99db68e84a15138e8e070bae556113cc66167fb770cf100c7385f","triage.py":"408cc3f8a550242a9b78702bf0d430a4b3cabe9e0f483c8e2cd19ebccdfc46e4","holdout2.csv":"b0f07a6fd9b064ae5374fae76ae4a6aee0610f701c620463c78eb767dc496b2d"}}};
 const $engine_mjs=(()=>{
 const users = {
 sme: {label:'SME owner', name:'Ada Okoro'},
@@ -642,28 +671,38 @@ check(sales.every(v=>v>=0),'Excluded credits cannot exceed gross credits.')
 let inflow=median(sales),outflow=median(rows.map(r=>r[5])),debt=Math.max(...rows.map(r=>r[6]))
 let stressed=floor(inflow*(100-shock)),stress=stressed-outflow*100-debt*100
 let cap=Math.max(0,floor(stress*2/3))
-return {sales,inflow,outflow,debt,shock,stressed,stress,cap,max:Math.min(1000000000,floor(cap*3/109)*100)}
+let max=floor(cap*3/109)*100
+if(max&&Math.round((max+100)*109/300)<=cap)max+=100
+return {sales,inflow,outflow,debt,shock,stressed,stress,cap,max:Math.min(1000000000,max)}
 }
 function readStatement(text) {
-const errors=[],rows=[]
-const lines=String(text).trimEnd().split(/\r?\n/)
+const errors=[],rows=[],lines=String(text).replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/)
 const names=['Gross credits','Transfers','Duplicates','Reversals','Loan proceeds','Expenses','Debt']
-const count=Math.max(6,lines.length)
-for(let i=0;i<count;i++){
-const month=months[i]||'Extra',at={line:i+1,month}
-if(i>5){errors.push({...at,problem:'Only six months are used.',fix:'Remove row '+(i+1)+'.'});continue}
-const raw=(lines[i]||'').trim()
-if(!raw){errors.push({...at,problem:'This row is empty.',fix:'Add '+month+' followed by 7 amounts.'});continue}
-const [mo,...cells]=raw.split(',').map(x=>x.trim())
-if(mo!==month){errors.push({...at,problem:'Expected '+month+' but found “'+mo.slice(0,12)+'”.',fix:'Keep the months in order from Jul to Dec.'});continue}
-if(cells.length!==7){errors.push({...at,problem:'Found '+cells.length+' amounts. Each month needs 7 amounts.',fix:'Use 0 where there is nothing to record.'});continue}
+const say=(line,month,problem,fix)=>{errors.push({line,month,problem,fix})}
+if(lines.length>40){say(1,'Statement','Found '+lines.length+' rows.','Keep six rows, one for each month from Jul to Dec.');return {rows:null,errors}}
+const word=x=>(x?.trim().replace(/^["']/,'').match(/^[a-z]+/i)?.[0]||'').slice(0,3).toLowerCase(),is=(x,m)=>word(x)===m?.toLowerCase()
+let at=0 // The month expected next. A heading or a stray empty line does not move it.
+lines.forEach((full,i)=>{
+const raw=full.trim(),n=i+1,month=months[at],after=lines.slice(i+1)
+if(!raw&&(at>5||is(after.find(x=>x.trim()),month)))return say(n,'Empty line','This line has no figures.','Delete it.')
+if(raw&&!at&&!/\d/.test(raw)&&after.some(x=>is(x,month)))return say(n,'Heading','This line has no figures.','Delete it.')
+if(at>5)return say(n,'Extra','Only six months are used.','Remove this row.')
+if(!raw){at++;return say(n,month,'This row is empty.','Add '+month+' followed by 7 amounts.')}
+const next=months.findIndex(m=>is(raw,m))
+if(next>at&&!after.some(x=>is(x,month)||is(x,months[next])))while(at<next){say(n,months[at],'This month is missing.','Add '+months[at]+' followed by 7 amounts, above row '+n+'.');at++}
+const name=months[at++],[mo,...cells]=raw.split(',').map(x=>x.trim())
+if(!is(raw,name))return say(n,name,'Expected '+name+' but found “'+mo.slice(0,12)+'”.','Keep the months in order from Jul to Dec.')
+if(/[\t;"']/.test(raw))return say(n,name,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
+if(mo!==name)return say(n,name,'Expected '+name+' but found “'+mo.slice(0,12)+'”.','Write the month as '+name+', followed by a comma.')
+if(cells.length!==7)return say(n,name,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
 const wrong=cells.findIndex(x=>!/^\d+$/.test(x))
-if(wrong>=0){errors.push({...at,problem:names[wrong]+' is not a whole naira amount.',fix:'Remove signs, letters, spaces and decimals.'});continue}
+if(wrong>=0)return cells[wrong]?say(n,name,names[wrong]+' is not a whole naira amount.','Remove signs, letters, spaces and decimals.'):say(n,name,names[wrong]+' has no amount.','Enter 0 if there is nothing to record.')
 const row=cells.map(Number),big=row.findIndex(v=>v>1e9)
-if(big>=0){errors.push({...at,problem:names[big]+' is above 1 billion.',fix:'Enter naira, not kobo.'});continue}
-if(row[1]+row[2]+row[3]+row[4]>row[0]){errors.push({...at,problem:'Excluded receipts are larger than gross credits.',fix:'Check that no receipt is excluded twice.'});continue}
+if(big>=0)return say(n,name,names[big]+' is above 1 billion.','Enter naira, not kobo.')
+if(row[1]+row[2]+row[3]+row[4]>row[0])return say(n,name,'Excluded receipts are larger than gross credits.','Check that no receipt is excluded twice.')
 rows.push(row)
-}
+})
+for(let n=lines.length;at<6;at++)say(++n,months[at],'This month is missing.','Add '+months[at]+' followed by 7 amounts.')
 return {rows:errors.length?null:rows,errors}
 }
 function terms(amount,bps) {
@@ -722,7 +761,17 @@ const [x,y]=live
 const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':waiting.length&&!held.length?'waiting':stopped.length?'paused':'declined'
 return {state,live,held,stopped,waiting,declined,lowest:state==='two'?x[0]:null,saving:state==='two'?y[1].total-x[1].total:0}
 }
-const refKey=ref=>ref.normalize('NFKC').replace(/[\s\p{Cf}]/gu,'').replace(/\p{Pd}/gu,'-').toUpperCase()
+function turn(s,actor) {
+const a=s.case,off=k=>s.paused.includes(k)
+if(!a||banks.includes(actor)&&!s.selected.includes(actor))return 'sme'
+if(a.status==='Verification')return 'ops'
+if(banks.includes(actor))return 'none'
+if(a.chosen)return a.funded?'sme':off(a.chosen)?'ops':'lender'
+if(Object.keys(a.requests).some(k=>!off(k)))return 'sme'
+const {state}=choices({...s,unavailable:s.paused})
+return state==='waiting'?'lender':state==='paused'?'ops':'sme'
+}
+const refKey=ref=>ref.normalize('NFKC').replace(/[\s\p{Cf}\p{Default_Ignorable_Code_Point}]/gu,'').replace(/[\p{Pd}\u2212]/gu,'-').toUpperCase()
 const receiptFor=(receipts,ref)=>(receipts||[]).find(r=>refKey(r.ref)===refKey(ref))
 const matchReceipt=(receipts,x)=>{const r=receiptFor(receipts,x.ref);return !r?'No matching entry':r.amount===x.amount?'Entry found':'Amount differs'}
 const inputsFor=(a,bank)=>a.inputs-a.notes.filter(n=>n.bank!==bank).length
@@ -927,7 +976,7 @@ check((d.outcome==='matched')===(t.checks.journal==='Entry found'),'The outcome 
 t.answer=line(d.answer,240);t.outcome=t.kind==='payment'?d.outcome:'answered';t.status='Resolved';note(t,'Resolved');event='Support case resolved';break}
 case 'reopen':{
 const t=ticket(sme,['Resolved'])
-t.status='Reopened';t.due=s.day+2;t.checks={};t.again=line(d.text,240);note(t,'Reopened by the owner');event='Support case reopened';break}
+t.status='Reopened';t.due=s.day+2;t.checks={};t.outcome='';t.again=line(d.text,240);note(t,'Reopened by the owner');event='Support case reopened';break}
 default: check(false,'Unknown action.')
 }
 s.version++
@@ -974,7 +1023,7 @@ if(s.paused.includes(actor))return {actor,version:s.version,day:s.day,denied:tru
 let v={actor,version:s.version,day:s.day,stats:summary(s)}
 if(actor==='fund') {
 if(!s.case?.chosen)v.stats.status='Undeployed'
-return v
+return {...v,turn:turn(s,actor)}
 }
 if(actor==='ops')return {...structuredClone(s),...v}
 for(const k of ['commitment','available','reserved'])delete v.stats[k]
@@ -986,20 +1035,127 @@ copy.audit=copy.audit.filter(x=>!x.event.includes(" access "))
 return {...copy,...v}
 }
 let a=s.case
-if(!a||!s.selected.includes(actor)||a.status==='Verification'||(a.chosen&&a.chosen!==actor))return {actor,version:s.version,day:0}
+if(!a||!s.selected.includes(actor)||a.status==='Verification'||(a.chosen&&a.chosen!==actor))return {actor,version:s.version,day:s.day,turn:turn(s,actor)}
 return structuredClone({...v,org:s.org,rows:s.rows,case:{...a,inputs:inputsFor(a,actor),offers:a.offers[actor]?{[actor]:a.offers[actor]}:{},requests:a.requests[actor]?{[actor]:a.requests[actor]}:{},declines:a.declines[actor]?{[actor]:a.declines[actor]}:{},notes:a.notes.filter(n=>n.bank===actor),reviews:a.reviews.filter(r=>r.bank===actor).map((r,i)=>({...r,no:i+1}))}})
 }
 return {users,banks,months,fields,maxBps,minAmount,businesses,stages,reviewers,desk,sample,check,assess,readStatement,terms,economics,timing,strain,allocate,choices,receiptFor,matchReceipt,base,summary,change,seed,project}
 })();
+const $ui_guide_mjs=(()=>{
+const {users,choices,assess,minAmount}=$engine_mjs;
+const name=k=>users[k].name
+const names=list=>list.map(name).join(' and ')
+const plural=(n,word)=>['No','One','Two','Three'][n]+' '+word+(n===1?'':'s')
+const calendar=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(Date.UTC(2027,0,1+d))
+const samples={draft:'New stock order',review:'Waiting for quotes',offers:'Two offers ready',accepted:'Offer accepted, not released',active:'One payment made',late:'Two missed payments',dispute:'Payment query open',settled:'Paid in full'}
+const act=(state,who,title,text,go,label)=>({state,who,title,text,go,label,wait:false})
+const turns={sme:'The owner',ops:'Operations',lender:'The lender',none:'No one'}
+const wait=(state,who,title,text)=>({state,who,title,text,go:null,label:null,wait:true})
+function next(view) {
+const r=view.actor,m=view.stats||{},a=view.case
+if(view.denied)return wait('paused','Operations','Workspace paused','Operations paused this workspace. Operations can restore it.')
+const late=m.overdue?.count,days=m.lateDays
+if(r==='sme'){
+if(!view.org)return act('draft','You','Set up a sample shop','Choose a fictional shop to start an order.','profile','Add a sample shop')
+if(!a&&assess(view.rows).max<minAmount)return act('blocked','You','This statement cannot support a request','The payment limit is below the smallest request. Check the monthly figures.','cash','Check the statement')
+if(!a)return act('draft','You','Start your stock order','Enter the order, the sales you expect and the lenders who may see it.','apply','Start the order')
+if(a.status==='Verification')return wait('verification','Operations','Your order is being checked','Operations checks the sample shop before any lender can see the file.')
+if(!a.funded&&!a.chosen){
+const c=choices(view),asked=Object.keys(a.requests).filter(k=>!view.unavailable.includes(k)) // a paused lender cannot use an answer yet
+if(asked.length)return act('question','You',name(asked[0])+' needs more detail','Answer the question so the lender can finish the review.','loan','Answer the question')
+if(c.state==='declined')return act('declined','You','No offers this time',(c.declined.length>1?'Both reasons are on file. Check them':'The reason is on file. Check it')+', then change the order or withdraw it.','loan','Review the reasons')
+if(c.state==='paused')return wait('paused-offer','Operations',c.held.length?'Your quotes are on hold':'Your request is on hold',names(c.stopped)+' cannot act while access is paused. Operations can restore it.')
+if(c.state==='waiting')return wait('waiting',names(c.waiting),'Waiting for a quote',names(c.waiting)+(c.waiting.length>1?' have':' has')+' your file and can reply with terms, a question or a decline.')
+if(c.state==='two')return act('offers','You','Which offer suits this order?','Two illustrative quotes are ready. Check the order’s profit before you choose.','loan','Review both offers')
+if(c.state==='tie')return act('offers','You','Two quotes cost the same','The totals match. Compare the dates and the lenders’ terms.','loan','Review both offers')
+return act('offers','You','One quote to consider','Check whether this order pays for it. You can also wait or withdraw.','loan','Review the offer')
+}
+if(a.chosen&&!a.funded&&view.unavailable.includes(a.chosen))return wait('paused-release','Operations','The release is on hold',name(a.chosen)+' cannot act while access is paused. Operations can restore it.')
+if(a.chosen&&!a.funded)return wait('release',name(a.chosen),'Waiting for the release','You accepted '+name(a.chosen)+'’s terms. Only that lender can release the sample funds.')
+if(!m.outstanding)return act('settled','No one','This order is paid in full','All three payments are recorded.','payments','See the receipts')
+if(a.defaulted)return act('default','You','The lender recorded a default','You still owe the unpaid balance. You can pay or ask for a review.','payments','Check the balance')
+if(late)return act('late','You',plural(late,'missed payment'),'Check each amount before you pay. The oldest payment is settled first.','payments','Preview a payment')
+const due=m.plan.find(p=>p.open)
+return act('current','You','Next payment on '+calendar(due.day),'Preview how the payment splits before you record it.','payments','Preview a payment')
+}
+if(r==='cedar'||r==='grove'){
+if(!a)return view.turn==='none'?wait('closed','No one','No application to review','The owner chose another quote, so your access to that file has ended.')
+:wait('empty',turns[view.turn],'No application to review','Files appear here after Operations checks them and the owner shares them with '+name(r)+'.')
+if(a.funded){
+if(!m.outstanding)return act('settled','No one','This loan is repaid','All three payments are recorded.','collections','See the receipts')
+if(a.written)return act('written','You','The claim is still open','The book value is zero. Recoveries still reduce what the buyer owes.','collections','Open the claim')
+if(a.defaulted)return wait('default','Operations','Default recorded','Operations can now review a write-off. The claim stays open.')
+if(late)return act('late','You',plural(late,'missed payment'),'The oldest payment is '+days+' days late. Check for open queries first.','collections','Review collections')
+return wait('current','The owner','Next collection on '+calendar(m.plan.find(p=>p.open).day),'The buyer’s next payment is not overdue.')
+}
+if(a.chosen)return act('release','You','Ready to release','The buyer accepted your terms. Confirm the sample evidence, then release once.','releases','Review the release')
+if(a.declines[r])return wait('declined','No one','You declined this order','The buyer has your reason. Nothing more is needed.')
+if(a.requests[r])return wait('question','The owner','Waiting for the buyer’s answer','You asked: '+a.requests[r])
+if(a.offers[r]){
+const seen=Math.max(0,...a.reviews.map(x=>x.inputs))
+if(seen<a.inputs)return act('changed','You','The buyer changed the order','Your quote used earlier inputs. Check the new figures and revise if needed.','evidence','Review the change')
+return wait('offers','The owner','Waiting for the buyer','Your quote is live. You can still revise or withdraw it under My offers.')
+}
+return act('review','You','One application needs review','The cash-flow rule is a guide. Check the evidence before you set terms.','evidence','Review evidence')
+}
+if(r==='fund'){
+if(m.reserved)return wait('reserved',turns[view.turn],'Capital is reserved','The buyer accepted a quote. The lender has not released it yet.')
+if(!m.principal)return wait('empty',turns[view.turn],'No capital is deployed','Nothing has been accepted against this fictional facility.')
+if(!m.outstanding)return act('settled','No one','One loan is repaid','The principal is available again.','receipts','See the receipts')
+if(m.loss)return act('written','You','One loan is written off','The book value is zero and the claim stays open.','losses','Review the loss')
+if(m.status==='Default')return act('default','Operations','One loan is in default','A lender recorded the default. No loss is booked. Operations decides on a write-off.','losses','Review the default')
+if(late)return act('late','You','One loan is '+days+' days overdue','No default or loss is recorded.','exposure','Inspect exposure')
+return act('current','You','One loan is on schedule','Compare what is out with what has been repaid.','exposure','Inspect exposure')
+}
+const n=desk(view)
+return n.who==='The owner'&&view.paused.includes('sme')?act('paused','You','Paused access is holding up this order',name('sme')+' cannot act until you restore access.','access','Review access'):n
+}
+const firstTicket=list=>{const i=list.findIndex(t=>!['Resolved','Answered'].includes(t.status));return i<0?list.findIndex(t=>t.status==='Answered'):i}
+function desk(view){
+const m=view.stats,a=view.case,late=m.overdue?.count
+const list=view.tickets||[],open=firstTicket(list)
+if(open>=0){
+const t=list[open],pay=t.kind==='payment',go='complaints/'+t.no
+if(t.status==='Answered')return act('ticket','You','A reply is sent. Close the ticket','The owner has your answer. Record the outcome when nothing is left to check.',go,'Open the ticket')
+return act('ticket','You',pay?'A payment needs matching':'A support case needs a reply',pay?'The buyer reported a payment. The balance stays the same until it is matched.':'The owner is waiting for an answer.',go,pay?'Check payment reference':'Open the case')
+}
+if(a?.status==='Verification')return act('verification','You','One shop needs checking','Lenders cannot see the file until you verify or return it.','verification','Check the shop')
+if(a?.defaulted&&!a.written&&m.outstanding)return act('default','You','A default needs a decision','The lender recorded a default. Decide whether to write off the book value.','reconciliation','Review the write-off')
+if(!a)return wait('empty','The owner','Nothing needs attention','No order has been submitted.')
+const due=a.chosen?!a.funded||late&&!a.defaulted?[a.chosen]:[]:Object.keys(users).filter(k=>view.selected.includes(k)&&!a.declines[k])
+if(due.length&&due.every(k=>view.paused.includes(k)))return act('paused','You','Paused access is holding up this order',names(due)+' cannot act until you restore access.','access','Review access')
+const quiet='Nothing needs attention'
+if(!a.funded&&!a.chosen&&!due.length)return wait('declined','The owner','Nothing needs attention','Every lender declined. The owner decides what happens next.')
+if(a.chosen&&!a.funded)return wait('release',name(a.chosen),quiet,'The chosen lender has not released the sample funds yet.')
+if(!a.funded){
+const on=due.filter(k=>!view.paused.includes(k)),asks=on.filter(k=>a.requests[k]),quoted=on.filter(k=>a.offers[k])
+return asks.length?wait('offers','The owner',quiet,names(asks)+' asked the owner a question.')
+:quoted.length?wait('offers','The owner',quiet,'The owner has '+(quoted.length>1?'two quotes':'a quote')+' to consider.')
+:wait('offers',names(on),quiet,names(on)+(on.length>1?' have':' has')+' the file and can quote, ask or decline.')
+}
+if(!m.outstanding)return wait('settled','No one','Nothing needs attention','The loan is repaid and the journal balances.')
+if(a.written)return wait('written','The owner',quiet,'The loss is booked. The claim stays open until the buyer pays.')
+if(late)return wait('late',name(a.chosen),plural(late,'missed payment'),'The lender must review collections. No payment query is open.')
+return wait('current','The owner','Nothing needs attention','The next payment is due on '+calendar(m.plan.find(p=>p.open).day)+'.')
+}
+return {calendar,samples,next,firstTicket}
+})();
 const $ui_store_mjs=(()=>{
+const {users,summary,project}=$engine_mjs;
+const {next}=$ui_guide_mjs;
 const KEY='valo-demo-3'
 const OLD=['valo-sandbox-2027-4'] // Saved by the earlier edition. Removed only when the visitor clears the demo.
 const conflictText='This example changed in another tab. Reload to see the latest decision.'
-const blockedText='This browser blocked saving. The demo runs in this tab only. Closing the tab loses your progress.'
+const blockedText='This browser blocked saving. Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.'
 const CLEARED='cleared' // Written for a moment, so other open tabs can tell a clear from an opt-out.
 const stop=(message,code)=>Object.assign(Error(message),{code})
 const blank=()=>({format:3,slots:{}})
-const usable=s=>s&&s.rev&&Array.isArray(s.full?.paused)&&Array.isArray(s.full.tickets)
+const usable=s=>{
+try{
+if(!s.rev||!['paused','tickets','audit','journal','rows'].every(k=>Array.isArray(s.full[k])))return false
+summary(s.full);for(const role of Object.keys(users))next(project(s.full,role))
+return true
+}catch{return false}
+}
 const newRev=old=>1+(parseInt(old)||0)+'-'+Math.random().toString(36).slice(2,10)
 function createStore({session,local,tell=()=>{}}={}) {
 let doc=blank(),keep=false,stale=false,blocked=false
@@ -1026,11 +1182,13 @@ const disk=load(local)
 if(disk?.slots[id]?.rev!==doc.slots[id].rev)throw conflict()
 doc=disk // Keep other examples saved by other tabs.
 }
+const rows=x=>Object.entries(x.slots).map(([id,s])=>({id,profile:s.profile,saved:s.saved,rev:s.rev,full:s.full}))
 return {
 get status(){return blocked?'blocked':keep?'saved':'tab'},
 get stale(){return stale},
 get remembered(){return keep},
-list:()=>Object.entries(doc.slots).map(([id,s])=>({id,profile:s.profile,saved:s.saved,rev:s.rev,full:s.full})),
+list:()=>rows(doc),
+all(){const own=rows(doc);return [...own,...rows(load(local)||blank()).filter(x=>!own.some(o=>o.id===x.id&&o.rev===x.rev)).map(x=>({...x,device:true}))]},
 has:id=>Object.hasOwn(doc.slots,id),
 read:id=>slot(id).full,
 profile:id=>slot(id).profile,
@@ -1051,6 +1209,12 @@ if(stale)throw stop(conflictText,'conflict')
 const mine=slot(id);compare(id)
 doc.slots[id]={...mine,rev:newRev(mine.rev),full,saved:at};persist()
 return full
+},
+opened(id,role){
+const s=slot(id),disk=keep&&load(local)
+if(s.profile?.role===role||keep&&disk?.slots[id]?.rev!==s.rev)return
+if(disk)doc=disk
+doc.slots[id]={...doc.slots[id],profile:{...doc.slots[id].profile,role}};persist()
 },
 changed(id,cleared=false){
 if(!keep||!doc.slots[id])return false
@@ -1097,89 +1261,6 @@ return [...new Set(left)]
 }
 return {KEY,OLD,conflictText,blockedText,CLEARED,createStore}
 })();
-const $ui_guide_mjs=(()=>{
-const {users,choices,assess,minAmount}=$engine_mjs;
-const name=k=>users[k].name
-const names=list=>list.map(name).join(' and ')
-const plural=(n,word)=>['No','One','Two','Three'][n]+' '+word+(n===1?'':'s')
-const calendar=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(Date.UTC(2027,0,1+d))
-const samples={draft:'New stock order',review:'Waiting for quotes',offers:'Two offers ready',accepted:'Offer accepted, not released',active:'One payment made',late:'Two missed payments',dispute:'Payment query open',settled:'Paid in full'}
-const act=(state,who,title,text,go,label)=>({state,who,title,text,go,label,wait:false})
-const wait=(state,who,title,text)=>({state,who,title,text,go:null,label:null,wait:true})
-function next(view) {
-const r=view.actor,m=view.stats||{},a=view.case
-if(view.denied)return wait('paused','Operations','Workspace paused','Operations paused this workspace. Operations can restore it.')
-const late=m.overdue?.count,days=m.lateDays
-if(r==='sme'){
-if(!view.org)return act('draft','You','Set up a sample shop','Choose a fictional shop to start an order.','profile','Add a sample shop')
-if(!a&&assess(view.rows).max<minAmount)return act('blocked','You','This statement cannot support a request','The payment limit is below the smallest request. Check the monthly figures.','cash','Check the statement')
-if(!a)return act('draft','You','Start your stock order','Enter the order, the sales you expect and the lenders who may see it.','apply','Start the order')
-if(a.status==='Verification')return wait('verification','Operations','Your order is being checked','Operations checks the sample shop before any lender can see the file.')
-if(!a.funded&&!a.chosen){
-const c=choices(view),asked=Object.keys(a.requests)
-if(asked.length)return act('question','You',name(asked[0])+' needs more detail','Answer the question so the lender can finish the review.','loan','Answer the question')
-if(c.state==='declined')return act('declined','You','No offers this time','Both reasons are on file. Check them, then change the order or withdraw it.'.replace('Both reasons are',c.declined.length>1?'Both reasons are':'The reason is'),'loan','Review the reasons')
-if(c.state==='paused')return wait('paused-offer','Operations',c.held.length?'Your quotes are on hold':'Your request is on hold',names(c.stopped)+' cannot act while access is paused. Operations can restore it.')
-if(c.state==='waiting')return wait('waiting',names(c.waiting),'Waiting for a quote',names(c.waiting)+(c.waiting.length>1?' have':' has')+' your file and can reply with terms, a question or a decline.')
-if(c.state==='two')return act('offers','You','Which offer suits this order?','Two illustrative quotes are ready. Check the order’s profit before you choose.','loan','Review both offers')
-if(c.state==='tie')return act('offers','You','Two quotes cost the same','The totals match. Compare the dates and the lenders’ terms.','loan','Review both offers')
-return act('offers','You','One quote to consider','Check whether this order pays for it. You can also wait or withdraw.','loan','Review the offer')
-}
-if(a.chosen&&!a.funded&&view.unavailable.includes(a.chosen))return wait('paused-release','Operations','The release is on hold',name(a.chosen)+' cannot act while access is paused. Operations can restore it.')
-if(a.chosen&&!a.funded)return wait('release',name(a.chosen),'Waiting for the release','You accepted '+name(a.chosen)+'’s terms. Only that lender can release the sample funds.')
-if(!m.outstanding)return act('settled','No one','This order is paid in full','All three payments are recorded.','payments','See the receipts')
-if(a.defaulted)return act('default','You','The lender recorded a default','You still owe the unpaid balance. You can pay or ask for a review.','payments','Check the balance')
-if(late)return act('late','You',plural(late,'missed payment'),'Check each amount before you pay. The oldest payment is settled first.','payments','Preview a payment')
-const due=m.plan.find(p=>p.open)
-return act('current','You','Next payment on '+calendar(due.day),'Preview how the payment splits before you record it.','payments','Preview a payment')
-}
-if(r==='cedar'||r==='grove'){
-if(!a)return wait('empty','The owner','No application to review','Files appear here after Operations checks them and the owner shares them with '+name(r)+'.')
-if(a.funded){
-if(!m.outstanding)return act('settled','No one','This loan is repaid','All three payments are recorded.','collections','See the receipts')
-if(a.written)return act('written','You','The claim is still open','The book value is zero. Recoveries still reduce what the buyer owes.','collections','Open the claim')
-if(a.defaulted)return wait('default','Operations','Default recorded','Operations can now review a write-off. The claim stays open.')
-if(late)return act('late','You',plural(late,'missed payment'),'The oldest payment is '+days+' days late. Check for open queries first.','collections','Review collections')
-return wait('current','The owner','Next collection on '+calendar(m.plan.find(p=>p.open).day),'The buyer’s next payment is not overdue.')
-}
-if(a.chosen)return act('release','You','Ready to release','The buyer accepted your terms. Confirm the sample evidence, then release once.','releases','Review the release')
-if(a.declines[r])return wait('declined','No one','You declined this order','The buyer has your reason. Nothing more is needed.')
-if(a.requests[r])return wait('question','The owner','Waiting for the buyer’s answer','You asked: '+a.requests[r])
-if(a.offers[r]){
-const seen=Math.max(0,...a.reviews.map(x=>x.inputs))
-if(seen<a.inputs)return act('changed','You','The buyer changed the order','Your quote used earlier inputs. Check the new figures and revise if needed.','evidence','Review the change')
-return wait('offers','The owner','Waiting for the buyer','Your quote is live. You can still revise or withdraw it under My offers.')
-}
-return act('review','You','One application needs review','The cash-flow rule is a guide. Check the evidence before you set terms.','evidence','Review evidence')
-}
-if(r==='fund'){
-if(m.reserved)return wait('reserved','The lender','Capital is reserved','The buyer accepted a quote. The lender has not released it yet.')
-if(!m.principal)return wait('empty','The lenders','No capital is deployed','Nothing has been accepted against this fictional facility.')
-if(!m.outstanding)return act('settled','No one','One loan is repaid','The principal is available again.','receipts','See the receipts')
-if(m.loss)return act('written','You','One loan is written off','The book value is zero and the claim stays open.','losses','Review the loss')
-if(m.status==='Default')return act('default','Operations','One loan is in default','A lender recorded the default. No loss is booked yet.','losses','Review the default')
-if(late)return act('late','You','One loan is '+days+' days overdue','No default or loss is recorded.','exposure','Inspect exposure')
-return act('current','You','One loan is on schedule','Compare what is out with what has been repaid.','exposure','Inspect exposure')
-}
-const list=view.tickets||[],unread=list.findIndex(t=>!['Resolved','Answered'].includes(t.status)),open=unread<0?list.findIndex(t=>t.status==='Answered'):unread
-if(open>=0){
-const t=list[open],pay=t.kind==='payment'
-if(t.status==='Answered')return act('ticket','You','A reply is sent. Close the ticket','The owner has your answer. Record the outcome when nothing is left to check.','complaints','Open the ticket')
-return act('ticket','You',pay?'A payment needs matching':'A support case needs a reply',pay?'The buyer reported a payment. The overdue balance stays the same until it is matched.':'The owner is waiting for an answer.','complaints',pay?'Check payment reference':'Open the case')
-}
-if(a?.status==='Verification')return act('verification','You','One shop needs checking','Lenders cannot see the file until you verify or return it.','verification','Check the shop')
-if(a?.defaulted&&!a.written&&m.outstanding)return act('default','You','A default needs a decision','The lender recorded a default. Decide whether to write off the book value.','reconciliation','Review the write-off')
-if(!a)return wait('empty','The owner','Nothing needs attention','No order has been submitted.')
-const due=a.chosen?!a.funded||late&&!a.defaulted?[a.chosen]:[]:Object.keys(users).filter(k=>view.selected.includes(k)&&!a.declines[k])
-if(due.length&&due.every(k=>view.paused.includes(k)))return act('paused','You','Paused access is holding up this order',names(due)+' cannot act until you restore access.','access','Review access')
-if(!a.funded&&!a.chosen&&!due.length)return wait('declined','The owner','Nothing needs attention','Every lender declined. The owner decides what happens next.')
-if(!a.funded)return wait(a.chosen?'release':'offers',a.chosen?name(a.chosen):'The owner and lenders','Nothing needs attention',a.chosen?'The chosen lender has not released the sample funds yet.':'Lenders and the owner are working on terms.')
-if(!m.outstanding)return wait('settled','No one','Nothing needs attention','The loan is repaid and the journal balances.')
-if(late)return wait('late','The lender',plural(late,'missed payment'),'The lender must review collections. No payment query is open.')
-return wait('current','The owner','Nothing needs attention','The next payment is due on '+calendar(m.plan.find(p=>p.open).day)+'.')
-}
-return {calendar,samples,next}
-})();
 const $ui_kit_mjs=(()=>{
 const {users,months,assess}=$engine_mjs;
 const {calendar}=$ui_guide_mjs;
@@ -1219,11 +1300,12 @@ const r=i=>(right?right.includes(i):i>0)?' class="num"':''
 const line=(row,cls='')=>`<tr${cls}>${row.map((v,i)=>i?`<td${r(i)} data-label="${esc(String(heads[i]).replace(/<[^>]+>/g,''))}">${v}</td>`:`<th scope="row">${v}</th>`).join('')}</tr>`
 return `<table class="table"><caption${show?'':' class="sr"'}>${caption}</caption><thead><tr>${heads.map((h,i)=>`<th scope="col"${r(i)}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>line(x)).join('')}</tbody>${foot?`<tfoot>${line(foot)}</tfoot>`:''}</table>`
 }
-const field=(label,name,value='',{type='text',hint='',attrs='',required=true}={})=>`<div class="field"><label for="f-${name}">${label}</label>${hint?`<p class="hint" id="h-${name}">${hint}</p>`:''}<input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${required?'required':''} ${hint?`aria-describedby="h-${name}"`:''} ${attrs}></div>`
-const money=(label,name,value,{hint='',attrs='',required=true}={})=>`<div class="field"><label for="f-${name}">${label}</label>${hint?`<p class="hint" id="h-${name}">${hint}</p>`:''}<div class="naira"><span aria-hidden="true">₦</span><input id="f-${name}" name="${name}" inputmode="decimal" autocomplete="off" value="${esc(value)}" ${required?'required':''} ${hint?`aria-describedby="h-${name}"`:''} ${attrs}></div></div>`
-const area=(label,name,value='',{hint='',attrs='',rows=4,required=true}={})=>`<div class="field"><label for="f-${name}">${label}</label>${hint?`<p class="hint" id="h-${name}">${hint}</p>`:''}<textarea id="f-${name}" name="${name}" rows="${rows}" ${required?'required':''} ${hint?`aria-describedby="h-${name}"`:''} ${attrs}>${esc(value)}</textarea></div>`
-const select=(label,name,options,value='',{hint='',attrs=''}={})=>`<div class="field"><label for="f-${name}">${label}</label>${hint?`<p class="hint" id="h-${name}">${hint}</p>`:''}<div class="pick"><select id="f-${name}" name="${name}" ${hint?`aria-describedby="h-${name}"`:''} ${attrs}>${options.map(([v,t])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${t}</option>`).join('')}</select>${ico('down',16)}</div></div>`
-const tick=(label,name='confirm',{checked=false,required=true}={})=>`<label class="check"><input type="checkbox" name="${name}" ${checked?'checked':''} ${required?'required':''}><span>${label}</span></label>`
+const need='required aria-invalid="false"'
+const field=(label,name,value='',{type='text',hint='',attrs='',required=true}={})=>`<div class="field"><label for="f-${name}">${label}</label>${hint?`<p class="hint" id="h-${name}">${hint}</p>`:''}<input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${required?need:''} ${hint?`aria-describedby="h-${name}"`:''} ${attrs}></div>`
+const money=(label,name,value,{hint='',attrs='',required=true}={})=>`<div class="field"><label for="f-${name}">${label}</label>${hint?`<p class="hint" id="h-${name}">${hint}</p>`:''}<div class="naira"><span aria-hidden="true">₦</span><input id="f-${name}" name="${name}" inputmode="decimal" autocomplete="off" value="${esc(value)}" ${required?need:''} ${hint?`aria-describedby="h-${name}"`:''} ${attrs}></div></div>`
+const area=(label,name,value='',{hint='',attrs='',rows=4,required=true}={})=>`<div class="field"><label for="f-${name}">${label}</label>${hint?`<p class="hint" id="h-${name}">${hint}</p>`:''}<textarea id="f-${name}" name="${name}" rows="${rows}" ${required?need:''} ${hint?`aria-describedby="h-${name}"`:''} ${attrs}>${esc(value)}</textarea></div>`
+const select=(label,name,options,value='',{hint='',attrs=''}={})=>`<div class="field"><label for="f-${name}">${label}</label>${hint?`<p class="hint" id="h-${name}">${hint}</p>`:''}<div class="pick"><select id="f-${name}" name="${name}" ${hint?`aria-describedby="h-${name}"`:''} ${attrs.replace('required',need)}>${options.map(([v,t])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${t}</option>`).join('')}</select>${ico('down',16)}</div></div>`
+const tick=(label,name='confirm',{checked=false,required=true}={})=>`<label class="check"><input type="checkbox" name="${name}" ${checked?'checked':''} ${required?need:''}><span>${label}</span></label>`
 const form=(name,inside,label,{kind='',icon='',extra=''}={})=>`<form data-form="${name}" class="stack" novalidate><div class="error" role="alert" hidden></div>${inside}<div class="row"><button class="btn ${kind}" type="submit"><span>${label}</span>${icon?ico(icon,17):''}</button>${extra}</div></form>`
 const lender=k=>`<span class="lender"><span class="mark ${k}">${ico(k,18)}</span>${users[k].name}</span>`
 const bars=(rows)=>{
@@ -1244,9 +1326,9 @@ fund:{label:'Treasury',home:'capital',items:[['capital','Capital overview'],['ex
 ops:{label:'Operations',home:'queue',items:[['queue','Exception queue'],['verification','Verification'],['complaints','Complaints'],['reconciliation','Reconciliation'],['access','Access and audit']]}
 }
 menus.grove=menus.cedar
-const pages={sme:{},cedar:{},grove:{},fund:{},ops:{},common:{}},views={},actions={},forms={},inputs={},after=[],helps={}
+const pages={sme:{},cedar:{},grove:{},fund:{},ops:{},common:{}},views={},actions={},forms={},inputs={},after=[],leave=[],helps={}
 const $=s=>document.querySelector(s)
-let busy=false,timer,opener=null,shown='',pending=null
+let busy=false,timer,opener=null,shown='',pending=null,seen=null,press={},drawn={}
 const app={
 edition:'demo',host:null,state:{actor:null},route:{view:'home',page:'',arg:''},cache:{},stale:false,saving:'',
 use(m){
@@ -1254,6 +1336,7 @@ const add=(to,from,kind)=>{for(const [k,v] of Object.entries(from||{})){if(to[k]
 for(const [r,set] of Object.entries(m.pages||{}))for(const role of r==='lender'?['cedar','grove']:[r])add(pages[role],set,'page '+role)
 add(views,m.views,'view');add(actions,m.actions,'action');add(forms,m.forms,'form');add(inputs,m.inputs,'input');add(helps,m.help,'help')
 if(m.after)after.push(m.after)
+if(m.leave)leave.push(m.leave) // runs when another account, or nobody, takes over the page
 },
 get role(){return app.state.actor},
 get next(){return next(app.state)},
@@ -1264,23 +1347,24 @@ if(location.hash===to){app.route=read();return app.render({moved:true})}
 location.hash=to // hashchange renders
 },
 async act(data,{go=null,note='Saved',as=null}={}){
-if(app.stale)throw Object.assign(Error('This example changed in another tab. Reload to see the latest decision.'),{code:'conflict'})
+if(app.stale)throw Object.assign(Error('This example changed. Reload to see the latest decision.'),{code:'conflict'})
 const body=JSON.stringify([data,app.state.version,as])
 if(pending?.body!==body)pending={body,id:newId()}
 app.state=await app.host.act(data,{as,id:pending.id,version:app.state.version})
 pending=null;app.close(false);app.say(note)
 if(go)app.go('app/'+go);else await app.render()
 },
-async need(names){for(const n of names||[])app.cache[n]??=await app.host.data(n)},
+async need(names){for(const n of names||[])if(!app.cache[n]){const file=await app.host.data(n);app.cache[n]=file}},
 forget(){delete app.cache.facilities},
 say(text){
 const box=$('#message');clearTimeout(timer);box.textContent=text;box.classList.add('on')
 timer=setTimeout(()=>{box.classList.remove('on');box.textContent=''},5000)
 },
 fail(e,form=null){
-if(e.code==='conflict'){app.stale=true;app.close(false);app.render();return}
+if(e.code==='conflict'&&app.route.view!=='app'){app.store?.reload();app.stale=false;app.close(false);app.render();return app.say('This example changed in another tab. Nothing was replaced. Open it again to see the latest decision.')}
+if(e.code==='conflict'){app.stale=true;app.close(false);(app.host.check||app.render)();return}
 const scope=form?.isConnected&&!form.closest('dialog:not([open])')?form:$('#modal').open?$('#modal'):$('#root')
-for(const x of scope.querySelectorAll('[aria-invalid]')){x.removeAttribute('aria-invalid');x.closest('.field,fieldset,.check')?.querySelector('.wrong')?.remove()}
+for(const x of scope.querySelectorAll('[aria-invalid=true]'))settle(x)
 const input=e.field&&scope.querySelector(`[name="${e.field}"]`)
 if(input){
 const p=document.createElement('p');p.className='wrong';p.id='e-'+e.field;p.setAttribute('role','alert');p.textContent=e.message
@@ -1295,12 +1379,14 @@ box.tabIndex=-1;box.focus();box.scrollIntoView({block:'nearest'})
 },
 popup(title,html,{wide=false}={}){
 const d=$('#modal');if(!d.open)opener=mark(document.activeElement)
+drawn={at:performance.now(),x:press.x,y:press.y}
 d.className=wide?'wide':'';d.innerHTML=`<div class="between"><h2 id="dialog-title" tabindex="-1">${title}</h2><button type="button" class="icon" aria-label="Close" data-act="close">${ico('x',20)}</button></div><div class="error" role="alert" hidden></div>${html}`
 if(!d.open)d.showModal()
 d.querySelector('h2').focus()
 },
-close(back=true){const d=$('#modal');if(d.open){d.close();if(back)find(opener)?.focus()}},
+close(back=true){const d=$('#modal');if(d.open){d.close();if(back&&!$('#root').contains(document.activeElement))find(opener)?.focus()}},
 async render({moved=false}={}){
+if(app.role!==seen){seen=app.role;for(const f of leave)f()}
 const root=$('#root'),r=app.route
 let html,title
 if(r.view==='app'&&app.role){
@@ -1316,12 +1402,17 @@ const from=mark(document.activeElement),here=r.view+'/'+r.page+'/'+r.arg
 moved=moved||(shown&&shown!==here);shown=here
 root.innerHTML=html;document.title=(title?title.replace(/<[^>]+>/g,'')+' · ':'')+'Valo demo'
 document.documentElement.classList.remove('booting')
-if(app.stale)for(const x of root.querySelectorAll('main form :is(button,input,select,textarea)'))x.disabled=true
+if(app.stale&&r.view==='app')for(const x of root.querySelectorAll('main form :is(button,input,select,textarea)'))x.disabled=true
 for(const f of after)f(r)
 if(r.anchor)return anchor(r)
 if(moved){window.scrollTo(0,0);heading()?.focus({preventScroll:true})}
-else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus({preventScroll:true})}
+else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus()}
 }
+}
+function settle(x){
+x.setAttribute('aria-invalid','false')
+const p=x.closest('.field,fieldset,.check')?.querySelector('.wrong');if(!p)return
+x.setAttribute('aria-describedby',(x.getAttribute('aria-describedby')||'').split(' ').filter(k=>k!==p.id).join(' '));p.remove()
 }
 function anchor(r){
 const el=r.anchor&&document.getElementById(r.anchor);r.anchor=''
@@ -1330,8 +1421,9 @@ const h=el.querySelector('h2')||el;h.tabIndex=-1;el.scrollIntoView();h.focus({pr
 }
 const heading=()=>{const h=$('#root [data-focus]')||$('#root h1');if(h)h.tabIndex=-1;return h}
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
-const mark=el=>el&&el!==document.body?{act:el.dataset?.act,name:el.name,id:el.id,href:el.getAttribute?.('href')}:null
-const find=m=>m&&(m.id&&document.getElementById(m.id)||m.act&&$(`#root [data-act="${CSS.escape(m.act)}"]`)||m.name&&$(`#root [name="${CSS.escape(m.name)}"]`)||m.href&&$(`#root a[href="${CSS.escape(m.href)}"]`))
+const mark=el=>el&&el!==document.body?{form:el.type==='submit'&&el.form?.dataset.form,act:el.dataset?.act,name:el.name,id:el.id,href:el.getAttribute?.('href')}:null
+const inView=q=>[...document.querySelectorAll('#root '+q)].find(x=>x.checkVisibility())
+const find=m=>m&&(m.id&&document.getElementById(m.id)||m.form&&$(`#root form[data-form="${CSS.escape(m.form)}"] [type=submit]`)||m.act&&inView(`[data-act="${CSS.escape(m.act)}"]`)||m.name&&$(`#root [name="${CSS.escape(m.name)}"]`)||m.href&&$(`#root a[href="${CSS.escape(m.href)}"]`))
 function pick(name){
 const own=pages[app.role]||{},key=Object.hasOwn(own,name)||Object.hasOwn(pages.common,name)?name:menus[app.role].home
 app.route.page=key
@@ -1342,8 +1434,8 @@ const r=app.role,shop=app.state.org?.name
 return r==='sme'?['Owner','Ada'+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
 }
 function banners(){
-return (app.stale?notice(`<b>This example changed in another tab.</b> This tab is read-only. Reload to see the latest decision. ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
-+(app.saving==='blocked'?notice('<b>This browser blocked saving.</b> The demo runs in this tab only. Closing the tab loses your progress.','bad'):'')
+return (app.stale?notice(`<b>${app.stale==='cleared'?'This example was cleared in another tab.':app.edition==='demo'?'This example changed in another tab.':'This case changed after you opened it.'}</b> This tab is read-only. ${app.stale==='cleared'?'Reload to start again.':'Reload to see the latest decision.'} ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
++(app.saving==='blocked'?notice('<b>This browser blocked saving.</b> Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.','bad'):'')
 }
 function frame(page){
 const r=app.role,m=menus[r],[role,person]=who()
@@ -1399,6 +1491,10 @@ return view==='app'?{view,page,arg}:{view:view||'home',page:'',arg:page}
 async function start({edition,host,prerendered=false}){
 app.edition=edition;app.host=host
 document.addEventListener('click',ev=>{
+if(ev.clientX&&performance.now()-drawn.at<500&&Math.hypot(ev.clientX-drawn.x,ev.clientY-drawn.y)<12&&$('#modal').contains(ev.target)){ev.preventDefault();ev.stopImmediatePropagation();return}
+press={x:ev.clientX,y:ev.clientY}
+},true)
+document.addEventListener('click',ev=>{
 if(ev.target.closest('dialog a'))app.close(false)
 const b=ev.target.closest('[data-act]');if(!b||b.disabled)return
 const [name,...rest]=b.dataset.act.split(':')
@@ -1417,10 +1513,12 @@ await forms[name](Object.fromEntries(new FormData(f)),rest.join(':'),f)
 },f)
 })
 for(const type of ['input','change'])document.addEventListener(type,ev=>{
+if(ev.target.matches('[aria-invalid=true]')&&ev.target.checkValidity())settle(ev.target)
 const el=ev.target.closest('[data-input]');if(el)inputs[el.dataset.input]?.(el,ev)
 })
 $('#modal').addEventListener('cancel',ev=>{ev.preventDefault();app.close()})
 const route=async moved=>{
+await app.host.latest?.()
 app.route=read()
 if(app.route.view==='app'&&!app.role)app.route={view:edition==='demo'?'login':'home',page:'',arg:''}
 try{await app.render({moved})}catch(e){console.error(e);$('#root').innerHTML=`<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1><p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`}
@@ -1496,6 +1594,7 @@ ${card(`<h2>${lab.summary.passed} of ${n} recorded checks passed</h2><p>The lab 
 }
 replay.needs=['lab']
 app.use({
+leave(){altered.clear()},
 actions:{
 async kobo(arg){
 const all=arg==='lead',i=all?1:Number(arg)
@@ -1537,8 +1636,8 @@ ${list('Suggested as sales','sale')}${list('No suggestion, so a person must chec
 }
 function untouched(){
 const s=app.state,c=s.rows&&assess(s.rows),q=Object.values(s.case?.offers||{})
-const now={actor:s.actor,raw:JSON.stringify([s.case,s.rows]),rows:[['Limit for each payment',c&&ng(c.cap)],['Quotes',q.map(o=>ng(o.total)).join(' and ')||'None'],['Typical monthly adjusted receipts',c&&ng(c.inflow*100)]]}
-if(!first||!decided.size||first.actor!==now.actor)first=now
+const now={raw:JSON.stringify([s.case,s.rows]),rows:[['Limit for each payment',c&&ng(c.cap)],['Quotes',q.map(o=>ng(o.total)).join(' and ')||'None'],['Typical monthly adjusted receipts',c&&ng(c.inflow*100)]]}
+if(!first||!decided.size)first=now
 if(!c)return ''
 const same=first.raw===now.raw
 return card(`<div class="between"><h2>Quotes, limits and the statement</h2>${same?tag('Unchanged'):tag('Changed elsewhere','wait')}</div><p>Your decisions stay on this page. ${same?'The open case has not changed.':'Someone changed the open case in another view.'}</p>${table('The open case before and after your decisions',['Figure','Before','Now'],now.rows.map(([k,v],i)=>[k,first.rows[i][1],v]))}`,'memo-case')
@@ -1547,7 +1646,7 @@ function second(h){
 if(!h)return ''
 const m=h.methods,[c,r]=m,row=(label,f)=>[label,...m.map(f)]
 const by=(k,rows)=>[kinds[k],...m.map(x=>{const v=x.by_class[k];return `${v.correct} right, ${v.incorrect} wrong, ${v.abstained} left`})]
-return card(`<h2>Does the classifier beat simple rules?</h2><p>A second test used ${h.holdout_count} messier memos with abbreviations, misspellings and traps. Each method was scored once.</p>
+return card(`<h2>Does the classifier beat simple rules?</h2><p>A second test used ${h.holdout_count} messier memos with abbreviations, misspellings and traps. Each method was scored once. One person wrote the rules, the memos and the answers for both tests, so the results say nothing about real bank memos.</p>
 ${table('Three methods on '+h.holdout_count+' new invented memos',['Measure',...m.map(x=>ways[x.id])],[row('Correct',x=>x.correct),row('Incorrect',x=>x.incorrect),row('No suggestion',x=>x.abstained),row('False sales: other money called a sale',x=>x.false_sales),row('Value of false sales',x=>ng(x.false_sale_kobo)),row('Value of genuine sales missed',x=>ng(x.missed_sale_kobo)),row('Decisions left for a person',x=>x.reviewer_decisions)])}
 ${notice(`<b>The simple rules did slightly better.</b> They labelled ${r.correct} memos correctly and the classifier ${c.correct}. Most sales they suggested were wrong: ${r.false_sales} of ${r.suggested_sales} for the rules and ${c.false_sales} of ${c.suggested_sales} for the classifier. The test is too small to rank them. It gives no reason to add the classifier, and both need a person to check.`)}
 <p>Counting every credit asks nobody to check. It treats ${ng(h.other_kobo)} of other money as sales.</p>
@@ -1563,12 +1662,13 @@ return {title:'Where memo suggestions fail',sub:'A small word classifier read '+
 ${lead({label:['Memo '+wrong.ref,'Suggested as a sale'],big:ng(wrong.kobo)+' was not a sale',text:`“${wrong.memo}” is a reversal: money coming back to the shop. Counting it would overstate receipts by ${ng(wrong.kobo)}.`,action:btn('memo-start','Review the suggestions',{kind:'leaf',icon:'down'})})}
 ${notice('This example is separate from every order. It cannot approve, price or decline anything, or change a quote, limit or statement. It sends memos nowhere.')}
 <div class="two">${card(`<h2>${t.correct} correct, ${t.incorrect} incorrect, ${t.abstained} with no suggestion</h2><p>It made a suggestion on ${t.holdout_count-t.abstained} of ${t.holdout_count} memos. It found ${m.sale.sale} of the ${sales.length} genuine sales.</p>${table('Results for each kind of credit',['Really a','Correct','Incorrect','No suggestion'],rows,{foot:['Total',t.correct,t.incorrect,t.abstained]})}`)}
-${card(`<h2>Two memos to question</h2><p><b>${wrong.ref}, ${ng(wrong.kobo)}.</b> The classifier knew “${wrong.known_tokens.join(' ')}” from past sales. It had never seen “${ignored(wrong).join(' ')}”, so it ignored that word.</p><p><b>${big.ref}, ${ng(big.kobo)}.</b> “${big.memo}” is a genuine sale. A separate rule flagged it because it is over five times the usual recent amount. A flag asks for a check. It does not prove a fault.</p>`,'mint')}</div>
+${card(`<h2>Two memos to question</h2><p><b>${wrong.ref}, ${ng(wrong.kobo)}.</b> The classifier knew “${wrong.known_tokens.join(' ')}” from the 40 invented memos it learned from. It had never seen “${ignored(wrong).join(' ')}”, so it ignored that word.</p><p><b>${big.ref}, ${ng(big.kobo)}.</b> “${big.memo}” is a genuine sale. A separate rule flagged it because it is over five times the usual recent amount. A flag asks for a check. It does not prove a fault.</p>`,'mint')}</div>
 ${review()}${untouched()}${second(app.cache.holdout)}
 ${details('All '+t.holdout_count+' memos and their answers',table('All memos in the first test',['Memo','Amount','Suggested','Really'],t.examples.map(r=>[r.ref+' · '+r.memo,ng(r.kobo),kinds[r.suggestion],kinds[r.actual]])))}</div>`}
 }
 triage.needs=['triage','holdout']
 app.use({
+leave(){decided.clear();first=null},
 actions:{
 'memo-start'(){const h=document.getElementById('memos');h.scrollIntoView();h.focus({preventScroll:true})},
 'memo-decide'(ref){
@@ -1618,7 +1718,7 @@ ${v.cases.map(c=>card(`<div class="between"><h2>Case ${c.no} · ${c.shop}</h2>${
 ${grid('Your figures',[book,...flows],v.cases,c=>'Case '+c.no)}</div>`})
 const explain=()=>({title:'Three sample loans, kept apart',sub:'This test checks that no lender can see another’s files.',body:`<div class="stack">${notice('<b>You receive no figures here.</b> Owners and visitors have no need to see other shops’ loans.')}
 <div class="routes-prose">${sheet('What each role receives',['Role','Receives','Never receives'],[['Lender','Its own cases','Another lender’s case'],['Treasury','Totals','Names, dates or a count by status'],['Operations','Totals and the case behind each','Shop or lender names'],['Owner or visitor','This page','Any amount']],{right:[]})}</div>
-${card(`<h2>How the test works</h2><p>One loan is on schedule. One is accepted but not released. One was written off and partly recovered. Totals match all three to the kobo.</p><p>${app.edition==='demo'?'In this demo one person can play every role, so it is not a security boundary.':'The local server sends each account its own part only.'}</p>`,'mint')}</div>`})
+${card(`<h2>How the test works</h2><p>The three loans are at different stages. Totals match all three to the kobo.</p><p>${app.edition==='demo'?'In this demo one person can play every role, so it is not a security boundary.':'The local server sends each account its own part only.'}</p>`,'mint')}</div>`})
 const facilities=()=>{
 const v=app.cache.facilities
 return v?.totals?sums(v):v?.cases?own(v):explain()
@@ -1662,7 +1762,7 @@ ${row('now','02',['Current local Ethereum lab','No payment rail'],tag('Runs toda
 ${card(table('Three funding routes, with each unknown and who must answer it',['Question','Licensed lender','Institutional credit line','Ethereum pool scenario'],Object.entries(compared).map(([k,v])=>[k,...v.map(cell)]),{right:[]}),'routes-prose')}</section>
 <section class="stack"><h2>What the sums show</h2>
 ${sum('A lower rate can still cost more',`<p>A ${ng(x.principal)} order repaid in three equal parts starts each 30-day period owing ${c.opening.map(k=>ng(k)).join(', then ')}. That adds up to ${ng(c.balance)}. A year is 360 days here.</p>${table('Cost of money for three 30-day periods',['Cost','Naira at 22% a year','Dollars at 12% a year'],[['Interest',ng(c.naira),ng(c.dollar)],['Assumed fees',ng(0),ng(x.charges)]],{foot:['Total',ng(c.naira),ng(c.total)]})}<p>Dollars look ${ng(c.saving)} cheaper. If a dollar costs ${pct(c.move,3)} more naira before the first payment, the saving on ${ng(c.exposed)} of dollar debt is gone.</p>`)}
-<div class="even">${sum('What eight network calls could cost',`<p>The local lab used ${x.gas.toLocaleString('en-GB')} units of gas, a measure of computer work, for four receipts. Only a public network would charge.</p>${table('Cost of recording one loan',['Gas price','Cost','Share of '+ng(cedar.fee)+' fee'],x.gwei.map(g=>[g+' gwei',ng(network(g)),pct(network(g)/cedar.fee,1)]))}<p class="small">Assumes $3,000 for one ETH and ₦1,500 for a dollar. A gwei is a billionth of an ETH.</p>`)}
+<div class="even">${sum('What eight network calls could cost',`<p>The local lab used ${x.gas.toLocaleString('en-GB')} units of gas, a measure of computer work, for four receipts. Only a public network would charge.</p>${table('Cost of recording one loan',['Gas price','Cost','Share of '+ng(cedar.fee)+' fee'],x.gwei.map(g=>[g+' gwei',ng(network(g)),pct(network(g)/cedar.fee,1)]))}<p class="small">Assumes $3,000 for one ETH and ₦1,500 for a dollar. A gwei is a billionth of an ETH. Leaves out set-up, failed calls, monitoring, key management and review.</p>`)}
 ${sum('What would Valo keep from one order?',table('Fee less assumed cost',['One order',...each(k=>'Cost of '+ng(k))],[['Fee paid by the lender',...each(()=>ng(cedar.fee))],['Processing and support',...each(k=>ng(k))]],{foot:['Left before fixed costs',...each(k=>left(k)<0?`<span class="loss">${ng(-left(k))} loss</span>`:ng(left(k)))]})+'<p class="small">Neither cost has been measured. No lender has agreed the fee.</p>')}</div></section>
 ${card(`<h2>Four risks a pool would add</h2><div class="even">${[['Exchange rate','If naira falls, the owner’s repayments buy fewer dollars. Someone must cover the gap.'],['Redemption','Pool holders may want their money before owners repay, and have to wait.'],['Custody','Someone holds the keys to the tokens. A lost key can mean lost money.'],['Credit','An owner can still fail to repay. A blockchain record does not change that.']].map(([h,t])=>`<div><h3>${h}</h3><p>${t}</p></div>`).join('')}</div>`,'mint')}
 ${notice('<b>This page is not an offer.</b> It has no wallets, deposits or transfers, and does not invite anyone to invest.')}</div>`}
@@ -1692,9 +1792,10 @@ const rules=[
 {name:'Digital, Electronic, Online or Non-traditional Consumer Lending Regulations 2025',site:'Federal Competition and Consumer Protection Commission, fccpc.gov.ng',says:'Lenders and partners offering unsecured consumer loans by digital means need the Commission’s approval.',ask:'Does a stock loan to a business count as consumer lending, and does Valo’s role need approval?'},
 {name:'Investments and Securities Act 2025, and a notice of 10 December 2026',site:'Securities and Exchange Commission, sec.gov.ng',says:'The Act lists virtual and digital assets as securities. The notice says running a digital asset exchange without registration is unlawful.',ask:'Would a pool, its tokens or its custody need registration, and who could take part?'}
 ]
-const decisions=()=>({title:'Before any live pilot',sub:`All ${register.length} decisions are open.`,body:`<div class="stack">
+const undecided=r=>r.status.startsWith('Open'),open=()=>register.filter(undecided).length
+const decisions=()=>({title:'Before any live pilot',sub:`${open()} of ${register.length} decisions are open.`,body:`<div class="stack">
 ${notice('<b>A live pilot needs fresh approval, and professional legal and regulatory review.</b> Nothing here is legal advice or permission to start.')}
-<ol class="stack decisions-list" role="list">${register.map((r,i)=>`<li class="card even"><div class="stack">${eyebrow('0'+(i+1),r.topic)}<h2>${r.decision}</h2><p>Proposed owner: <b>${r.owner}</b></p><p>${tag(r.status,'wait')}</p></div><div class="stack"><h3>Evidence required</h3><ul>${r.evidence.map(e=>`<li>${e}.</li>`).join('')}</ul><p><b>Without it:</b> ${r.stops}</p></div></li>`).join('')}</ol>
+<ol class="stack decisions-list" role="list">${register.map((r,i)=>`<li class="card even"><div class="stack">${eyebrow('0'+(i+1),r.topic)}<h2>${r.decision}</h2><p>Proposed owner: <b>${r.owner}</b></p><p>${tag(r.status,undecided(r)?'wait':'')}</p></div><div class="stack"><h3>Evidence required</h3><ul>${r.evidence.map(e=>`<li>${e}.</li>`).join('')}</ul><p><b>Without it:</b> ${r.stops}</p></div></li>`).join('')}</ol>
 <h2>Public rules to ask counsel about</h2><p>Read on each publisher’s site on ${checked}. Counsel must say if any applies. Links are in docs/Decision-register.md.</p>
 <div class="even">${rules.map(r=>card(`<h3>${r.name}</h3><p class="small">${r.site}</p><p>${r.says}</p><p><b>Question for counsel:</b> ${r.ask}</p>`)).join('')}</div></div>`})
 app.use({help:{decisions:'<p>Each decision needs an owner and evidence before anyone uses real money.</p>'}})
@@ -1813,8 +1914,8 @@ if(tell)timer=setTimeout(()=>{const p=by('land-live');if(p)p.textContent=Object.
 return f
 }
 function method(){
-const x=figures().e
-app.popup('How it’s calculated',`<div class="stack"><p><b>The 90-day charge is flat.</b> ${x.bps/100}% of the ${ng(x.amount)} you borrow is ${ng(x.charge)}. It does not fall as you repay.</p>
+const {e:x,bad}=figures()
+app.popup('How it’s calculated',`<div class="stack">${Object.keys(bad).length?notice('These are the sample figures. Correct the marked amount to see your own.'):''}<p><b>The 90-day charge is flat.</b> ${x.bps/100}% of the ${ng(x.amount)} you borrow is ${ng(x.charge)}. It does not fall as you repay.</p>
 <p><b>The effective annual cost is a yearly rate.</b> You start repaying after 30 days, so you never hold the full loan for 90 days. Compounded over a year, that is ${pct(x.annual)}. Use it to compare loans of different lengths. It is not what you pay here, and not an official APR.</p>
 <p><b>Profit after financing</b> is expected sales less the order value, other costs and the charge: ${ng(x.sales)} − ${ng(x.amount)} − ${ng(x.costs)} − ${ng(x.charge)} = ${ng(x.profit)}.</p>
 <h3>This example assumes</h3><ul><li>The loan covers the whole order and arrives in full on ${date(0)}.</li><li>There are no late charges and no discount for paying early.</li><li>Sales are your own estimate, before tax. If the stock sells after ${date(30)}, the first payment must come from other cash.</li></ul></div>`,{wide:true})
@@ -1863,7 +1964,7 @@ ${card(`${eyebrow('Sample figures','Unverified')}<p class="figure">${ng(receipts
 ['Can I borrow here?','No. These loans are fictional. No money moves.'],
 ['Who decides?','A sample lender reviews the order. AI cannot approve an application.'],
 ['Do I need a wallet?','No. You can check a sample receipt separately, without connecting a wallet.'],
-['What will you ask me for?','Nothing personal. You pick from sample names and figures.'],
+['What will you ask me for?','Nothing personal. You pick a sample shop and can change its sample figures.'],
 ['Is anything saved?','Only in this tab, unless you ask the demo to remember it. <a href="#/data">See what is stored</a>.']
 ])}</section></div>`)}
 function tab(k){
@@ -1924,8 +2025,8 @@ const digits=(who,n)=>n===1?'471928':String(1e5+(who.charCodeAt(2)*7919+who.leng
 const current=who=>issued[who]||digits(who,0)
 const spaced=code=>[...code].join(' ')
 const fill=(code,at=Date.now())=>{now={who:now.who,code,owner:now.who,at}}
-const roleOf=id=>{const r=people[id]?id:app.store.profile(id)?.role;return people[r]?r:'sme'}
-const nameOf=x=>people[roleOf(x.id)][0]+' · '+esc(x.full.org?.name||'New shop')
+const roleOf=(id,p=app.store.has(id)?app.store.profile(id):null)=>{const r=people[id]?id:p?.role;return people[r]?r:'sme'}
+const nameOf=x=>people[roleOf(x.id,x.profile)][0]+' · '+esc(x.full.org?.name||'New shop')
 const progress=x=>{
 const s=summary(x.full).status,n=Object.keys(x.full.case?.offers||{}).length
 return date(x.full.day)+' · '+({Verification:'Being checked',Review:n>1?samples.offers:n?'One offer ready':samples.review}[s]||s)
@@ -1996,10 +2097,10 @@ return screen(of+'Review','You will start a fresh example. Your saved tour will 
 +link('#/register/2','Edit sample details',''),'register/2')
 }
 const clear=()=>screen('Clear this demo?','This removes the saved sample profiles, orders and progress from this browser.',notice('<b>This cannot be undone.</b><p>It leaves the authenticated local edition and its records untouched.</p>','bad')
-+card('<h2>What will be removed</h2>'+(app.store.list().map(x=>row(x)).join('')||'<p>Nothing is saved. You can still clear anything left by an earlier edition.</p>'))
++card('<h2>What will be removed</h2>'+(app.store.all().map(x=>row(x,x.device?'<p class="small">Saved on this device by another tab.</p>':'')).join('')||'<p>Nothing is saved. You can still clear anything left by an earlier edition.</p>'))
 +`<div class="error" role="alert" hidden></div>${btn('access-stay','Keep my demo',{wide:true})}${btn('access-clear','Clear saved examples',{kind:'danger',wide:true})}`)
 async function reopen(id,fresh=false){
-app.store.reload()
+if(!fresh)app.store.reload()
 if(!app.store.has(id)){await app.render();throw Error('That example is no longer saved.')}
 const p=app.store.profile(id)||{}
 await app.enter({slot:id,role:roleOf(id),stage:p.stage,shop:businesses.find(b=>b.name===p.shop),profile:p,fresh})
@@ -2023,7 +2124,7 @@ async 'access-restart'(id){app.close(false);await reopen(id,true)},
 'access-clear'(){
 const left=app.store.clear();app.leave()
 if(left.length)throw Error('Some saved data could not be removed from '+left.join(' and ')+'. Clear it in your browser settings.')
-app.go('');app.say('Demo cleared. Nothing is saved.')
+app.go('');app.say('Demo cleared in this tab and on this device.')
 }
 },
 inputs:{
@@ -2057,7 +2158,7 @@ const role=actor(),stage=start(),key=role+stage+draft.shop
 app.store.reload()
 if(draft.key!==key||!app.store.has(draft.id)){draft.key=key;draft.id='p-'+(1+Math.max(0,...made().map(x=>+x.id.slice(2)||0)))}
 await app.enter({slot:draft.id,role,stage,shop:businesses[draft.shop],profile:{alias:people[role][0],role}})
-app.say('Demo profile created. You are the '+menus[role].label.toLowerCase()+'.')
+app.say('Demo profile created. You are now in the '+menus[role].label+' workspace.')
 }
 },
 after({view}){
@@ -2089,7 +2190,7 @@ data:()=>page('Local data','Your example stays in this browser. You choose for h
 ['What is stored?','The order, quotes, payments, queries and history of each example you open, the sample details you picked and the view you last used.'],
 ['Where is it?',`By default, only this tab keeps it, until you close it. If you tick “Remember this demo on this device”, this browser keeps it until you clear it. Anyone who uses this browser profile can then open it. <b>Right now:</b> ${kept[app.store?.status]||kept.tab}`],
 ['What does clearing remove?','Every example in this tab, every copy saved in this browser and any copy left by an earlier edition. <a href="#/clear">Clear demo</a>.'],
-['What stays?','This file, your browser history and anything you downloaded. Other open tabs keep what they show until you clear or close them.'],
+['What stays?','This file, your browser history and anything you downloaded. Other open tabs that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.'],
 ['Does anything leave this browser?','No. Once open, the demo makes no network requests. A link to another site opens only when you press it.'],
 ['What about the local edition?','It is a separate program with its own sign-in and database. Clearing this demo never touches it. Its own reset keeps past request receipts, so a repeated request cannot post twice.']
 ]),
@@ -2103,7 +2204,7 @@ accessibility:()=>page('Accessibility','What was checked and what still needs te
 return {}
 })();
 const $ui_owner_mjs=(()=>{
-const {users,banks,months,sample,businesses,minAmount,assess,readStatement,terms,economics,timing,strain,allocate,choices}=$engine_mjs;
+const {users,banks,months,sample,businesses,minAmount,assess,readStatement,receiptFor,terms,economics,timing,strain,allocate,choices}=$engine_mjs;
 const {app,nextCard}=$ui_app_mjs;
 const {esc,ng,kobo,pct,date,ticketNo,ico,card,table,facts,link,goto,btn,notice,pairs,pair,tag,details,field,money,area,select,tick,form,lender,bars}=$ui_kit_mjs;
 const $=s=>document.querySelector('#'+s)
@@ -2128,7 +2229,11 @@ const typed=k=>ng(k).slice(1)
 const result=p=>p<0?ng(-p)+' loss':p?ng(p)+' profit':'Breaks even'
 const tone=p=>p<0?'loss':''
 const wrong=(message,at)=>{throw Object.assign(Error(message),{field:at})}
-const amount=(d,name)=>{const v=kobo(d[name]);if(!Number.isSafeInteger(v)||v<0)wrong('Enter an amount in naira, using numbers only.',name);return v}
+const amount=(d,name)=>{
+if(!/^\s*₦?[\d,\s]*\d(\.\d{1,2})?\s*$/.test(d[name]))wrong('Enter an amount in naira, using numbers only.',name)
+const v=kobo(d[name]);if(!(v<=1e11))wrong('Enter ₦1,000,000,000 or less.',name)
+return v
+}
 const dayRange='Choose a day from 1 to 180.'
 const estimate=d=>{
 const saleDay=Number(d.saleDay)
@@ -2139,7 +2244,7 @@ const orderFields=o=>`<div class="pairform">${money('Sales you expect','sales',t
 const noOrder={sales:0,costs:0,saleDay:45}
 const fullTerms=t=>sums(pair('You receive',ng(t.amount)),pair(`90-day charge, ${t.bps/100}% flat`,ng(t.charge)),pair('Borrower fees','₦0'),pair('Total to repay',ng(t.total)),pair('Effective annual cost',pct(t.annual)),t.instalments.map(i=>pair('Pay on '+date(i.day),...exact(i.amount))))
 const flat=live=>details('How the flat charge works',`<p>${live.map(([k,t])=>`${short(k)} charges ${t.bps/100}% of ${ng(t.amount)}, which is ${ng(t.charge)}.`).join(' ')} You repay in three parts, so you owe less each month while the charge stays the same. That is why the effective annual cost is much higher.</p>`)
-const revised=(k,t)=>t.edition>1&&t.was?tell(short(k)+' changed this quote.',`The total was ${ng(t.was)}. It is now ${ng(t.total)}.`):''
+const revised=(k,t)=>t.edition>1&&t.was?tell(short(k)+' changed this quote.',t.was===t.total?'The price is the same. Read the new note.':`The total was ${ng(t.was)}. It is now ${ng(t.total)}.`):''
 const profit=(t,o=app.state.case.order)=>o&&economics({amount:t.amount,bps:t.bps,...o})
 const heads=live=>live.map(([k])=>short(k))
 function compareTable(live){
@@ -2150,7 +2255,7 @@ function standing(k){
 const a=app.state.case
 return a.declines[k]?['Declined','quiet']:app.state.unavailable.includes(k)?['On hold','wait']:a.offers[k]?['Quote ready']:a.requests[k]?['Question for you','wait']:a.status==='Review'?['No reply yet','quiet']:['Not shared yet','quiet']
 }
-const past=()=>{const a=app.state.case;return a.defaulted?tell(users[a.chosen].name+' recorded a default.',`Its reason: ${esc(a.cause)} You still owe the balance. You can pay it or <a href="#/app/support">ask for a review</a>.`,'bad'):''}
+const past=()=>{const a=app.state.case;return a.defaulted?tell(users[a.chosen].name+' recorded a default.',`Its reason: ${esc(a.cause)} ${app.state.stats.outstanding?'You still owe the balance. You can pay it or <a href="#/app/support">ask for a review</a>.':'You have since paid it in full.'}`,app.state.stats.outstanding?'bad':''):''}
 const overdue=(o,title)=>card(`${title}${table('Overdue payments',['Due','Interest','Principal','Amount','Help'],o.items.map(i=>[date(i.day)+' '+tag(late(i.late),'bad'),...exact(i.interest,i.principal,i.open),`<a class="link" href="#/app/support/${i.no}">Query this payment</a>`]),{foot:['Total overdue',...exact(o.interest,o.principal,o.total),'']})}`,'own-due')
 const schedule=()=>{
 const {day,stats:m}=app.state
@@ -2185,16 +2290,16 @@ const c=choices(s),live=a.chosen?[[a.chosen,a.offers[a.chosen]]]:c.live,t=live.m
 const p=e&&(one?profit(t[0]).profit:e.sales-a.amount-e.costs)
 return {title,sub:c.state==='two'?`Two illustrative offers for ${ng(a.amount)} of stock. Both give you the full amount on day one.`:`${ng(a.amount)} for 90 days · ${esc(a.purpose)}`,
 body:stack(news(),nextCard({label,big,text}),a.funded?s.stats.overdue.count?overdue(s.stats.overdue,'<h2>Payments you missed</h2>')+to('loan','See the full loan'):schedule()
-:`<div class="two">${one?box('Three payments over 90 days',compareTable(live)+to('loan',`How the ${t.map(o=>o.bps/100+'%').join(' and ')} flat charge${t[1]?'s work':' works'}`))
-:box('Where each lender stands',pairs(s.selected.map(k=>pair(lender(k),tag(...standing(k)))),pair('Active quotes',0)))}${e?box('Will this order pay off?',facts(['Sales you expect',ng(e.sales)],['Other costs',ng(e.costs)],[one?`After ${one}’s charge`:'Before any lender’s charge',result(p),p<0?'bad':''])+(one&&!a.chosen?to('loan','Change the assumptions'):''),'mint'):''}</div>`)}
+:`<div class="two">${one?box('Three payments over 90 days',compareTable(live)+to('loan',`How the ${[...new Set(t.map(o=>o.bps/100+'%'))].join(' and ')} flat charge${t[1]&&t[0].bps!==t[1].bps?'s work':' works'}`))
+:box('Where each lender stands',pairs(s.selected.map(k=>pair(lender(k),tag(...standing(k)))),pair('Active quotes',0)))}${e?box('Will this order pay off?',facts(['Sales you expect',ng(e.sales)],['Other costs',ng(e.costs)],[c.state==='tie'?'After either charge':one?`After ${one}’s charge`:'Before any lender’s charge',result(p),p<0?'bad':''])+(t[0]&&early(t[0],e)?`<p class="small">${early(t[0],e)}</p>`:'')+(one&&!a.chosen?to('loan','Change the assumptions'):''),'mint'):''}</div>`)}
 }
 const blank=(title,sub,...go)=>({title,sub,body:open(...go)})
 const saveShop=({name,market,reg})=>app.act({action:'profile',name,market,reg},{note:'Sample shop saved',go:'order'})
 function profile(){
 const o=app.state.org||{}
 if(app.state.case)return blank('Your sample shop',esc(o.name)+'. You cannot change the shop while an order is open.','order','Back to my order')
-return {title:'Choose a sample shop',sub:'Every shop here is invented. Do not enter a real business.',body:wide(box('Pick a fictional shop',`<div class="own-shops">${businesses.map((b,i)=>`<button type="button" class="role" data-act="ownShop:${i}" aria-pressed="${b.name===o.name}">${ico('store',22)}<span><b>${b.name}</b><small>${b.trade} · ${b.market}</small></span></button>`).join('')}</div>`),
-box('Or invent one',form('ownShop',field('Shop name','name',o.name,{attrs:limit(55)})+field('Market','market',o.market,{attrs:limit(45)})+field('Sample code','reg',o.reg,{hint:'DEMO- and four numbers, such as DEMO-2048.',attrs:'pattern="DEMO-[0-9]{4}" data-missing="Use a fictional code such as DEMO-2048."'}),'Use this shop',{kind:'light'})))}
+return {title:'Choose a sample shop',sub:'Every shop here is invented. Do not enter a real business.',body:(app.edition==='demo'?stack:wide)(box('Pick a fictional shop',`<div class="own-shops">${businesses.map((b,i)=>`<button type="button" class="role" data-act="ownShop:${i}" aria-pressed="${b.name===o.name}">${ico('store',22)}<span><b>${b.name}</b><small>${b.trade} · ${b.market}</small></span></button>`).join('')}</div>`),
+app.edition==='demo'?'':box('Or invent one',form('ownShop',field('Shop name','name',o.name,{attrs:limit(55)})+field('Market','market',o.market,{attrs:limit(45)})+field('Sample code','reg',o.reg,{hint:'DEMO- and four numbers, such as DEMO-2048.',attrs:'pattern="DEMO-[0-9]{4}" data-missing="Use a fictional code such as DEMO-2048."'}),'Use this shop',{kind:'light'})))}
 }
 let shock=10
 function tested(){
@@ -2223,6 +2328,10 @@ box('What we left out',table('Receipts left out',['Left out','Why','Six months']
 stack(box('What if sales fall?',`<div class="chips" role="group" aria-label="Fall in sales">${[10,20].map(x=>chip('ownShock:'+x,x+'% fall',`aria-pressed="${x===shock}"`)).join('')}</div><div id="own-figures">${figures()}</div><div id="own-verdict" aria-live="polite">${verdict()}</div><p class="small">Only sales change in this test. Costs and existing debt stay the same.</p>`,'mint'),
 box('Is a figure wrong?',s.case?`<p>The statement is fixed once you share an order.</p>${to('support','Ask about a figure')}`:`<p>You can change the figures until you share an order.</p>${btn('ownEdit','Edit the statement',{kind:stop?'':'light'})}`))))}
 }
+const fixtures={
+slow:[()=>csv(sample.map(([g,...r])=>[g-900000,...r])),'A slower season is loaded. Save to use it.'],
+broken:[()=>csv(sample).replace('Sep,','Oct,').replace('5700000','5.7m'),'This copy has two mistakes. Press Save to see how to fix them.']
+}
 const csv=rows=>rows.map((r,i)=>[months[i],...r].join()).join('\n')
 function problems(list){
 const x=$('own-rows')
@@ -2240,14 +2349,15 @@ const o=last?.reg===s.org.reg&&last,sum=Math.min(o.amount||200000000,c.max),part
 return {title:'Start your stock order',sub:esc(s.org.name)+' · Use invented figures only.',body:wide(card(form('ownApply',money('Order value','amount',typed(sum),{hint:`From ${ng(minAmount)} to ${ng(c.max)}. You borrow this amount.`})
 +field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{attrs:limit(120)})
 +orderFields(o||{sales:part(1.12),costs:part(.04),saleDay:45})
-+`<fieldset><legend>Who may see this order?</legend>${banks.map(k=>tick(users[k].name,k,{checked:true,required:false})).join('')}</fieldset>`
++`<fieldset><legend>Who may see this order?</legend>${banks.map(k=>tick(users[k].name,k,{checked:!o||o.selected.includes(k),required:false})).join('')}</fieldset>`
 +tick('Share my sample shop, statement and order with the lenders I ticked. Operations checks them first.','consent'),'Share this order')),
 box('What you can ask for',facts(['Your limit',ng(c.max)],['Smallest request',ng(minAmount)],['Payment ceiling each month',ng(c.cap)])+`<p class="small">This is an estimate from unverified figures. Lenders decide for themselves.</p>${to('cash','See how it works')}`,'mint'))}
 }
+const early=(t,o)=>{const x=t.instalments.filter(i=>i.day<o.saleDay).map(i=>shortDay(i.day)),n=x.length;return n?`Sales from this order arrive after the ${n>2?x.slice(0,-1).join(', ')+' and '+x[2]:x.join(' and ')} payment${n>1?'s':''}. You would need other money.`:''}
 function outcome(o,live){
 if(!live.length){const p=o.sales-app.state.case.amount-o.costs;return [tell(result(p),'before any lender’s charge.',p<0?'bad':''),'']}
-const e=live.map(x=>profit(x[1],o)),cover=live.map(x=>timing(x[1],o)),early=cover[0].filter(i=>i.day<o.saleDay).map(i=>shortDay(i.day)),n=early.length
-return [tell(heads(live).map((k,i)=>`${k}: ${result(e[i].profit)}.`).join(' '),n?`<br>Sales from this order arrive after the ${early.join(' and ')} payment${n>1?'s':''}. You would need other money.`:'',n||e.some(x=>x.profit<0)?'bad':'good'),
+const e=live.map(x=>profit(x[1],o)),cover=live.map(x=>timing(x[1],o)),n=early(live[0][1],o)
+return [tell(heads(live).map((k,i)=>`${k}: ${result(e[i].profit)}.`).join(' '),n&&'<br>'+n,n||e.some(x=>x.profit<0)?'bad':'good'),
 table('What this order earns with each quote',['Figure',...heads(live)],[
 ['Profit or loss',...e.map(x=>`<b class="${tone(x.profit)}">${result(x.profit)}</b>`)],['Break-even sales',...e.map(x=>ng(x.breakEven))],['Mark-up to break even',...e.map(x=>pct(x.markup,1))],
 ...cover[0].map((i,n)=>['Payment on '+shortDay(i.day),...cover.map(l=>l[n].covered?'Covered by sales':i.day<o.saleDay?'Before sales arrive':ng(l[n].short)+' short')])])]
@@ -2295,11 +2405,11 @@ n?overdue(o,`<p class="figure own-total">${ico('warn',28)}<span>${ng(o.total)} o
 box('Preview a payment',form('ownPay',`<div class="own-even"><div class="stack"><div>${money('Amount','amount',typed(p.open),{attrs:'data-input="ownPay"',hint:'It covers interest first, then principal, on the oldest unpaid payment.'})}<div class="chips">${chip('ownAmount:'+p.open,n?'Oldest payment':'Next payment')}${n>1?chip('ownAmount:'+o.total,'Everything overdue'):''}${m.outstanding>Math.max(p.open,o.total)?chip('ownAmount:'+m.outstanding,'Everything you owe'):''}</div></div>${field('Receipt reference','ref','',{hint:`Use an invented reference, such as REC-00${got.length+1}. Each one works once.`,attrs:limit(45)})}</div><div><div id="own-split">${rows}</div><p id="own-left" aria-live="polite">${words}</p></div></div>`,'Record sample payment')),receipts)}
 }
 const kinds={payment:'Payment query',decision:'Decision query',other:'General query',return:'Order returned'}
-const outcomes={matched:'Your payment was found. Your balance already includes it.',unmatched:'No matching payment was found. Your balance has not changed.',answered:'Operations answered your question.',returned:'Operations returned your order.'}
+const outcomes={matched:'Your payment was found. Your balance already includes it.',unmatched:'Your payment was not matched as you reported it. The reply explains why.',answered:'Operations answered your question.',returned:'Operations returned your order.'}
 function ticket(t,i){
 const done=t.status==='Resolved',mine=t.kind!=='return',slow=t.due<app.state.day
 return card(`<div class="between"><h2>${ticketNo(t)} · ${kinds[t.kind]}</h2>${tag(t.status,/pen/.test(t.status)?'wait':'')}</div>${done?tell(outcomes[t.outcome],'<br>'+esc(t.answer),/un|ret/.test(t.outcome)?'':'good'):''}${mine?say('You asked:',esc(t.q)):''}${!done&&t.answer?say('Reply from Operations:',esc(t.answer)):''}${t.again?say('Why you reopened it:',esc(t.again)):''}
-${pairs(t.receipt&&pair('Receipt',esc(t.receipt.ref)+' · '+ng(t.receipt.amount)),mine&&pair('Case handler',t.owner||'Not assigned yet'),pair('Opened',date(t.day)),!done&&pair('Reply due',date(t.due)+(slow?' · late':''),slow?'bad':''))}
+${pairs(t.receipt&&pair('Receipt',esc(t.receipt.ref)+' · '+ng(t.receipt.amount)),mine&&pair('Case handler',t.owner||'Not assigned yet'),pair('Opened',date(t.day)),!/Answered|Resolved/.test(t.status)&&pair('Reply due',date(t.due)+(slow?' · late':''),slow?'bad':''))}
 ${details('Case history',`<ol class="own-log">${t.log.map(x=>`<li><span>${date(x.day)}</span> ${esc(x.event)}</li>`).join('')}</ol>`)}${done&&mine?btn('ownReopen:'+i,'Reopen this query',{kind:'light'}):''}`)
 }
 function support(){
@@ -2328,12 +2438,13 @@ ownMonths(){
 const {rows}=app.state,c=assess(rows),n=v=>v.toLocaleString('en-GB')
 app.popup('Every month',stack(table('Amounts in naira',['Month','Gross credits',...out.map(r=>r[0]),'Adjusted receipts'],rows.map((r,i)=>[months[i],...r.slice(0,5).map(n),n(c.sales[i])]),{show:true}),`<p class="small">The test uses the median month for costs, ${ng(c.outflow*100)}, and the highest month for debt, ${ng(c.debt*100)}.</p>`),{wide:true})
 },
-ownEdit:()=>app.popup('Edit the statement',stack('<p>These figures are invented and unverified. Do not paste a real statement.</p>',form('ownStatement',`<div id="own-rows" class="error" tabindex="-1" role="group" aria-label="Rows to fix" hidden></div>${area('Six months, July to December','csv',csv(app.state.rows),{rows:8,hint:'Month, gross credits, transfers, duplicates, reversals, loan proceeds, expenses, debt. Whole naira.'})}<div class="field"><label for="f-file">Or open a .csv file, up to 4 KB</label><input id="f-file" type="file" accept=".csv" data-input="ownFile"><p id="own-file" role="status"></p></div>`,'Save the statement',{extra:btn('ownSample','Restore the sample',{kind:'light'})})),{wide:true}),
+ownEdit:()=>app.popup('Edit the statement',stack('<p>These figures are invented and unverified. Do not paste a real statement.</p>',form('ownStatement',`<div id="own-rows" class="error" tabindex="-1" role="group" aria-label="Rows to fix" hidden></div>${area('Six months, July to December','csv',csv(app.state.rows),{rows:8,hint:'Month, gross credits, transfers, duplicates, reversals, loan proceeds, expenses, debt. Whole naira.'})}${app.edition==='demo'?`<div class="row">${btn('ownFixture:slow','Load a slower season',{kind:'light small'})}${btn('ownFixture:broken','Load one with mistakes',{kind:'light small'})}</div><p id="own-file" role="status"></p>`:'<div class="field"><label for="f-file">Or open a sample .csv file, up to 4 KB</label><input id="f-file" type="file" accept=".csv" data-input="ownFile"><p id="own-file" role="status"></p></div>'}`,'Save the statement',{extra:btn('ownSample','Restore the sample',{kind:'light'})})),{wide:true}),
+ownFixture(k){$('f-csv').value=fixtures[k][0]();problems([]);set('file',fixtures[k][1])},
 ownSample(){$('f-csv').value=csv(sample);problems([]);set('file','The sample is back. Save to use it.')},
 ownAmount(k){preview($('f-amount').value=typed(Number(k)))},
 ownReview(k){
 const {offers:{[k]:t},order:o}=app.state.case,e=profit(t),name=short(k),lost=e?.profit<0
-app.popup(`Review ${name}’s offer`,stack(revised(k,t),fullTerms(t),`<p class="small">Version ${t.edition}, reference ${name}-${t.revision}, sent ${date(t.day)}.</p>`,lost?tell(`This order loses ${ng(-e.profit)} on your figures.`,`You expect ${ng(e.sales)} of sales and need ${ng(e.breakEven)} to break even.`,'bad'):'',o?.saleDay>30?notice(`Sales from this order arrive after the ${shortDay(30)} payment.`):'',
+app.popup(`Review ${name}’s offer`,stack(revised(k,t),fullTerms(t),`<p class="small">Version ${t.edition}, reference ${name}-${t.revision}, sent ${date(t.day)}.</p>`,lost?tell(`This order loses ${ng(-e.profit)} on your figures.`,`You expect ${ng(e.sales)} of sales and need ${ng(e.breakEven)} to break even.`,'bad'):'',o&&early(t,o)?notice(early(t,o)):'',
 form(`ownAccept:${k}:${t.revision}`,tick(`I have read the total, the charge and the three dates${lost?', and I understand the expected loss':''}.`),`Accept ${name}’s offer`)))
 },
 ownSure(k){const [title,text,label]=sure[k];app.popup(title,stack(`<p>${text}</p>`,form('ownSure:'+k,'',label,{kind:'danger',extra:btn('close','Keep it',{kind:'light'})})))},
@@ -2355,13 +2466,15 @@ ownEstimate:d=>app.act({action:'estimate',...estimate(d)},{note:'Your figures ar
 ownReply:(d,bank)=>app.act({action:'reply',bank,text:d['text-'+bank]},{note:'Answer sent to '+short(bank)}),
 ownAccept(d,arg){const [bank,revision]=arg.split(':');return app.act({action:'accept',bank,revision:Number(revision),confirm:!!d.confirm},{note:short(bank)+'’s offer accepted',go:'loan'})},
 ownSure(_,k){
-const {org,case:a}=app.state
+const {org,case:a,selected}=app.state
 if(k==='cancel')return app.act({action:k},{note:'Acceptance cancelled',go:'loan'})
-last=k==='apply'?{...noOrder,...a.order,reg:org.reg,amount:a.amount,purpose:a.purpose}:null
+last=k==='apply'?{...noOrder,...a.order,reg:org.reg,amount:a.amount,purpose:a.purpose,selected}:null
 return app.act({action:'withdraw'},{note:'Order withdrawn',go:k})
 },
 async ownPay(d){
 const k=amount(d,'amount'),owed=app.state.stats.outstanding
+const same=receiptFor(app.state.case.receipts,d.ref)
+if(same)wrong(`This receipt is already recorded: ${ng(same.amount)} on ${date(same.day)}.`,'ref')
 if(!k||k>owed)wrong(k?`You owe ${ng(owed)}. Enter that amount or less.`:'Enter an amount above ₦0.','amount')
 try{await app.act({action:'payment',amount:k,ref:d.ref},{note:`Sample payment of ${ng(k)} recorded`})}
 catch(e){if(/already been applied/.test(e.message))e.field='ref';throw e}
@@ -2385,7 +2498,7 @@ $('f-csv').value=(await f.text()).trimEnd();problems([]);set('file','File opened
 },
 help:{
 'sme.order':'<p>This page shows where your order stands and the one thing to do next.</p>',
-'sme.profile':'<p>Pick a fictional shop or invent one. You cannot change it while an order is open.</p>',
+'sme.profile':'<p>Every shop here is invented. You cannot change it while an order is open.</p>',
 'sme.apply':'<p>The limit comes from the sample statement. You choose which lenders may see the order.</p>',
 'sme.cash':'<p>Adjusted receipts leave out money that is not sales. The test then cuts sales by 10% or 20%. A payment should fit inside two-thirds of the free cash.</p>',
 'sme.loan':'<p>Read the total, the dates and your own profit together. You accept nothing until you open one offer and tick the box.</p>',
@@ -2493,7 +2606,7 @@ const start=o?.bps||usual[app.role]
 return put(o?'Your offer is live':'Set your terms',versions(),two(panel(o?'Revise your price':'Your price',`${o?`<p>Offer ${o.edition}: ${flat(o.bps)} flat, ${ng(o.total)} to repay. The buyer can accept it until you revise or decline.</p>`:''}${form('lendoffer',
 field('Flat rate for 90 days (%)','rate',start/100,{hint:`Between 1 and ${maxBps/100}. This is a share of the amount, not an annual rate.`,attrs:'inputmode="decimal" autocomplete="off" data-input="lendrate"'})
 +reason('Reason for this price','reason','The buyer sees this with the offer.')+tick(`I have reviewed the order and receipts, input version ${a.inputs}.`,'reviewed'),o?'Send revised offer':'Send offer')}${decline(o?'Withdraw this offer and decline':'Decline this order')}`),
-panel('What this price means',`<div class="stack" id="lend-preview">${preview(start)}</div>`,'mint')))
+panel('What this price means',`<div class="stack" id="lend-preview">${preview(start)}</div><p class="sr" id="lend-say" role="status"></p>`,'mint')))
 }
 const agreed=(after='')=>{const o=own();return panel('Accepted terms',pairs(pair('The buyer receives',ng(o.amount)),pair('Flat charge',flat(o.bps)+', '+ng(o.charge)),pair('Total to repay',ng(o.total)),pair('Effective annual cost',pct(o.annual)),dates(o),pair('Your platform fee',ng(o.fee)))+after)}
 function releases(){
@@ -2501,7 +2614,7 @@ const a=file(),o=own()
 if(!a.chosen)return view('Nothing to release yet',about(),panel('Waiting for an accepted offer','<p>A release opens only after the buyer accepts your terms.</p>'))
 if(a.funded)return view('Released once',about(),notice(`<b>${ng(a.amount)} is recorded as released.</b> A second release is blocked.`,'good'),agreed(link('#/app/collections','Open collections')),record())
 return view('Ready to release',about(),versions(),two(agreed(),panel('Checks before release',facts(['Shop','Checked by Operations'],['Terms',`Offer ${o.edition}, accepted by the buyer`],['Inputs',(changed()?'Changed':'Unchanged')+' since your review',changed()?'bad':'']),'mint')),
-panel('Record the release',`${form('lendrelease',reason('What did you check?','reason','','Accepted terms and sample evidence checked'),'Release once')}${leave('lendcancel','Decline to fund instead','Decline to fund')}`))
+panel('Record the release',`${form('lendrelease',reason('What did you check?','reason','',changed()?'':'Accepted terms and sample evidence checked')+(changed()?notice('The buyer changed the figures after your review. '+link('#/app/evidence','Read the new figures'),'bad')+tick(`I have reviewed the order and receipts, input version ${a.inputs}.`,'reviewed'):''),'Release once')}${leave('lendcancel','Decline to fund instead','Decline to fund')}`))
 }
 function schedule(){
 const {day,stats:m}=app.state,o=m.overdue
@@ -2512,17 +2625,20 @@ function collections(){
 const a=file(),m=app.state.stats,late=m.lateDays,got=a.receipts||[],fell=a.defaulted
 if(!a.funded)return view('Nothing to collect yet',about(),panel('No payment is due','<p>The schedule starts when you release the loan.</p>'))
 return view(!m.claim?'Paid in full':m.loss?'Written off, still owed':fell?'Default recorded':late?missed(m.overdue.count):'Payments are on schedule',about(),
-m.disputes?notice('<b>A payment query is open.</b> The buyer reported a payment that is not in the record. Nothing changes until Operations matches it.','bad'):'',
+m.disputes?notice('<b>A payment query is open.</b> The buyer has asked about a payment and Operations is checking it. These figures count recorded receipts only.','bad'):'',
 schedule(),
 !m.claim?'':fell?panel('The claim stays open',`<p>${m.loss?'A write-off changes the accounts, not the debt.':'No loss is booked. Operations can now review a write-off.'} The buyer still owes ${ng(m.claim)}, and each payment reduces it.</p>${pairs(pair('Principal written off',ng(m.loss)),pair('Principal recovered since',ng(m.recovered)))}`)
-:late>=90?panel('Record a default',`<p>The oldest payment is ${late} days late. A default is your decision. It does not change the debt or book a loss.</p>${form('lenddefault',reason('Reason','cause','Say what you checked.')+(m.disputes?tick('I have checked the open payment query. The payment is still missing.','reviewed'):''),'Record a default',{kind:'danger'})}`)
+:late>=90?panel('Record a default',`<p>The oldest payment is ${late} days late. A default is your decision. It does not change the debt or book a loss.</p>${form('lenddefault',reason('Reason','cause','Say what you checked.')+(m.disputes?tick('I have checked the open payment query with Operations.','reviewed'):''),'Record a default',{kind:'danger'})}`)
 :late?panel('Too early for a default',`<p>A payment must be at least 90 days late. The oldest is ${late} days late.</p>`):'',
 !got.length?'':sheet('Receipts',['Reference','Date','Interest','Principal','Received'],got.map(r=>[`<p>${esc(r.ref)}</p>`,date(r.day),ng(r.interest),ng(r.principal),ng(r.amount)]),'',{foot:['Total','',ng(m.earned),ng(m.paid-m.earned),ng(m.paid)]}),fell?record():'')
 }
-let checks=''
+let checks='',speak
 app.use({
 pages:{lender:{queue:page(queue),evidence:page(evidence),offers:page(offers),releases:page(releases),collections:page(collections)}},
-inputs:{lendrate(el){document.getElementById('lend-preview').innerHTML=preview(rate(el.value))}},
+inputs:{lendrate(el){
+const box=document.getElementById('lend-preview');box.innerHTML=preview(rate(el.value));clearTimeout(speak)
+speak=setTimeout(()=>{const p=document.getElementById('lend-say'),f=box.querySelector('.figure'),d=box.querySelector('.facts');if(p)p.textContent=f?`${f.textContent} to repay. Payment ceiling: ${d.querySelector('dd').firstChild.textContent}.`:box.textContent},700)
+}},
 actions:{lendpay:()=>app.act({action:'release',reason:checks},{note:'Released once'})},
 forms:{
 lendask:d=>app.act({action:'request',reason:words(d.note,'note',d.item+': ')},{note:'Question sent'}),
@@ -2560,7 +2676,7 @@ const history=(x,title,top)=>sheet(title,['Due','Interest','Principal','Received
 function capital(x){
 const o=x.overdue,due=x.plan.find(p=>p.open),behind=`${missed(o.count)} total${o.count===1?'s':''} ${ng(o.total)} including unpaid interest.`
 const [label,big,text]=!x.principal?x.reserved?[['Reserved','Not released'],x.reserved]:[['Available','Nothing deployed'],x.available]
-:x.loss?[['Principal written off','Claim open'],x.loss,`The book value is ₦0. ${ng(x.claim)} is still owed. ${ng(x.recovered)} of principal has been recovered.`]
+:x.loss?[['Principal written off',x.claim?'Claim open':'Fully recovered'],x.loss,`The book value is ₦0. ${x.claim?ng(x.claim)+' is still owed.':'Nothing is owed now.'} ${ng(x.recovered)} of principal has been recovered.`]
 :!due?[['Principal repaid','Nothing owed'],x.principal]
 :x.defaulted?[['Defaulted principal','No loss booked'],x.defaulted,o.count?behind:'The unpaid balance is still owed.']
 :o.count?[['Overdue principal','No default recorded'],o.principal,behind]
@@ -2573,7 +2689,7 @@ function exposure(x){
 const o=x.overdue,use=pct(x.deployed/x.commitment),held=pct(x.reserved/x.commitment)
 return view('What is still out',facility(x),two(
 panel('Share of the ceiling in use',`<p class="figure">${use}</p><div class="fund-bar" role="img" aria-label="${use} out, ${held} reserved"><i style="width:${use}"></i><i class="held" style="width:${held}"></i></div><p>${ng(x.deployed)} of ${ng(x.commitment)} is out.${x.reserved?` ${held} is reserved for an accepted offer.`:''}</p>${table('Changes in the balance',['Capital balance','Amount'],[['Ceiling',ng(x.commitment)],['Reserved, not released',ng(-x.reserved)],['Principal released',ng(-x.principal)],['Principal repaid or recovered',ng(x.paid-x.earned)]],{foot:['Available',ng(x.available)]})}`,'lend-pair'),
-panel('Exposure now',facts(['Principal out',ng(x.deployed)+(x.loss?small('Written off, still claimed.'):'')],['Overdue principal',ng(o.principal),o.count?'bad':''],['Overdue interest',ng(o.interest),o.count?'bad':''],['Open payment queries',x.disputes+(x.disputes?small('Nothing changes until Operations matches it.'):'')])+link('#/app/losses','Compare default and loss'),'mint')),
+panel('Exposure now',facts(['Principal out',ng(x.deployed)+(x.loss&&x.claim?small('Written off, still claimed.'):'')],['Overdue principal',ng(o.principal),o.count?'bad':''],['Overdue interest',ng(o.interest),o.count?'bad':''],['Open payment queries',x.disputes+(x.disputes?small('Nothing changes until Operations matches it.'):'')])+link('#/app/losses','Compare default and loss'),'mint')),
 !o.count?'':sheet('Age of each unpaid amount',['Due','Age','Interest','Principal','Unpaid'],o.items.map(i=>[date(i.day),tag(i.late+' days late','bad'),ng(i.interest),ng(i.principal),ng(i.open)]),'',{foot:['Total','',ng(o.interest),ng(o.principal),ng(o.total)]}))
 }
 function receipts(x){
@@ -2608,6 +2724,7 @@ return {}
 const $ui_operations_mjs=(()=>{
 const {users,businesses,desk,allocate,receiptFor,matchReceipt}=$engine_mjs;
 const {app,nextCard,lead}=$ui_app_mjs;
+const {firstTicket}=$ui_guide_mjs;
 const {esc,ng,kobo,date,ticketNo,card,table,facts,link,act,btn,tag,notice,pairs,pair,details,field,money,area,tick,form,eyebrow}=$ui_kit_mjs;
 const kinds={payment:'Payment query',decision:'Decision query',other:'Support query',return:'Returned file'}
 const outcomes={matched:'Matched to an entry',unmatched:'Not matched',answered:'Answered',returned:'Returned with a reason'}
@@ -2643,7 +2760,7 @@ return (t.kind==='return'?'':quote('The buyer wrote',t.q))+(['Answered','Resolve
 const about=t=>said(t)+pairs(t.receipt&&[pair('Reported receipt',esc(t.receipt.ref)+' · '+date(t.receipt.day)),pair(...posted(t))],pair('Opened',date(t.day)),live(t)?pair('Reply due',date(t.due)+' · '+due(t),/late/.test(due(t))?'bad':''):pair('Outcome',outcomes[t.outcome]),pair('Handler',t.owner||'No one yet'))
 const history=t=>trail('History of '+ticketNo(t),t.log)
 function queue(){
-const s=app.state,a=s.case,m=s.stats,n=app.next,id=s.tickets.findIndex(live),t=s.tickets[id],late=m.overdue.total
+const s=app.state,a=s.case,m=s.stats,n=app.next,id=firstTicket(s.tickets),t=s.tickets[id],late=m.overdue.total
 const rows=s.tickets.filter(live).map(x=>[ticketNo(x),kinds[x.kind]+' · '+x.status,due(x),link('#/app/complaints/'+x.no,'Open the ticket')])
 if(a?.status==='Verification')rows.push(['Shop file',esc(s.org.name),'Before any quote',link('#/app/verification','Check the shop')])
 if(m.defaulted)rows.push(['Default',ng(m.book)+' on the books','Needs a decision',link('#/app/reconciliation','Review the write-off')])
@@ -2652,7 +2769,7 @@ if(t){
 const r=t.receipt,c=t.checks,none=c.journal&&c.journal!=='Entry found'
 sub=['Case 024 / '+ticketNo(t),kinds[t.kind],t.owner||'No handler yet',due(t).replace(/^(Due|\d)/,x=>'Reply '+x.toLowerCase())].join(' · ')
 top=nextCard(r?{label:['Disputed payment','Reported by the buyer'],big:ng(r.amount),text:entry(t)?esc(r.ref)+' is in the journal. Check the amount before you reply.':`No matching posting yet. Keep the ${late?'overdue ':''}balance unchanged.`}:{label:[ticketNo(t),kinds[t.kind]],big:due(t),text:esc(t.again||t.q)})
-detail=`<div class="two">${card(r?`<h2>Reconciliation checklist</h2>${table('Reconciliation checklist',['Evidence','Status'],[['Sample reference',esc(r.ref)],['Case journal',none?`<span class="loss">${c.journal}</span>`:c.journal||'Not checked yet'],['Independent receipt',c.receipt||'Not requested'],['Second review',c.second||'Pending'],posted(t).slice(0,2)])}${link('#/app/reconciliation','Open the balanced journal')}`:`<h2>What the buyer asked</h2>${about(t)}`,'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status',t.status],['Assigned to',t.owner||'No one yet'],['Next step',steps(t).now[1]])}${/^(Ack|Ass|Ans)/.test(t.status)?act(`ops-write:${id}:reply`,'Preview reply'):link('#/app/complaints','Open the ticket')}`,'mint')}</div>`
+detail=`<div class="two">${card(r?`<h2>Reconciliation checklist</h2>${table('Reconciliation checklist',['Evidence','Status'],[['Sample reference',esc(r.ref)],['Case journal',none?`<span class="loss">${c.journal}</span>`:c.journal||'Not checked yet'],['Independent receipt',c.receipt||'Not requested'],['Second review',c.second||'Pending'],posted(t).slice(0,2)])}${link('#/app/reconciliation','Open the balanced journal')}`:`<h2>What the buyer asked</h2>${about(t)}`,'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status',t.status],['Assigned to',t.owner||'No one yet'],['Next step',steps(t).now[1]])}${steps(t).now[0]==='reply'?act(`ops-write:${id}:reply`,'Preview reply'):link('#/app/complaints/'+t.no,'Open the ticket')}`,'mint')}</div>`
 }else top=nextCard({label:['Case 024'],big:n.state==='verification'?esc(s.org.name):n.state==='default'?ng(m.book)+' on the books':late?ng(late)+' overdue':'No open work'})
 return {title:n.title,sub,body:`<div class="stack">${top}${detail}${card(`<h2>Everything open</h2>${rows.length?table('Everything open',['Item','Details','Due','Action'],rows,{right:[3]}):'<p>Nothing is open. Shop files, tickets and write-off decisions appear here.</p>'}`,'ops-mid')}</div>`}
 }
@@ -2678,7 +2795,7 @@ const all=app.state.tickets.map((t,id)=>({t,id})),at=+app.route.arg,open=all.fil
 return {title:many(open.length,'open ticket'),sub:'Closing a query never posts money. Record a missing payment under Reconciliation with its own reference.',body:`<div class="stack">${open.map((x,i)=>ticket(x.t,x.id,!i)).join('')}${shut.length||!open.length?card(`<h2>Closed tickets</h2>${shut.map(({t})=>details(ticketNo(t)+' · '+outcomes[t.outcome],about(t)+history(t),t.no===at)).join('')||'<p>None yet. The buyer can query a payment or ask a question from their own pages.</p>'}`):''}<div>${link('#/app/reconciliation','Go to Reconciliation')}</div></div>`}
 }
 function write(arg){
-const [id,kind]=arg.split(':'),t=app.state.tickets[id],key=arg+t.no+t.log.length,ref=t.receipt?.ref,seen=t.checks.journal
+const [id,kind]=arg.split(':'),t=app.state.tickets[id],key=[arg,t.no,app.state.version].join(),ref=t.receipt?.ref,seen=t.checks.journal&&matchReceipt(app.state.case?.receipts,t.receipt)
 if(draft.key!==key)draft={key,answer:!ref?'':!seen?`We are checking ${ref}. Your balance stays the same until we find a match.`:seen==='Entry found'?`We found ${ref} in your case. Your balance already includes it.`:entry(t)?`We found ${ref} for ${ng(entry(t).amount)}, not ${ng(t.receipt.amount)}. Your balance includes the amount we found.`:`We found no entry for ${ref}, so your balance has not changed. Reopen this ticket if you have new details.`,outcome:!ref?'answered':seen==='Entry found'?'matched':'unmatched'}
 app.popup((kind==='reply'?'Reply on ':'Resolve ')+ticketNo(t),form('ops-draft:'+arg,(kind==='reply'?'':pairs(pair('Outcome',outcomes[draft.outcome])))+area('Answer to the buyer','answer',draft.answer,{hint:'Up to 240 characters.',attrs:'maxlength="240"'}),'Preview the reply'))
 }
@@ -2776,6 +2893,7 @@ const short=k=>users[k].name.split(' ')[0]
 const quote=k=>{order??=seed('offers').case;return economics({amount:order.amount,bps:order.offers[k].bps,...order.order})}
 const upTo=(q,day,late)=>{const due=q.instalments.filter(i=>i.day<=day),sum=l=>l.reduce((n,i)=>n+i.amount,0),paid=sum(late?due.slice(0,1):due);return {last:due.at(-1),paid,missed:sum(due)-paid}}
 const result=k=>{const q=quote(k);return `${short(k)} totals ${ng(q.total)}. After ${ng(q.costs)} of other costs, this order makes a ${ng(Math.abs(q.profit))} ${q.profit<0?'loss':'profit'}.`}
+const matched='<p>These are sample records. A matching record does not prove that money moved.</p>'
 const records='<p><b>A payment record cannot establish that every item arrived.</b></p>'
 const fee=q=>`<p>The lender pays an illustrative fee of ${ng(q.fee)}. It is separate from the owner’s charge.</p>`
 const future='<b>Future option. Not a current feature.</b>'
@@ -2786,13 +2904,13 @@ const proofs=[
 q=>`<p>The supplier asks for ${ng(q.amount)}. The owner expects to sell the stock for more.</p>${facts(['Stock cost on the invoice',ng(q.amount)],['Sales the owner expects',ng(q.sales)],['Margin before expenses',ng(q.margin)])}`,
 q=>`${pick('Lender','bank',['cedar','Cedar Finance'],['grove','Grove Credit'])}${facts([short(t.bank)+'’s charge',ng(q.charge)],['Total to repay',ng(q.total)])}${fee(q)}${pick('Offer','accepted',['','Not accepted yet'],['true','Offer accepted'])}<p>${t.accepted?`One proposed naira payment of ${ng(q.amount)} would go from ${users[t.bank].name} to the supplier. ${future}`:'No payment to the supplier is proposed before the owner accepts.'}</p>`,
 ()=>`${pick('Delivery','missing',['','All cartons arrived'],['true','One is missing'])}${facts(['Cartons on the invoice',cartons],['Cartons on the sample delivery note',cartons-t.missing,t.missing?'bad':''])}<p>${t.missing?tag('Reconciliation paused','bad')+'Ask the supplier about the missing carton first.':tag('Counts agree')+'The two records can be compared.'}</p>${records}`,
-q=>{const s=upTo(q,t.day,t.late);return `${pick('Day','day',['30','Day 30'],['60','Day 60'],['90','Day 90'])}${pick('Payments','late',['','Paid on time'],['true','Two missed'])}${facts([`Due ${date(s.last.day)}`,ng(s.last.amount)+' '+(t.late&&t.day>30?tag('Missed','bad'):tag('Received'))],['Received so far',ng(s.paid)],['Missed so far',ng(s.missed),s.missed?'bad':''])}<p><b>${result(t.bank)}</b></p>`}
+q=>{const s=upTo(q,t.day,t.late);return `${pick('Day','day',['30','Day 30'],['60','Day 60'],['90','Day 90'])}${pick('Payments','late',['','Paid on time'],['true','Two missed'])}${facts([`Due ${date(s.last.day)}`,ng(s.last.amount)+' '+(t.late&&t.day>30?tag('Missed','bad'):tag('Received'))],['Received so far',ng(s.paid)],['Missed so far',ng(s.missed),s.missed?'bad':''])}<p><b>${result(t.bank)}</b></p>${matched}`}
 ]
 const line=()=>{
 const q=quote(t.bank),s=upTo(q,t.day,t.late)
 return [`The invoice is ${ng(q.amount)}. Expected sales are ${ng(q.sales)}.`,`${users[t.bank].name}. The charge is ${ng(q.charge)}.${t.accepted?' One proposed payment to the supplier is shown. Future option, not a current feature.':''}`,t.missing?'One carton is missing. Reconciliation is paused.':`Both records show ${cartons} cartons.`,`Day ${t.day}. ${ng(s.paid)} received, ${ng(s.missed)} missed.`][t.stop]
 }
-const describe=()=>`A small shop on a glass plinth, joined by a ring of light to the supplier’s boxes, a lender, a calendar and a receipt. ${names[t.stop]}. ${line()}`
+const describe=()=>`A small shop on a glass plinth, joined by a ring of light to the supplier’s boxes, a lender${t.mode==='live'?', a calendar':''} and a receipt. ${names[t.stop]}. ${line()}`
 const steps=()=>`<ol class="tour-stops">${names.map((n,i)=>`<li${i===t.stop?' class="on"':''}><button type="button" data-act="tour:stop:${i}" ${i===t.stop?'aria-current="step"':''}><span>0${i+1}</span>${n}</button>${i===t.stop?`<div class="tour-proof">${proofs[i](quote(t.bank))}</div>`:''}</li>`).join('')}</ol><div class="tour-nav">${t.stop?key('back','Back'):''}${t.stop<3?btn('tour:next','Next: '+names[t.stop+1].toLowerCase(),{icon:'arrow',kind:t.mode==='live'?'small leaf':'small'}):''}${link('#/tour/text','Read as text')}</div>`
 const full=()=>$('.tour.full')
 const sound=' The still tour has every fact and control.'
@@ -2804,13 +2922,13 @@ loading:`<p>Loading the 3D scene. The still tour works while you wait.</p>${key(
 live:`<p id="tour-keys">Drag to turn. Select an object or use the left and right arrow keys to change stop.</p>${key('still','Use the still picture')}`
 }[t.mode]}</div><div class="tour-tools" role="group" aria-label="View">${key('out','−','aria-label="Zoom out"')}<output>${t.zoom}×</output>${key('in','+','aria-label="Zoom in"')}${key('reset','Reset')}${key('full',full()?'Exit full screen':'Full screen')}</div>`
 }
-const shell=()=>`<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close','Close tour','x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Interactive concept','Demo only')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p><div id="tour-steps"></div></div><div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic"><img src="${art('scene')}" width="900" height="900" alt=""></div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div><p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
+const shell=()=>`<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close','Close tour','x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Interactive concept','Demo only')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p></div>${(x=>matchMedia('(max-width:999px)').matches?x.reverse():x)(['<div id="tour-steps"></div>',`<div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic"><img src="${art('scene')}" width="900" height="900" alt=""></div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div>`]).join('')}<p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
 const say=x=>{const p=$('#tour-say');if(p)p.textContent=x}
 const shown=()=>({...t,cost:ng(quote(t.bank).amount)})
 function draw(){
 const root=$('.tour'),view=$('.tour-view'),was=document.activeElement.dataset.act;if(!root)return
 root.dataset.mode=t.mode;$('#tour-steps').innerHTML=steps();$('.tour-bar').innerHTML=bar()
-view.dataset.at=t.wide?'all':t.stop;view.style.setProperty('--z',t.zoom);$('#tour-alt').textContent=describe()
+view.dataset.at=t.wide?'all':t.stop===3&&t.late&&t.day>30?'missed':t.stop;view.style.setProperty('--z',t.zoom);$('#tour-alt').textContent=describe()
 view.tabIndex=t.mode==='live'?0:-1
 if(was&&!root.contains(document.activeElement)){
 (root.querySelector(`[data-act="${was}"]`)||(/next|back/.test(was)?$('.tour-nav button'):view)).focus({preventScroll:true})
@@ -2818,7 +2936,12 @@ if(was&&!root.contains(document.activeElement)){
 scene?.set(t.stop,shown())
 }
 const tell=(x=line())=>{draw();say(x)}
-function choose(i){if(names[i]){t.stop=i;t.wide=false;tell(`Stop ${i+1} of 4. ${names[i]}. ${line()}`)}}
+function choose(i){
+if(!names[i])return
+t.stop=i;t.wide=false;tell(`Stop ${i+1} of 4. ${names[i]}. ${line()}`)
+const on=$('.tour-stops .on'),view=$('.tour-view'),lid=getComputedStyle(view).position==='sticky'?view.getBoundingClientRect().bottom:0
+if(on.getBoundingClientRect().top<lid)on.scrollIntoView({block:'start'})
+}
 function zoom(d){t.zoom=Math.min(2,Math.max(1,t.zoom+d));scene?.zoom(t.zoom);tell(`Zoom ${t.zoom}×${t.zoom===2?'. Closest view.':t.zoom===1?'. Widest view.':''}`)}
 function still(note=''){run++;file?.remove();file=null;scene?.dispose();scene=null;t.mode='still';t.note=note}
 function load(){
@@ -2839,10 +2962,10 @@ const root=$('.tour'),on=root.classList.toggle('full')
 try{await(on?root.requestFullscreen():document.exitFullscreen())}catch{}
 draw()
 }
-function leave(){back=from||{hash:''};if(/^#[^/]/.test(back.hash))location.hash=back.hash;else app.go(back.hash)}
+function leave(){back=from||{hash:''};location.replace(back.hash||'#/')}
 const acts={
 stop:i=>choose(+i),next:()=>choose(t.stop+1),back:()=>choose(t.stop-1),
-set(x){const [k,v]=x.split(':');t[k]=k==='bank'?v:k==='day'?+v:!!v;if(k==='bank')t.accepted=false;t.wide=false;tell()},
+set(x){const [k,v]=x.split(':');t[k]=k==='bank'?v:k==='day'?+v:!!v;if(k==='bank')t.accepted=false;if(k==='late'&&v)t.day=90;t.wide=false;tell()},
 load,still(){still();tell('Still picture shown.')},
 in:()=>zoom(.25),out:()=>zoom(-.25),reset(){t.wide=true;t.zoom=1;scene?.reset();tell('Zoom 1×. Widest view.')},
 full:screen,close:leave
@@ -2859,7 +2982,7 @@ const c=quote('cedar'),g=quote('grove'),row=(l,k)=>[l,ng(c[k]),ng(g[k])]
 const parts=[proofs[0](c),
 table('What each lender charges',['Amount','Cedar','Grove'],[row('Charge','charge'),row('Total to repay','total')])+fee(c)+`<p>If the owner accepts, one proposed naira payment of ${ng(c.amount)} would go from the lender to the supplier. ${future}</p>`,
 `<p>The invoice lists ${cartons} cartons. If the sample delivery note shows ${cartons-1}, pause and ask the supplier about the missing carton first.</p>${records}`,
-table('Cedar payments by day',['Day','Due','Received if paid on time','Missed after one payment'],c.instalments.map(i=>['Day '+i.day,ng(i.amount),ng(upTo(c,i.day).paid),ng(upTo(c,i.day,true).missed)]))+`<p><b>${result('cedar')}</b></p><p>${result('grove')}</p>`]
+[['Cedar',c],['Grove',g]].map(([k,q])=>table(k+' payments by day',['Day','Due','Received if paid on time','Received if two are missed','Missed'],q.instalments.map(i=>{const late=upTo(q,i.day,true);return [`Day ${i.day}, ${date(i.day)}`,ng(i.amount),ng(upTo(q,i.day).paid),ng(late.paid),ng(late.missed)]}))).join('')+`<p><b>${result('cedar')}</b></p><p>${result('grove')}</p>${matched}`]
 return `<div class="tour-text"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo()}</a>${link('#/tour','Open the picture tour')}</header><main id="workspace"><h1 tabindex="-1">From invoice to repayment.</h1><p>One fictional ₦2 million order, in four steps. No money moves.</p>${parts.map((p,i)=>`<section><h2>${names[i]}</h2>${p}</section>`).join('')}${act('tour:close','Close the tour','x')}</main></div>`
 }
 app.use({
@@ -2884,7 +3007,7 @@ return {}
 })();
 const $ui_demo_mjs=(()=>{
 const {users,seed,change,project,businesses}=$engine_mjs;
-const {createStore,KEY,CLEARED}=$ui_store_mjs;
+const {createStore,KEY,CLEARED,conflictText,blockedText}=$ui_store_mjs;
 const {samples}=$ui_guide_mjs;
 const {app,start,menus}=$ui_app_mjs;
 const {btn,date,notice,link,ico}=$ui_kit_mjs;
@@ -2900,17 +3023,22 @@ const store=createStore({session,local,tell:x=>{if(x==='conflict')app.stale=true
 app.store=store;Object.defineProperty(app,'saving',{get:()=>store.status})
 const show=()=>visit.role&&store.has(visit.slot)?project(store.read(visit.slot),visit.role):{actor:null}
 const host={
-act(data,{as}={}){
+async act(data,{as}={}){
 const full=change(store.read(visit.slot),as||visit.role,data,now())
 store.commit(visit.slot,full,now());app.forget()
+if(store.remembered){
+await new Promise(ok=>setTimeout(ok,50))
+if(store.changed(visit.slot))throw Object.assign(Error(conflictText),{code:'conflict'})
+}
 return show()
 },
 reload(){store.reload();const s=show();if(!s.actor)app.leave();return s},
 data(name){return name==='facilities'?portfolioView(visit.role||'guest'):globalThis.VALO_DATA[name]}
 }
 app.enter=async({slot='tour',role='sme',stage='offers',shop=businesses[0],profile=null,fresh=false,go=null}={})=>{
-store.reload() // Another tab may have saved a newer copy.
+if(!fresh)store.reload() // Another tab may have saved a newer copy. Starting fresh never replaces one unseen.
 if(fresh||!store.has(slot))store.create(slot,{full:seed(stage,shop),profile:{...profile,stage,shop:shop.name},at:now(),replace:fresh})
+store.opened(slot,role)
 visit={role,slot};remember();app.stale=false;app.cache={};app.state=show()
 app.go('app/'+(go||menus[role].home))
 }
@@ -2918,7 +3046,7 @@ app.leave=()=>{store.leave();visit={role:null,slot:null};try{session.removeItem(
 app.current=()=>({...visit,profile:visit.slot&&store.has(visit.slot)?store.profile(visit.slot):null})
 const changed=()=>{const p=store.profile(visit.slot);return store.read(visit.slot).version!==seed(p?.stage||'offers').version}
 const people=[['sme','store'],['cedar','cedar'],['grove','grove'],['fund','chart'],['ops','shield']]
-const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example.</p><p><b>What stays</b> is the code in this file. Other tabs keep what they already show until you reload them. The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
+const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
 function controls(){
 const s=app.state,m=s.stats||{},moves=m.outstanding>0&&!app.stale
 app.popup('Demo controls',`<div class="stack controls">
@@ -2929,8 +3057,8 @@ app.popup('Demo controls',`<div class="stack controls">
 <section><h3>Saving</h3>${saving()}<details><summary>What survives a reset?${ico('plus',16)}</summary><div class="inner">${survives}</div></details></section>
 <section><h3>Evidence and research</h3><div class="links">${[['lab','Cedar receipt replay'],['triage','Memo triage example'],['facilities','Three sample facilities'],['routes','Funding routes compared'],['decisions','Before any live pilot']].map(([k,l])=>link('#/app/'+k,l)).join('')}</div></section></div>`,{wide:true})
 }
-const saving=()=>store.status==='blocked'?notice('This browser blocked saving. The demo runs in this tab only.','bad')
-:`<label class="check"><input type="checkbox" data-input="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
+const saving=()=>store.status==='blocked'?notice(blockedText,'bad')
+:`<label class="check"><input type="checkbox" data-input="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small" role="status">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
 app.use({
 views:{library:reading},
 inputs:{
@@ -2960,10 +3088,14 @@ store.create(visit.slot,{full:seed(stage,shop),profile:{...p,stage},at:now(),rep
 app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
 }
 addEventListener('storage',ev=>{
-if(ev.key!==KEY&&ev.key!==null||!visit.slot)return
+if(ev.key!==KEY&&ev.key!==null)return
+if(app.route?.view==='clear')return app.render() // It lists what clearing would remove.
+if(!visit.slot)return
 const was=store.status,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
-if((store.changed(visit.slot,cleared)||store.status!==was)&&app.role)app.render()
+if(store.changed(visit.slot,cleared)&&cleared)app.stale='cleared'
+if((app.stale||store.status!==was)&&app.role&&app.route.view==='app')app.render()
 })
+addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
 globalThis.VALO_ART??={}
 for(const i of document.querySelectorAll('#root img[data-art]'))globalThis.VALO_ART[i.dataset.art]=i.src
 try{const v=JSON.parse(session.getItem(VISIT));if(v&&Object.hasOwn(users,v.role)&&store.has(v.slot))visit=v}catch{}

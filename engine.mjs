@@ -49,29 +49,41 @@ export function assess(rows,shock=10) {
   let inflow=median(sales),outflow=median(rows.map(r=>r[5])),debt=Math.max(...rows.map(r=>r[6]))
   let stressed=floor(inflow*(100-shock)),stress=stressed-outflow*100-debt*100
   let cap=Math.max(0,floor(stress*2/3))
-  return {sales,inflow,outflow,debt,shock,stressed,stress,cap,max:Math.min(1000000000,floor(cap*3/109)*100)}
+  // The largest order whose first payment, at an illustrative 9%, stays within the ceiling. Rounding can hide the last naira.
+  let max=floor(cap*3/109)*100
+  if(max&&Math.round((max+100)*109/300)<=cap)max+=100
+  return {sales,inflow,outflow,debt,shock,stressed,stress,cap,max:Math.min(1000000000,max)}
 }
 // Reads a pasted statement and names the row, the problem and the fix. Nothing is guessed or repaired.
 export function readStatement(text) {
-  const errors=[],rows=[]
-  const lines=String(text).trimEnd().split(/\r?\n/)
+  const errors=[],rows=[],lines=String(text).replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/)
   const names=['Gross credits','Transfers','Duplicates','Reversals','Loan proceeds','Expenses','Debt']
-  const count=Math.max(6,lines.length)
-  for(let i=0;i<count;i++){
-    const month=months[i]||'Extra',at={line:i+1,month}
-    if(i>5){errors.push({...at,problem:'Only six months are used.',fix:'Remove row '+(i+1)+'.'});continue}
-    const raw=(lines[i]||'').trim()
-    if(!raw){errors.push({...at,problem:'This row is empty.',fix:'Add '+month+' followed by 7 amounts.'});continue}
-    const [mo,...cells]=raw.split(',').map(x=>x.trim())
-    if(mo!==month){errors.push({...at,problem:'Expected '+month+' but found “'+mo.slice(0,12)+'”.',fix:'Keep the months in order from Jul to Dec.'});continue}
-    if(cells.length!==7){errors.push({...at,problem:'Found '+cells.length+' amounts. Each month needs 7 amounts.',fix:'Use 0 where there is nothing to record.'});continue}
+  const say=(line,month,problem,fix)=>{errors.push({line,month,problem,fix})}
+  if(lines.length>40){say(1,'Statement','Found '+lines.length+' rows.','Keep six rows, one for each month from Jul to Dec.');return {rows:null,errors}}
+  const word=x=>(x?.trim().replace(/^["']/,'').match(/^[a-z]+/i)?.[0]||'').slice(0,3).toLowerCase(),is=(x,m)=>word(x)===m?.toLowerCase()
+  let at=0 // The month expected next. A heading or a stray empty line does not move it.
+  lines.forEach((full,i)=>{
+    const raw=full.trim(),n=i+1,month=months[at],after=lines.slice(i+1)
+    if(!raw&&(at>5||is(after.find(x=>x.trim()),month)))return say(n,'Empty line','This line has no figures.','Delete it.')
+    if(raw&&!at&&!/\d/.test(raw)&&after.some(x=>is(x,month)))return say(n,'Heading','This line has no figures.','Delete it.')
+    if(at>5)return say(n,'Extra','Only six months are used.','Remove this row.')
+    if(!raw){at++;return say(n,month,'This row is empty.','Add '+month+' followed by 7 amounts.')}
+    // A month left out is named once. The months after it are still checked.
+    const next=months.findIndex(m=>is(raw,m))
+    if(next>at&&!after.some(x=>is(x,month)||is(x,months[next])))while(at<next){say(n,months[at],'This month is missing.','Add '+months[at]+' followed by 7 amounts, above row '+n+'.');at++}
+    const name=months[at++],[mo,...cells]=raw.split(',').map(x=>x.trim())
+    if(!is(raw,name))return say(n,name,'Expected '+name+' but found “'+mo.slice(0,12)+'”.','Keep the months in order from Jul to Dec.')
+    if(/[\t;"']/.test(raw))return say(n,name,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
+    if(mo!==name)return say(n,name,'Expected '+name+' but found “'+mo.slice(0,12)+'”.','Write the month as '+name+', followed by a comma.')
+    if(cells.length!==7)return say(n,name,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
     const wrong=cells.findIndex(x=>!/^\d+$/.test(x))
-    if(wrong>=0){errors.push({...at,problem:names[wrong]+' is not a whole naira amount.',fix:'Remove signs, letters, spaces and decimals.'});continue}
+    if(wrong>=0)return cells[wrong]?say(n,name,names[wrong]+' is not a whole naira amount.','Remove signs, letters, spaces and decimals.'):say(n,name,names[wrong]+' has no amount.','Enter 0 if there is nothing to record.')
     const row=cells.map(Number),big=row.findIndex(v=>v>1e9)
-    if(big>=0){errors.push({...at,problem:names[big]+' is above 1 billion.',fix:'Enter naira, not kobo.'});continue}
-    if(row[1]+row[2]+row[3]+row[4]>row[0]){errors.push({...at,problem:'Excluded receipts are larger than gross credits.',fix:'Check that no receipt is excluded twice.'});continue}
+    if(big>=0)return say(n,name,names[big]+' is above 1 billion.','Enter naira, not kobo.')
+    if(row[1]+row[2]+row[3]+row[4]>row[0])return say(n,name,'Excluded receipts are larger than gross credits.','Check that no receipt is excluded twice.')
     rows.push(row)
-  }
+  })
+  for(let n=lines.length;at<6;at++)say(++n,months[at],'This month is missing.','Add '+months[at]+' followed by 7 amounts.')
   return {rows:errors.length?null:rows,errors}
 }
 export function terms(amount,bps) {
@@ -135,8 +147,19 @@ export function choices(view) {
   const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':waiting.length&&!held.length?'waiting':stopped.length?'paused':'declined'
   return {state,live,held,stopped,waiting,declined,lowest:state==='two'?x[0]:null,saving:state==='two'?y[1].total-x[1].total:0}
 }
+// Who must move the case next, as a role word only. Accounts that cannot see the file still learn who they wait for.
+function turn(s,actor) {
+  const a=s.case,off=k=>s.paused.includes(k)
+  if(!a||banks.includes(actor)&&!s.selected.includes(actor))return 'sme'
+  if(a.status==='Verification')return 'ops'
+  if(banks.includes(actor))return 'none'
+  if(a.chosen)return a.funded?'sme':off(a.chosen)?'ops':'lender'
+  if(Object.keys(a.requests).some(k=>!off(k)))return 'sme'
+  const {state}=choices({...s,unavailable:s.paused})
+  return state==='waiting'?'lender':state==='paused'?'ops':'sme'
+}
 // One receipt reference, however it was typed. Case, spaces, invisible characters and dash styles do not make a new one.
-const refKey=ref=>ref.normalize('NFKC').replace(/[\s\p{Cf}]/gu,'').replace(/\p{Pd}/gu,'-').toUpperCase()
+const refKey=ref=>ref.normalize('NFKC').replace(/[\s\p{Cf}\p{Default_Ignorable_Code_Point}]/gu,'').replace(/[\p{Pd}\u2212]/gu,'-').toUpperCase()
 export const receiptFor=(receipts,ref)=>(receipts||[]).find(r=>refKey(r.ref)===refKey(ref))
 // Compares a reported receipt with the case journal. Reference and amount must both agree.
 export const matchReceipt=(receipts,x)=>{const r=receiptFor(receipts,x.ref);return !r?'No matching entry':r.amount===x.amount?'Entry found':'Amount differs'}
@@ -350,7 +373,7 @@ export function change(previous,actor,d,at=null) {
       t.answer=line(d.answer,240);t.outcome=t.kind==='payment'?d.outcome:'answered';t.status='Resolved';note(t,'Resolved');event='Support case resolved';break}
     case 'reopen':{
       const t=ticket(sme,['Resolved'])
-      t.status='Reopened';t.due=s.day+2;t.checks={};t.again=line(d.text,240);note(t,'Reopened by the owner');event='Support case reopened';break}
+      t.status='Reopened';t.due=s.day+2;t.checks={};t.outcome='';t.again=line(d.text,240);note(t,'Reopened by the owner');event='Support case reopened';break}
     default: check(false,'Unknown action.')
   }
   s.version++
@@ -398,7 +421,7 @@ export function project(s,actor) {
   let v={actor,version:s.version,day:s.day,stats:summary(s)}
   if(actor==='fund') {
     if(!s.case?.chosen)v.stats.status='Undeployed'
-    return v
+    return {...v,turn:turn(s,actor)}
   }
   if(actor==='ops')return {...structuredClone(s),...v}
   // The treasury envelope stays with treasury and operations.
@@ -411,6 +434,6 @@ export function project(s,actor) {
     return {...copy,...v}
   }
   let a=s.case
-  if(!a||!s.selected.includes(actor)||a.status==='Verification'||(a.chosen&&a.chosen!==actor))return {actor,version:s.version,day:0}
+  if(!a||!s.selected.includes(actor)||a.status==='Verification'||(a.chosen&&a.chosen!==actor))return {actor,version:s.version,day:s.day,turn:turn(s,actor)}
   return structuredClone({...v,org:s.org,rows:s.rows,case:{...a,inputs:inputsFor(a,actor),offers:a.offers[actor]?{[actor]:a.offers[actor]}:{},requests:a.requests[actor]?{[actor]:a.requests[actor]}:{},declines:a.declines[actor]?{[actor]:a.declines[actor]}:{},notes:a.notes.filter(n=>n.bank===actor),reviews:a.reviews.filter(r=>r.bank===actor).map((r,i)=>({...r,no:i+1}))}})
 }

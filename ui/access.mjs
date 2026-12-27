@@ -21,8 +21,8 @@ const digits=(who,n)=>n===1?'471928':String(1e5+(who.charCodeAt(2)*7919+who.leng
 const current=who=>issued[who]||digits(who,0)
 const spaced=code=>[...code].join(' ')
 const fill=(code,at=Date.now())=>{now={who:now.who,code,owner:now.who,at}}
-const roleOf=id=>{const r=people[id]?id:app.store.profile(id)?.role;return people[r]?r:'sme'}
-const nameOf=x=>people[roleOf(x.id)][0]+' · '+esc(x.full.org?.name||'New shop')
+const roleOf=(id,p=app.store.has(id)?app.store.profile(id):null)=>{const r=people[id]?id:p?.role;return people[r]?r:'sme'}
+const nameOf=x=>people[roleOf(x.id,x.profile)][0]+' · '+esc(x.full.org?.name||'New shop')
 const progress=x=>{
   const s=summary(x.full).status,n=Object.keys(x.full.case?.offers||{}).length
   return date(x.full.day)+' · '+({Verification:'Being checked',Review:n>1?samples.offers:n?'One offer ready':samples.review}[s]||s)
@@ -95,11 +95,11 @@ function register(arg){
     +link('#/register/2','Edit sample details',''),'register/2')
 }
 const clear=()=>screen('Clear this demo?','This removes the saved sample profiles, orders and progress from this browser.',notice('<b>This cannot be undone.</b><p>It leaves the authenticated local edition and its records untouched.</p>','bad')
-  +card('<h2>What will be removed</h2>'+(app.store.list().map(x=>row(x)).join('')||'<p>Nothing is saved. You can still clear anything left by an earlier edition.</p>'))
+  +card('<h2>What will be removed</h2>'+(app.store.all().map(x=>row(x,x.device?'<p class="small">Saved on this device by another tab.</p>':'')).join('')||'<p>Nothing is saved. You can still clear anything left by an earlier edition.</p>'))
   +`<div class="error" role="alert" hidden></div>${btn('access-stay','Keep my demo',{wide:true})}${btn('access-clear','Clear saved examples',{kind:'danger',wide:true})}`)
 // Reload first, because another tab may have changed or cleared the saved copy.
 async function reopen(id,fresh=false){
-  app.store.reload()
+  if(!fresh)app.store.reload()
   if(!app.store.has(id)){await app.render();throw Error('That example is no longer saved.')}
   const p=app.store.profile(id)||{}
   await app.enter({slot:id,role:roleOf(id),stage:p.stage,shop:businesses.find(b=>b.name===p.shop),profile:p,fresh})
@@ -123,7 +123,7 @@ app.use({
     'access-clear'(){
       const left=app.store.clear();app.leave()
       if(left.length)throw Error('Some saved data could not be removed from '+left.join(' and ')+'. Clear it in your browser settings.')
-      app.go('');app.say('Demo cleared. Nothing is saved.')
+      app.go('');app.say('Demo cleared in this tab and on this device.')
     }
   },
   inputs:{
@@ -158,7 +158,7 @@ app.use({
       app.store.reload()
       if(draft.key!==key||!app.store.has(draft.id)){draft.key=key;draft.id='p-'+(1+Math.max(0,...made().map(x=>+x.id.slice(2)||0)))}
       await app.enter({slot:draft.id,role,stage,shop:businesses[draft.shop],profile:{alias:people[role][0],role}})
-      app.say('Demo profile created. You are the '+menus[role].label.toLowerCase()+'.')
+      app.say('Demo profile created. You are now in the '+menus[role].label+' workspace.')
     }
   },
   after({view}){

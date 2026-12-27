@@ -82,6 +82,7 @@ def evaluate():
             'Keyword rules were picked by hand from the same 40 training memos, then frozen.',
             'The 60 holdout memos were written after that, 15 for each class.',
             'Each method was scored once. Nothing was tuned afterwards.',
+            'The files were added to the project together, so this order rests on the author’s word.',
         ],
         'limits': [
             'One author wrote the rules, the memos and the labels. No second person checked the labels.',

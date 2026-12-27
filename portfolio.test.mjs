@@ -108,7 +108,7 @@ test('V16 the register covers each decision and the document mirrors it',()=>{
   assert.ok(register.length<=10)
   for(const r of register){
     assert.match(r.owner,/( lead|counsel|Founder)$/);assert.ok(r.evidence.length>1&&r.stops)
-    assert.equal(r.status,'Open. No decision recorded.')
+    assert.match(r.status,/^(Open\. No decision recorded\.|Decided on \d)/)
     const part=doc.split('\n## ').find(p=>p.startsWith(topics.indexOf(r.topic)+1+'. '+r.topic))
     for(const line of [r.decision,r.owner,...r.evidence,r.status,r.stops])assert.ok(part?.includes(line),r.topic+': '+line)
   }
@@ -118,11 +118,12 @@ test('V16 the register covers each decision and the document mirrors it',()=>{
 })
 test('V15 the study kit states that nothing has been run and keeps the backlog’s pass rules',()=>{
   const doc=file('docs/First-user-study.md'),csv=file('docs/first-user-results.csv').trim().split('\n')
-  assert.match(doc.split('\n').slice(0,4).join('\n'),/No sessions have been run/)
-  assert.match(doc,/At least four of the five\*\* find the tour without help/)
-  assert.match(doc,/At least four of the five\*\* explain Cedar’s total without help/)
+  assert.match(doc.split('\n').slice(0,4).join('\n'),/No sessions have been run|Sessions run on \d/)
+  assert.match(doc,/At least four of the five\*\* do both without help: find the tour and explain Cedar’s total/)
   assert.match(doc,/All five\*\* recognise a simulation/)
-  assert.equal(csv.length,6)
-  csv.slice(1).forEach((row,i)=>assert.equal(row,(i+1)+','.repeat(csv[0].split(',').length-1)))
+  // While the document says that nothing was run, no row may hold a result.
+  const wide=csv[0].split(',').length
+  if(/No sessions have been run/.test(doc))csv.slice(1).forEach((row,i)=>assert.equal(row,(i+1)+','.repeat(wide-1)))
+  assert.ok(csv.length>=6)
   assert.doesNotMatch(csv[0],/name|phone|email/i)
 })

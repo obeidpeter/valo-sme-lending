@@ -66,7 +66,7 @@ with chromium() as b:
     s.check('V17 no 3D request before consent', p.files == [] and p.locator('script[src]').count() == 0, p.files)
     s.check('V17 nothing requested and no errors in the still tour', not p.problems and not p.sent, p.problems + p.sent)
     p.locator('.tour-nav a').click(); p.locator('.tour-text').wait_for(); t = text(p, '.tour-text')
-    s.check('V17 text version carries every stop', all(x in t for x in ('₦240,000', '₦180,000', '₦210,000', '₦30,000', 'Future option. Not a current feature.', 'cannot establish', '₦1,453,333.33', '₦20,000 loss')) and p.locator('.tour-text h2').count() == 4, t)
+    s.check('V17 text version carries every stop', all(x in t for x in ('₦240,000', '₦180,000', '₦210,000', '₦30,000', 'Future option. Not a current feature.', 'cannot establish', '₦1,453,333.33', '₦20,000 loss', '₦736,666.67', '₦736,666.66', '₦1,473,333.34', '₦1,473,333.33', '31 Jan 2027', '2 Mar 2027', '1 Apr 2027', 'does not prove that money moved')) and p.locator('.tour-text h2').count() == 4, t)
     shot(p, 'tour-text'); p.context.close()
     # ---- Widths ----
     p = tour(b); bad = []
@@ -80,6 +80,22 @@ with chromium() as b:
         shot(p, f'tour-{w}'); p.evaluate("location.hash='#/tour/text'"); p.locator('.tour-text').wait_for()
         if overflow(p) > 0: bad.append((w, 'text', overflow(p)))
     s.check('V17 no sideways scroll and full-size targets at 320, 390, 768 and 1440', not bad, bad); p.context.close()
+    # ---- Phones: Next never leaves a stop under the picture, and a phone on its side shows both ----
+    hidden = []
+    for w, h, touch in ((360, 640, True), (390, 664, True), (412, 732, True), (780, 360, True)):
+        p = tour(b, width=w, height=h, has_touch=touch)
+        for i in range(1, 4):
+            act(p, 'next'); p.wait_for_timeout(120)
+            x = p.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),v=r('.tour-view'),o=r('.tour-stops .on'),side=o.right<=v.left;return {top:side?0:v.bottom,on:o.top,view:v.bottom,h:v.height,w:document.documentElement.scrollWidth}})()")
+            if x['on'] < x['top'] - 1 or x['on'] > h - 100 or x['view'] < 100 or x['w'] > w: hidden.append((w, h, i, x))
+        if w == 360: shot(p, 'tour-next-phone')
+        p.context.close()
+    s.check('V17 after Next, a phone shows the stop, its choices and the picture', not hidden, hidden)
+    p = tour(b); act(p, 'stop:3'); act(p, 'set:late:true'); t = text(p)
+    s.check('V17 Two missed shows both missed payments at once', '₦1,453,333.33' in t and p.locator('[data-act="tour:set:day:90"]').get_attribute('aria-pressed') == 'true', t)
+    s.check('V17 the still picture covers its tick while payments are missed', p.locator('.tour-view').get_attribute('data-at') == 'missed' and p.evaluate("getComputedStyle(document.querySelector('.tour-pic'),'::before').width") != 'auto')
+    s.check('V17 a match is not called proof', 'does not prove that money moved' in t, t)
+    s.check('V17 the picture description names only what it shows', 'calendar' not in p.locator('#tour-alt').inner_text()); p.context.close()
     # ---- Close and Escape, by keyboard ----
     p = tour(b, path='')
     link = p.locator('#root a[href="#/tour"]').first; link.focus(); p.keyboard.press('Enter'); p.locator('.tour').wait_for()
@@ -88,11 +104,12 @@ with chromium() as b:
     s.check('V17 stops work by keyboard alone', 'Choose funding' in said(p) and p.evaluate('document.activeElement.dataset.act') == 'tour:stop:1', said(p))
     p.keyboard.press('Escape'); p.locator('.tour').wait_for(state='detached'); p.wait_for_timeout(100)
     s.check('V17 Escape returns to the page and the link used', p.evaluate("document.activeElement.getAttribute('href')") == '#/tour', p.evaluate('document.activeElement.outerHTML.slice(0,120)'))
+    p.go_back(); p.wait_for_timeout(200); s.check('V17 Back does not reopen a closed tour', p.locator('.tour').count() == 0, p.url)
     p.context.close()
     # ---- The scene ----
     p = tour(b); load(p)
     s.check('V17 scene loads after consent from one local file', len(p.files) == 1 and not p.sent, p.files + p.sent)
-    s.check('V17 scene has a text alternative', 'glass plinth' in p.locator('#tour-alt').inner_text() and p.locator('.tour-view').get_attribute('aria-describedby') == 'tour-alt tour-keys' and p.locator('canvas').get_attribute('aria-hidden') == 'true')
+    s.check('V17 scene has a text alternative', 'a calendar' in p.locator('#tour-alt').inner_text() and 'glass plinth' in p.locator('#tour-alt').inner_text() and p.locator('.tour-view').get_attribute('aria-describedby') == 'tour-alt tour-keys' and p.locator('canvas').get_attribute('aria-hidden') == 'true')
     first = rest(p); box = p.locator('canvas').bounding_box()
     s.check('V17 pixel ratio is capped', first['ratio'] <= 1.5, first['ratio'])
     p.wait_for_timeout(900)
@@ -122,7 +139,7 @@ with chromium() as b:
     p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x - 900, y, steps=6); p.mouse.up(); far = rest(p)
     s.check('V17 dragging turns within limits and keeps the stop', abs(far['view']['turn'] + 27) <= 42.01 and far['stop'] == 2 and far['view']['turn'] != z['view']['turn'], far['view'])
     p.mouse.move(x, y); y0 = p.evaluate('scrollY'); p.mouse.wheel(0, 60 if y0 < 60 else -60); p.wait_for_timeout(250); y1 = p.evaluate('scrollY'); last = rest(p)
-    s.check('V17 scrolling over the scene scrolls the page, not the scene', y1 != y0 and last['zoom'] == far['zoom'] and last['view'] == far['view'] and p.evaluate("getComputedStyle(document.querySelector('canvas')).touchAction") == 'pan-y', (y0, y1, last['view']))
+    s.check('V17 scrolling over the scene scrolls the page, not the scene', y1 != y0 and last['zoom'] == far['zoom'] and last['view'] == far['view'] and p.evaluate("getComputedStyle(document.querySelector('canvas')).touchAction") == 'pan-y pinch-zoom', (y0, y1, last['view']))
     took = p.evaluate("()=>new Promise(ok=>{document.querySelector('[data-act=\"tour:stop:0\"]').click();const a=performance.now(),f=()=>__scene.stats().moving?requestAnimationFrame(f):ok(performance.now()-a);requestAnimationFrame(f)})")
     s.check('V17 a camera move ends within about 600 ms', 300 < took < 800, round(took)); print(f'     one camera move: {took:.0f} ms, including the last software-drawn frame')
     act(p, 'full'); p.wait_for_timeout(400); name = p.locator('[data-act="tour:full"]').inner_text(); shot(p, 'tour-full')

@@ -57,17 +57,33 @@ with chromium() as b:
     first, second = pair(); enter(first); keep(first)
     third = open_demo(b, context=first.context); enter(third)
     first.evaluate("location.hash = '#/clear'"); first.locator('[data-act="access-clear"]').click(); third.wait_for_timeout(150)
-    s.check('V14 clearing in one tab warns the other', 'changed in another tab' in third.locator('body').inner_text())
+    s.check('V14 clearing in one tab warns the other', 'cleared in another tab' in third.locator('body').inner_text())
     third.locator('[data-act="reload"]:visible').first.click(); third.wait_for_timeout(150)
     s.check('V14 a cleared example does not come back', third.evaluate("k => localStorage.getItem(k)", KEY) is None and 'no longer saved' in third.locator('#message').inner_text(), third.locator('#message').inner_text())
     s.check('V14 no script errors in these paths', not first.problems and not third.problems, first.problems + third.problems)
     first.context.close()
+    # Start fresh must not replace a decision that the older tab has never seen.
+    for door in ('landing', 'login'):
+        first, second = pair(); enter(first); keep(first); accept(first, 'cedar'); second.reload()
+        if door == 'landing': second.locator('[data-act="try"]:visible').first.click()
+        else: second.evaluate("location.hash = '#/login'"); second.locator('[data-act="access-fresh:tour"]').click()
+        second.locator('#modal[open]').wait_for(); role(first, 'cedar'); go(first, 'releases'); first.fill('#f-reason', 'Accepted terms checked'); first.locator('form[data-form="lendrelease"] [type=submit]').click(); first.wait_for_timeout(560); first.locator('#modal [data-act="lendpay"]').click(); first.wait_for_timeout(200)
+        second.locator('#modal [data-act="' + ('freshtour' if door == 'landing' else 'access-restart:tour') + '"]').click(); second.wait_for_timeout(250)
+        s.check(f'V14 Start fresh from the {door} page keeps a newer decision and says so', case(first).get('funded') is True and 'Nothing was replaced' in second.locator('#message').inner_text() and not second.problems, (case(first).get('funded'), second.locator('#message').inner_text()))
+        first.context.close()
+    # Pages outside the workspace stay usable in the older tab, and the clear page lists what other tabs saved.
+    first, second = pair(); enter(first); keep(first); third = open_demo(b, context=first.context); enter(third); third.evaluate("location.hash = ''"); third.locator('.land').wait_for()
+    accept(first, 'cedar'); go(first, 'order'); off = third.locator('.land-calc :is(input,select):disabled').count(); third.evaluate("location.hash = '#/login'"); third.locator('#f-profile').wait_for()
+    s.check('V14 the calculator and login stay usable after another tab changed the example', off == 0 and third.locator('main form :is(input,select,button):disabled').count() == 0, off)
+    enter(second); go(second, 'order'); second.evaluate("location.hash = '#/clear'"); second.locator('[data-act="access-clear"]').wait_for(); text = second.locator('main').inner_text()
+    s.check('V14 the clear page lists this tab and what another tab saved', text.count('Ada · Wuse Stockroom') == 2 and 'Saved on this device by another tab.' in text and 'Accepted' in text, text)
+    first.context.close()
     # Damaged data or a broken address must never leave a blank page.
-    for label, slot, address in (('an empty example', {}, ''), ('no example', None, ''), ('a half-written example', {'rev': 1, 'full': {}}, '#/app/order'), ('a broken address', None, '#/app/%'), ('a broken library address', None, '#/library/50%'), ('an unknown address', None, '#/constructor')):
+    for label, slot, address in (('an empty example', {}, ''), ('no example', None, ''), ('a half-written example', {'rev': 1, 'full': {}}, '#/app/order'), ('an example without a case', {'rev': '5-abc', 'full': {'paused': [], 'tickets': []}}, '#/clear'), ('a damaged example and login', {'rev': '5-abc', 'full': {'paused': [], 'tickets': [None], 'audit': [], 'journal': [], 'rows': []}}, '#/login'), ('a broken address', None, '#/app/%'), ('a broken library address', None, '#/library/50%'), ('an unknown address', None, '#/constructor')):
         context = b.new_context()
         context.add_init_script(f"localStorage.setItem('{KEY}', {json.dumps(json.dumps({'format': 3, 'slots': {'tour': slot}}))}); sessionStorage.setItem('valo-visit', '{{\"role\":\"constructor\",\"slot\":\"tour\"}}')")
         page = open_demo(b, context=context, path=address)
-        s.check(f'V14 {label} still opens a page', page.locator('#root h1').first.is_visible() and not page.problems, page.problems); context.close()
+        s.check(f'V14 {label} still opens a page', page.locator('#root h1').first.is_visible() and 'could not open' not in h1(page) and not page.problems, page.problems); context.close()
     # Moving between pages must never write case data.
     page = open_demo(b); enter(page); controls(page); page.locator('#modal input[type=checkbox]').check(); page.keyboard.press('Escape')
     before = page.evaluate("k => localStorage.getItem(k)", KEY)

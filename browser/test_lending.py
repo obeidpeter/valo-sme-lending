@@ -16,7 +16,8 @@ const big=run(seed('draft'),['sme','statement',{rows:Array.from({length:6},()=>[
 console.log(JSON.stringify({draft:seed('draft'),offers:seed('offers'),late:seed('late'),dispute:seed('dispute'),accepted:seed('accepted'),settled:seed('settled'),active:seed('active'),nearly:run(seed('active'),['ops','advance',{days:119}]),
 answered:run(seed('review'),ask,['sme','reply',{bank:'cedar',text:'Transport is 80,000 naira'}]),
 changed:run(seed('offers'),['sme','estimate',{sales:25e7,costs:8e6,saleDay:20}]),
-default:run(seed('late'),fail),written:run(seed('late'),fail,off),recovered:run(seed('late'),fail,off,pay),big}))
+default:run(seed('late'),fail),written:run(seed('late'),fail,off),recovered:run(seed('late'),fail,off,pay),full:run(seed('late'),fail,off,['sme','payment',{ref:'REC-099',amount:145333333}]),
+taken:run(seed('offers'),['sme','estimate',{sales:25e7,costs:8e6,saleDay:20}],['sme','accept',{bank:'cedar',revision:4,confirm:true}]),big}))
 """
 states = json.loads(subprocess.run([getenv('NODE_BIN') or which('node'), '--input-type=module', '-e', MAKE], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 
@@ -132,6 +133,17 @@ with chromium() as b:
     s.check('V07 a default needs the query checked first', page.locator('.check .wrong').count() == 1 and h1(page) == 'Two missed payments')
     page.locator('[name=reviewed]').check(); page.get_by_role('button', name='Record a default').click(); page.wait_for_timeout(120)
     s.check('V07 default leaves the claim open with no loss', h1(page) == 'Default recorded' and has(card(page, 'The claim stays open'), 'No loss is booked', '₦1,453,333.33') and 'Two payments missed' in card(page, 'Decision record'))
+    # The owner changed the figures after the quote. The lender must read them before a release.
+    load(page, 'taken', 'cedar', 'releases'); t = main(page); f = page.locator('form[data-form="lendrelease"]')
+    s.check('V07 a release after new figures asks for a new review and starts with an empty reason', has(t, 'The buyer changed the figures after your review.', 'I have reviewed the order and receipts, input version 2.') and f.locator('[name=reason]').input_value() == '', t)
+    f.locator('[name=reason]').fill('Read the new figures'); f.locator('[type=submit]').click(); page.wait_for_timeout(80)
+    s.check('V07 the new review cannot be skipped', page.locator('.check .wrong').inner_text() == 'Tick this box to continue.')
+    load(page, 'offers', 'cedar', 'offers'); page.fill('#f-rate', '11'); page.wait_for_timeout(850)
+    s.check('V10 a changed price is announced once', re.fullmatch(r'₦2,220,000 to repay\. Payment ceiling: .+\.', page.locator('#lend-say').inner_text().replace('\u00a0', ' ')), page.locator('#lend-say').inner_text())
+    load(page, 'dispute', 'cedar', 'collections')
+    s.check('V08 a payment query is described without taking a side', has(main(page), 'The buyer has asked about a payment and Operations is checking it.', 'I have checked the open payment query with Operations.'), main(page))
+    load(page, 'full', 'fund', 'capital'); t = main(page); go(page, 'exposure')
+    s.check('V08 a fully recovered loan has no open claim', 'fully recovered' in t.lower() and 'Nothing is owed now.' in t and 'claim open' not in t.lower() and 'still claimed' not in main(page), t)
     load(page, 'written', 'cedar', 'collections')
     s.check('V07 a write-off leaves the claim open', h1(page) == 'Written off, still owed' and has(card(page, 'The claim stays open'), '₦1,333,333.33', 'not the debt', '₦1,453,333.33'))
     load(page, 'settled', 'cedar', 'queue'); s.check('V05 a repaid loan is closed', tag(page) == 'Closed' and h1(page) == 'This loan is repaid')

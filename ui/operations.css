@@ -1,5 +1,7 @@
 /* Operations: ticket steps, quoted messages and evidence rows. */
 .ops-check td{font-weight:600}
+.ops-wide :is(td,p){overflow-wrap:anywhere}
+.ops-wide .num{white-space:nowrap}
 .ops-mid .table :is(th,td){vertical-align:middle;align-items:center}
 .ops-mid td::before{flex:none}
 .ops-post .field{align-content:start}
@@ -16,3 +18,4 @@
 .ops-check .table th{font-weight:400;padding:0}
 .ops-check .table td::before{content:none}
 }
+.ops-check td.num{overflow-wrap:anywhere;white-space:normal}

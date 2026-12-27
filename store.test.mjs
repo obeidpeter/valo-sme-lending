@@ -31,6 +31,27 @@ test('V14 a storage event makes the other tab read-only before it acts',()=>{
  const c=createStore({session:area(),local});a.clear()
  assert.equal(c.changed('tour',true),true)
 })
+test('V04 a return visit keeps the role that opened the example, and never its case data',()=>{
+ const local=area(),a=createStore({session:area(),local});a.remember(true);a.create('tour',{full:seed('offers'),profile:{stage:'offers'}})
+ const before=JSON.parse(local.getItem(KEY)).slots.tour
+ a.opened('tour','cedar')
+ const b=createStore({session:area(),local});assert.deepEqual(b.profile('tour'),{stage:'offers',role:'cedar'})
+ const after=JSON.parse(local.getItem(KEY)).slots.tour;assert.equal(after.rev,before.rev);assert.deepEqual(after.full,before.full)
+ // A tab with an older copy changes nothing.
+ b.commit('tour',take(b.read('tour')));const saved=local.getItem(KEY);a.opened('tour','grove');assert.equal(local.getItem(KEY),saved)
+})
+test('V14 the clear page can list a copy that another tab saved',()=>{
+ const local=area(),a=createStore({session:area(),local}),b=createStore({session:area(),local})
+ a.create('tour',{full:seed('offers')});b.create('tour',{full:seed('late')});a.remember(true)
+ assert.deepEqual(a.all().map(x=>[x.id,!!x.device]),[['tour',false]])
+ assert.deepEqual(b.all().map(x=>[x.id,!!x.device,x.full.day]),[['tour',false,151],['tour',true,0]])
+})
+test('V14 a damaged example counts as nothing saved',()=>{
+ for(const full of [null,{},{paused:[],tickets:[]},{...seed('late'),tickets:[null]},{...seed('offers'),audit:undefined},{...seed('offers'),case:{}}]){
+  const local=area();local.setItem(KEY,JSON.stringify({format:3,slots:{tour:{rev:'5-abc',full},good:{rev:'1-a',full:seed('late')}}}))
+  const s=createStore({session:area(),local});assert.equal(s.has('tour'),false);assert.equal(s.has('good'),true)
+ }
+})
 test('V14 examples stay in the tab unless the visitor opts in',()=>{
  const local=area(),session=area(),s=createStore({session,local})
  s.create('tour',{full:seed()});assert.equal(s.status,'tab');assert.equal(local.m.size,0)

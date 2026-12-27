@@ -26,6 +26,11 @@ with chromium() as b:
             p.goto(DEMO.as_uri() + name); p.wait_for_timeout(80)
             s.check(f'no sideways scrolling at {w} {name or "home"}', overflow(p) <= 0, overflow(p)); shot(p, f'landing-{w}{name.replace("#/", "-")}', True)
         s.check(f'no errors and nothing sent at {w}', not p.problems and not p.sent, (p.problems, p.sent)); p.context.close()
+    fold = []
+    for w, h in ((320, 568), (360, 640), (375, 667), (390, 664), (390, 844)):
+        p = open_demo(b, w, h); x = p.evaluate("(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),i=r('.land-photo img');return {top:i.top,seen:(Math.min(innerHeight,i.bottom)-i.top)/i.height,go:r('.land-do .btn').bottom}})()"); p.context.close()
+        if x['seen'] < .95 or x['go'] > h: fold.append((w, h, x))
+    s.check('V03 the photograph and Try the demo both fit the first screen of small phones', not fold, fold)
     p = open_demo(b, 1024, 768); s.check('no sideways scrolling at 1024 home', overflow(p) <= 0, overflow(p)); p.context.close()
 
     # V03: owner-led page and one action to the offers

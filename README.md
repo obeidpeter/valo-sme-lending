@@ -4,7 +4,7 @@ Valo helps a small shop answer one question before it borrows: will the next sto
 
 **This is a simulation. No real loans. No money moves.** Use invented information only. No counterparties, banks, credit bureaus, wallets, payment rails or live identity checks are connected. All sample evidence is unverified.
 
-![The Valo landing page: Will the next stock order pay off?](qa/screenshots/landing-desktop.png)
+![The Valo landing page: Will the next stock order pay off?](qa/screenshots/landing-desktop.webp)
 
 ## Try it
 
@@ -30,10 +30,10 @@ Open http://127.0.0.1:8765. Windows users can start `Start-Valo.cmd`. No npm ins
 | sme | merchant-27 | Register a shop, enter sample records, apply, compare, accept, repay and raise queries |
 | cedar | cedar-27 | Cedar Finance, the lower-priced lender |
 | grove | grove-27 | Grove Credit, the other lender |
-| fund | treasury-27 | Capital, arrears, defaults and losses in naira. Aggregates only |
+| fund | treasury-27 | Capital, arrears, defaults and losses in naira. Figures only. No names or query text |
 | ops | desk-27 | Verification, payment queries, the journal, access and scenario resets |
 
-Tabs in one browser profile share a session. Use separate browser profiles for simultaneous users. If someone else changed the case first, your next action is refused with a prompt to reload. Only Operations can load a sample or move the date.
+Tabs in one browser profile share a session. Use separate browser profiles for simultaneous users. Open pages fetch the latest case when you change page, return to the window, and every 15 seconds. If someone else changed the case first, your action is refused with a prompt to reload. Only Operations can load a sample or move the date.
 
 To try invitation-only account creation, use a fresh database.
 
@@ -78,7 +78,7 @@ The affordability rule is not a probability of default. A person makes every dec
 | `ethereum/` | Local Ethereum receipt lab with its own 18 checks |
 | `analytics/` | Memo-triage example, its holdouts and the comparison with simple rules |
 | `docs/` | Decisions needed before a live pilot, funding routes, first-time-user study kit |
-| `assets/` | Pictures and font subsets. Font notices are in `assets/FONTS.txt` |
+| `assets/` | Pictures and font subsets. Notices are in `assets/FONTS.txt` and `assets/PICTURES.txt` |
 | `browser/`, `qa/` | Browser checks, their recorded results and screenshots |
 
 ## Check it
@@ -101,10 +101,13 @@ Requires Node.js 24. The browser checks also need Python 3.10+, Playwright for P
 - No first-time user has been observed. The kit is ready in `docs/First-user-study.md`. No results are claimed.
 - No manual screen reader session and no real phone has been used. Automated checks do not replace them.
 - Loading and frame times come from a throttled desktop browser, not from devices on a Nigerian network.
+- Only Chromium was tested. Enlarging text alone to 200%, without zooming the page, still crowds some tables on wide screens.
 - Every decision in `docs/Decision-register.md` is open. A live pilot needs fresh approval and professional legal and regulatory review.
 
 ## Limits of the sandbox
 
 The local edition is single-tenant and stays on loopback. Its published passwords, invitation and sample signers are unsuitable for live access. Failed sign-ins are limited to 20 a minute per account. Data on disk is not encrypted. There is no live identity validation, external payment matching, production audit retention, managed key, automatic backup, collection process, underwriting model or investment vehicle.
+
+The case version number rises with every decision. A lender can therefore tell that something happened, but not what or by whom. In the three-facility example, treasury can work out one case from the reserved total, because only one case has a reserve.
 
 Each journal row pairs an equal debit and credit. Interest posts on receipt. A payment clears the oldest unpaid instalment first, interest before principal. The journal reconciles internal records and never checks an external bank. Live use would need independent review of compliance, customer outcomes, data governance, credit policy, security, resilience and accounting.

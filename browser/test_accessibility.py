@@ -55,4 +55,27 @@ with chromium() as b:
                 sample(page, stage)
                 for name in names: go(page, name); audit(page, f'{who}.{name} {stage} {width}')
             controls(page); audit(page, f'{who} demo controls {width}'); page.context.close()
+        # Tour stops with choices, and tabs and chips under the pointer. A phone keeps the hover state after a tap.
+        page = open_demo(b, width, 900, '#/tour', reduced_motion='reduce'); page.evaluate(AXE)
+        for i in (1, 2, 3): page.locator(f'[data-act="tour:stop:{i}"]').click(); audit(page, f'tour stop {i + 1} {width}')
+        page.context.close(); page = open_demo(b, width, 900, reduced_motion='reduce'); page.evaluate(AXE)
+        def held(q): page.locator(q).click(); page.locator(q).hover(); return page.evaluate("async q=>(await axe.run(document.querySelector(q),{runOnly:['color-contrast']})).violations.length", q)
+        tabs = [held('#tab-' + k) for k in ('Lender', 'Treasury', 'Operations')]; enter(page); go(page, 'cash'); tabs.append(held('[data-act="ownShock:20"]'))
+        s.check(f'V10 a chosen tab or chip stays readable under the pointer {width}', not any(tabs), tabs)
+        # Keyboard only: focus stays visible after a dialog, a saved form and a long page.
+        lost = []
+        def at(step):
+            page.wait_for_timeout(120); x = page.evaluate("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return {tag:e.tagName,text:(e.textContent||e.name||'').trim().slice(0,30),on:r.bottom>0&&r.top<innerHeight&&r.width>0}})()")
+            if x['tag'] == 'BODY' or not x['on']: lost.append((step, x))
+            return x
+        def key(q, k='Enter'): page.locator(q).locator('visible=true').first.focus(); page.keyboard.press(k)
+        sample(page, 'active'); key('[data-act="controls"]'); page.locator('#modal[open]').wait_for(); key('#modal [data-act="advance:30"]'); page.locator('#modal[open]').wait_for(state='detached'); at('move the date')
+        key('[data-act="controls"]'); page.locator('#modal[open]').wait_for(); key('#modal [data-input="keep"]', 'Space'); page.keyboard.press('Escape'); x = at('remember, then Escape')
+        s.check(f'V10 Escape returns focus to the button that opened the dialog {width}', x['text'] == 'Demo controls', x)
+        page.keyboard.press('Tab'); at('the next Tab')
+        sample(page, 'offers'); go(page, 'loan'); key('form[data-form="ownEstimate"] [type=submit]'); at('save the figures'); sample(page, 'late'); go(page, 'payments'); page.fill('#f-ref', 'REC-777'); key('form[data-form="ownPay"] [type=submit]'); at('record a payment')
+        s.check(f'V10 keyboard focus is always on screen after an action {width}', not lost, lost)
+        page.evaluate("location.hash=''"); page.locator('.land-foot').wait_for(); y = page.evaluate("()=>{scrollTo(0,document.documentElement.scrollHeight);return scrollY}"); key('.land-foot [data-act="try"]'); page.locator('#modal[open]').wait_for(); page.keyboard.press('Escape'); page.wait_for_timeout(120)
+        s.check(f'V10 closing a dialog keeps the control and the place on the page {width}', page.evaluate("!!document.activeElement.closest('.land-foot')") and abs(page.evaluate('scrollY') - y) < 5, (y, page.evaluate('scrollY')))
+        page.context.close()
 s.done()
