@@ -10,7 +10,8 @@ import { join } from 'node:path'
 import { randomUUID, scryptSync, createHash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { seed, summary, change, project, assess, terms, sample } from './engine.mjs'
-const edit = (s, actor, action, args = {}) => change(s, actor, { action, ...args })
+// Operations acts as its first handler here. The server tests below sign in as each account.
+const edit = (s, actor, action, args = {}) => change(s, actor, { action, ...args }, null, 0)
 const fresh = () => seed('new')
 const profile = () =>
   edit(fresh(), 'sme', 'profile', { name: 'Case One', market: 'Abuja', reg: 'DEMO-1023' })
@@ -222,6 +223,8 @@ test('missed payment, 90-day default threshold, write-off and recovery', () => {
 test('complaint intake, response, and protected lender decision', () => {
   let s = edit(seed(), 'sme', 'ticket', { text: 'Please review' })
   assert.throws(() => edit(s, 'cedar', 'resolve', { id: 0, answer: 'No' }))
+  assert.throws(() => edit(s, 'ops', 'resolve', { id: 0, answer: 'No' }), /Assign a handler first/)
+  s = edit(s, 'ops', 'assign', { id: 0, owner: 'Operations · 01' })
   s = edit(s, 'ops', 'resolve', { id: 0, answer: 'Review complete' })
   assert.equal(s.tickets[0].answer, 'Review complete')
 })
@@ -292,8 +295,9 @@ test('HTTP server, sessions, transactional controls and SQLite', async t => {
     const a = await send('login', { account: 'sme', pass: 'merchant-27' })
     const b = await send('login', { account: 'cedar', pass: 'cedar-27' })
     const g = await send('login', { account: 'grove', pass: 'grove-27' })
+    // Every request names the account it was made for, as the page does.
     function op(session, version, data, id = randomUUID()) {
-      return send('action', { id, version, data }, session.cookie)
+      return send('action', { id, version, data, account: session.json.account }, session.cookie)
     }
     await t.test(
       'V04 the local edition carries no sample code, persona switch or demo files',
@@ -601,7 +605,11 @@ test('V12 Operations has two accounts, also in a database made before the second
   const dir = mkdtempSync(join(tmpdir(), 'valo-'))
   const file = join(dir, 'earlier.db')
   const act = (session, version, data, more = {}) =>
-    send('action', { id: randomUUID(), version, data, ...more }, session.cookie)
+    send(
+      'action',
+      { id: randomUUID(), version, data, account: session.json.account, ...more },
+      session.cookie,
+    )
   try {
     const s = seed('dispute')
     const old = earlier(file, five, s)
@@ -761,6 +769,12 @@ test('V12 Operations has two accounts, also in a database made before the second
         // Both accounts share the role, so the role alone would let this through.
         const stale = await act(one, v, data, { role: 'ops', account: 'ops2' })
         assert.deepEqual([stale.status, /^Information changed/.test(stale.json.error)], [409, true])
+        // A request that names no account is refused as well: a page from the earlier version sends none,
+        // and whoever is signed in by now must not act through it.
+        for (const more of [{ account: undefined }, { account: undefined, role: 'ops' }]) {
+          const bare = await act(one, v, data, more)
+          assert.deepEqual([bare.status, /^Information changed/.test(bare.json.error)], [409, true])
+        }
         await ok(one, data, { role: 'ops', account: 'ops' })
       },
     )
@@ -768,7 +782,7 @@ test('V12 Operations has two accounts, also in a database made before the second
       const id = 'one-id-for-both-accounts'
       const first = await send(
         'action',
-        { id, version: v, data: { action: 'access', user: 'grove', pause: true } },
+        { id, version: v, account: 'ops', data: { action: 'access', user: 'grove', pause: true } },
         one.cookie,
       )
       assert.equal(first.status, 200)
@@ -777,6 +791,7 @@ test('V12 Operations has two accounts, also in a database made before the second
         {
           id,
           version: first.json.version,
+          account: 'ops2',
           data: { action: 'access', user: 'grove', pause: false },
         },
         two.cookie,
@@ -816,6 +831,161 @@ test('V12 Operations has two accounts, also in a database made before the second
     })
   } finally {
     await stop()
+    rmSync(dir, { force: true, recursive: true })
+  }
+})
+test('V12 a query half-checked before the upgrade starts its checks again', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'valo-'))
+  const file = join(dir, 'half.db')
+  try {
+    // What the single earlier account could leave behind: it checked the journal and named a second
+    // reviewer itself. Nothing in the ticket says who did either.
+    const s = seed('dispute')
+    Object.assign(s.tickets[0], {
+      status: 'Assigned',
+      owner: 'Operations · 02',
+      checks: { journal: 'No matching entry', receipt: 'Requested', second: 'Operations · 01' },
+    })
+    for (const event of ['Acknowledged', 'Assigned to Operations · 02', 'Case journal checked'])
+      s.tickets[0].log.push({ day: s.day, at: null, actor: 'ops', event })
+    s.tickets[0].log.push(
+      { day: s.day, at: null, actor: 'ops', event: 'Independent receipt requested' },
+      { day: s.day, at: null, actor: 'ops', event: 'Second review by Operations · 01' },
+    )
+    earlier(file, five, s).close()
+    await start(false, file)
+    const one = await send('login', { account: 'ops', pass: 'desk-27' })
+    const two = await send('login', { account: 'ops2', pass: 'desk2-27' })
+    let v = s.version
+    const act = async (session, data) => {
+      const r = await send(
+        'action',
+        { id: randomUUID(), version: v, account: session.json.account, data: { id: 0, ...data } },
+        session.cookie,
+      )
+      if (r.status === 200) v = r.json.version
+      return r
+    }
+    const close = { action: 'resolve', answer: 'No entry matches', outcome: 'unmatched' }
+    await t.test('neither account can close it or review it as it stands', async () => {
+      assert.deepEqual(
+        [(await act(two, close)).json.error, (await act(one, close)).json.error],
+        [
+          'Check the case journal before closing a payment query.',
+          'Operations · 02 holds this ticket. Take it over first.',
+        ],
+      )
+      assert.equal(
+        (await act(one, { action: 'investigate', step: 'second' })).json.error,
+        'The handler must check the case journal first.',
+      )
+      assert.equal(v, s.version)
+    })
+    await t.test(
+      'the handler checks again and only then can the other account review',
+      async () => {
+        const again = await act(two, { action: 'investigate', step: 'journal' })
+        assert.deepEqual(again.json.tickets[0].checks, {
+          journal: 'No matching entry',
+          receipt: 'Requested',
+          by: 'Operations · 02',
+        })
+        assert.equal(
+          (await act(two, close)).json.error,
+          'The other handler must review this query before it closes.',
+        )
+        assert.equal((await act(one, { action: 'investigate', step: 'second' })).status, 200)
+        const done = await act(two, close)
+        assert.deepEqual(
+          [done.status, done.json.tickets[0].status, done.json.tickets[0].outcome],
+          [200, 'Resolved', 'unmatched'],
+        )
+        assert.deepEqual(
+          done.json.tickets[0].log.slice(-3).map(x => [x.event, x.by]),
+          [
+            ['Case journal checked', 'Operations · 02'],
+            ['Second review by Operations · 01', 'Operations · 01'],
+            ['Resolved', 'Operations · 02'],
+          ],
+        )
+      },
+    )
+    await t.test('loading a sample is recorded under the handler who did it', async () => {
+      const r = await act(two, { action: 'reset', stage: 'late', confirm: true })
+      assert.equal(r.status, 200)
+      assert.deepEqual(
+        [r.json.audit.at(-1).event, r.json.audit.at(-1).by, r.json.audit.at(-1).id],
+        ['Sample loaded: late', 'Operations · 02', r.json.version],
+      )
+      const db = new DatabaseSync(file, { readOnly: true })
+      assert.deepEqual(
+        Object.values(
+          db.prepare('SELECT actor, event, handler FROM audit ORDER BY seq DESC LIMIT 1').get(),
+        ),
+        ['ops', 'Sample loaded: late', 'Operations · 02'],
+      )
+      db.close()
+      // The next decision follows it, and its row keeps its own number.
+      const next = await act(one, { action: 'access', user: 'grove', pause: true })
+      assert.deepEqual(
+        next.json.audit.slice(-2).map(x => [x.event, x.by]),
+        [
+          ['Sample loaded: late', 'Operations · 02'],
+          ['Lender B access paused', 'Operations · 01'],
+        ],
+      )
+    })
+  } finally {
+    await stop()
+    rmSync(dir, { force: true, recursive: true })
+  }
+})
+test('servers started together on one database all become ready', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'valo-'))
+  const go = async (file, n) => {
+    const all = Array.from({ length: n }, (_, i) =>
+      spawn(process.execPath, ['server.mjs'], {
+        env: { ...process.env, PORT: String(port + 11 + i), VALO_DB: file },
+      }),
+    )
+    const errors = []
+    try {
+      // Each one either says that it is ready or stops.
+      return await Promise.all(
+        all.map(c => {
+          c.stderr.on('data', m => errors.push(String(m)))
+          return Promise.race([
+            once(c.stdout, 'data').then(() => 'ready'),
+            once(c, 'exit').then(() => 'stopped: ' + errors.join('').slice(0, 300)),
+          ])
+        }),
+      )
+    } finally {
+      for (const c of all)
+        if (c.exitCode === null) {
+          c.kill()
+          await once(c, 'exit')
+        }
+    }
+  }
+  const users = file => {
+    const db = new DatabaseSync(file, { readOnly: true })
+    const n = db.prepare('SELECT COUNT(*) AS n FROM users').get().n
+    const seats = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role='ops'").get().n
+    db.close()
+    return [n, seats]
+  }
+  try {
+    // No file yet: one server makes the accounts and the sample, the others wait and find them.
+    const fresh = join(dir, 'fresh.db')
+    assert.deepEqual(await go(fresh, 4), ['ready', 'ready', 'ready', 'ready'])
+    assert.deepEqual(users(fresh), [6, 2])
+    // A file from the earlier version: one server rebuilds the table and adds the second account.
+    const old = join(dir, 'old.db')
+    earlier(old, five, seed('offers')).close()
+    assert.deepEqual(await go(old, 4), ['ready', 'ready', 'ready', 'ready'])
+    assert.deepEqual(users(old), [6, 2])
+  } finally {
     rmSync(dir, { force: true, recursive: true })
   }
 })

@@ -5,11 +5,25 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypt
 import { readFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { change, project, seed, check, stages } from './engine.mjs'
+import { change, project, seed, check, stages, desk } from './engine.mjs'
 import { portfolioView } from './portfolio.mjs'
 import { script, styles, local, data, wrap, startCheck } from './bundle.mjs'
 const file = n => fileURLToPath(new URL(n, import.meta.url))
 const db = new DatabaseSync(process.env.VALO_DB || file('valo.sqlite'))
+// Two servers can be started on one file. The second waits for the first, and each step below looks
+// at the file again once it holds the lock, so neither stops with "database is locked" or repeats a step.
+db.exec('PRAGMA busy_timeout = 5000')
+function atomic(work) {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    const result = work()
+    db.exec('COMMIT')
+    return result
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
 // A database made before Operations had two handlers allowed one account per role and kept no handler
 // beside a decision. Rebuild that table once and widen the other. Accounts, passwords and open sessions stay.
 const columns = table =>
@@ -17,23 +31,22 @@ const columns = table =>
     .prepare(`PRAGMA table_info(${table})`)
     .all()
     .map(c => c.name)
-if (columns('users').length && !columns('users').includes('seat')) {
-  // Foreign keys are off while the table is replaced, so no session is deleted with the old one.
-  db.exec(`PRAGMA foreign_keys = OFF;
-BEGIN IMMEDIATE;
-CREATE TABLE users_next (
+// Foreign keys are off while the table is replaced, so no session is deleted with the old one.
+// That setting cannot change inside a transaction, so it is made around this one.
+db.exec('PRAGMA foreign_keys = OFF')
+atomic(() => {
+  if (columns('users').length && !columns('users').includes('seat'))
+    db.exec(`CREATE TABLE users_next (
   account TEXT PRIMARY KEY, role TEXT NOT NULL, seat INTEGER NOT NULL DEFAULT 0 CHECK(seat IN (0,1)),
   salt TEXT NOT NULL, digest TEXT NOT NULL,
   UNIQUE(role, seat), CHECK(seat = 0 OR role = 'ops')
 );
 INSERT INTO users_next(account, role, salt, digest) SELECT account, role, salt, digest FROM users;
 DROP TABLE users;
-ALTER TABLE users_next RENAME TO users;
-COMMIT;
-PRAGMA foreign_keys = ON;`)
-}
-if (columns('audit').length && !columns('audit').includes('handler'))
-  db.exec('ALTER TABLE audit ADD COLUMN handler TEXT')
+ALTER TABLE users_next RENAME TO users;`)
+  if (columns('audit').length && !columns('audit').includes('handler'))
+    db.exec('ALTER TABLE audit ADD COLUMN handler TEXT')
+})
 db.exec(readFileSync(file('schema.sql'), 'utf8'))
 // A row comes back with whatever columns the query names.
 /** @type {(sql: string, ...values: any[]) => any} */
@@ -122,34 +135,22 @@ function write(s) {
       r.by ?? null,
     )
 }
-function atomic(work) {
-  db.exec('BEGIN IMMEDIATE')
-  try {
-    const result = work()
-    db.exec('COMMIT')
-    return result
-  } catch (e) {
-    db.exec('ROLLBACK')
-    throw e
-  }
-}
-if (!get('SELECT * FROM scenario'))
-  atomic(() => {
-    const fresh = process.argv.includes('--register')
-    for (const [account, [role, pw, seat]] of Object.entries(demo))
-      if (role !== 'sme' || !fresh) makeUser(account, role, pw, seat)
-    write(seed(fresh ? 'new' : 'offers'))
-  })
+atomic(() => {
+  if (get('SELECT 1 FROM scenario')) return
+  const fresh = process.argv.includes('--register')
+  for (const [account, [role, pw, seat]] of Object.entries(demo))
+    if (role !== 'sme' || !fresh) makeUser(account, role, pw, seat)
+  write(seed(fresh ? 'new' : 'offers'))
+})
 // A database from an earlier edition has one Operations account. Without a second, no query could be reviewed.
 // The terminal says so once the server is ready, so its first line is the same on every start.
-let added = ''
-if (!get("SELECT 1 FROM users WHERE role='ops' AND seat=1"))
-  atomic(() => {
-    // An owner may have registered this ID. No one can register an ID with a dot in it.
-    const account = get('SELECT 1 FROM users WHERE account=?', 'ops2') ? 'ops2.desk' : 'ops2'
-    makeUser(account, 'ops', demo.ops2[1], 1)
-    added = `Added the second Operations account: ${account}. Its demo password is in the README.`
-  })
+const added = atomic(() => {
+  if (get("SELECT 1 FROM users WHERE role='ops' AND seat=1")) return ''
+  // An owner may have registered this ID. No one can register an ID with a dot in it.
+  const account = get('SELECT 1 FROM users WHERE account=?', 'ops2') ? 'ops2.desk' : 'ops2'
+  makeUser(account, 'ops', demo.ops2[1], 1)
+  return `Added the second Operations account: ${account}. Its demo password is in the README.`
+})
 const port = Number(process.env.PORT || 8765)
 const allowed = new Set(['127.0.0.1:' + port, 'localhost:' + port])
 // Built once at start. Only these paths are served. The browser demo and its sample codes are not among them.
@@ -332,10 +333,11 @@ http
       check(path === '/api/action', 'Unknown endpoint.', 404)
       // Tabs share one session. A tab still showing another account must not act as this one.
       // Operations has two accounts in one role, so the account is compared as well.
+      const moved = 'Information changed. Refresh before continuing.'
       check(
         (d.role === undefined || d.role === u.role) &&
           (d.account === undefined || d.account === u.account),
-        'Information changed. Refresh before continuing.',
+        moved,
         409,
       )
       check(
@@ -356,7 +358,10 @@ http
           // The first answer may be out of date by now, so the page says that the case has moved on.
           return { ...view(s, u), since: prior.version < s.version }
         }
-        check(d.version === s.version, 'Information changed. Refresh before continuing.', 409)
+        // A new request names the account it was made for. Only the repeat of a recorded one may leave
+        // it out, because a page loaded from an earlier version sent none.
+        check(d.account === u.account, moved, 409)
+        check(d.version === s.version, moved, 409)
         if (d.data.action === 'reset') {
           check(
             u.role === 'ops' && stages.includes(d.data.stage) && d.data.confirm === true,
@@ -367,6 +372,15 @@ http
           const fresh = seed(d.data.stage)
           fresh.version += s.version + 1
           fresh.reset = fresh.version
+          // The sample's own history is invented. This row is real: it names the handler who loaded it.
+          fresh.audit.push({
+            id: fresh.version,
+            actor: 'ops',
+            by: desk[u.seat],
+            event: 'Sample loaded: ' + d.data.stage,
+            day: fresh.day,
+            at: new Date().toISOString(),
+          })
           s = fresh
         } else s = change(s, u.role, d.data, new Date().toISOString(), u.seat)
         write(s)
