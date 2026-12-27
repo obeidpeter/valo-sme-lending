@@ -114,7 +114,7 @@ const work = [
 const sheets = {
   demo: ['base', 'landing', 'access', ...work, 'tour'],
   local: ['base', 'access', ...work],
-  pilot: ['base', 'access', 'pilot', 'credit'],
+  pilot: ['base', 'access', 'pilot', 'credit', 'funding'],
 }
 
 export function styles(edition, inline = false) {

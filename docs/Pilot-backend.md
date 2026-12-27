@@ -2,7 +2,7 @@
 
 Invited owners can submit applications for multiple businesses. Lenders can review assigned businesses and record decisions. The browser workspace and API share PostgreSQL. The offline demo and SQLite server remain independent, with separate accounts and data.
 
-**Use test identities, fictional details and sample documents only.** [Business verification and document review](Pilot-verification.md) records manual checks. The pilot has no external identity or registry checks and cannot issue a contract, transfer funds or service a debt. The [eight pilot decisions](Decision-register.md) still apply.
+**Use test identities, fictional details and sample documents only.** [Business verification and document review](Pilot-verification.md) records manual checks. [Offers, agreements and supplier payments](Pilot-funding.md) simulate the steps after approval. The pilot has no external identity or registry checks and creates no real contract, transfer or debt. The [eight pilot decisions](Decision-register.md) still apply.
 
 ## Try the tests first
 
@@ -84,6 +84,7 @@ In the API shell run `npm run backend:start`. The server listens on `127.0.0.1` 
 3. In the operator shell set `SME_ID` to that UUID. Run `npm run backend:admin -- grant "$REVIEWER_SUBJECT" "$SME_ID"`. This grants the lender access to **the business documents and all current and future applications** for that business.
 4. In another browser profile sign in as the lender using MFA. Save a fictional display name and institution. Select **Refresh** if the business was assigned after sign-in.
 5. Follow the [document review walkthrough](Pilot-verification.md#walk-through-a-review) with the two profiles. Open the application, select **Start review** and complete the [credit assessment](Pilot-underwriting.md) before approving. The owner can refresh to see the outcome and any decline reason.
+6. On an approved file, select **Offer and disbursement**. Follow the [funding walkthrough](Pilot-funding.md) to set up a separate release reviewer, issue the offer, sign and simulate a supplier payment.
 
 Revoke a business assignment with `npm run backend:admin -- revoke "$REVIEWER_SUBJECT" "$SME_ID"`. Disable an account with `npm run backend:admin -- disable "$REVIEWER_SUBJECT"`. Changes apply on the next request, including retries.
 
@@ -152,6 +153,7 @@ Send UTF-8 JSON objects up to 8 KiB with `Content-Type: application/json` and a 
 | `GET /v1/smes/{smeId}/loans/{id}` | Loan with ordered status events, timestamps and any decline reason |
 | `GET` or `PUT /v1/smes/{smeId}/loans/{id}/underwriting` | Assigned lender reads or saves their own assessment. [Preview the calculation](Pilot-underwriting.md#api) before saving |
 | `POST /v1/smes/{smeId}/loans/{id}/transitions` | Supply current `version` and requested `status`. Returns 200 and the next version |
+| `GET` or `POST /v1/smes/{smeId}/loans/{id}/funding` | Read or advance an approved file through [offer, signature and simulated disbursement](Pilot-funding.md#api). Uses a separate funding version |
 
 Onboarding requires `displayName` up to 80 characters and `acknowledged: true`. Reviewers also provide `institution` up to 120 characters. Owners omit this field. The saved profile includes `completedAt` and a null institution for owners. Repeating the same details returns the original profile. Changes return 409.
 
@@ -165,7 +167,7 @@ A submission requires positive `principalKobo` up to JavaScript's largest safe i
 | submitted or in_review | Owner | withdrawn |
 | in_review | Assigned reviewer | approved with the current [verified checklist](Pilot-verification.md#api) `approvalRef` and the reviewer's latest eligible [assessment](Pilot-underwriting.md#api) `assessmentId`, or declined with a borrower-visible `reason` up to 500 characters |
 
-Approved, declined and withdrawn files are terminal. Submit another file for a subsequent order. The database appends an event with the acting account and version in the same transaction as the change and receipt. The API role cannot edit or delete past events. The decision history returned to customers omits internal actor IDs.
+Approval, decline and withdrawal finish the application decision. For approved applications the list and detail endpoints also expose `fundingStatus`, leaving `status` and the original decision history unchanged. Submit another file for a subsequent order. The database appends an event with the acting account and version in the same transaction as the change and receipt. The API role cannot edit or delete past events. The decision history returned to customers omits internal actor IDs.
 
 Retry the same action with the same key after an uncertain response. Keys are scoped to an account across all businesses. A replay returns the original version even if the file has moved on. Read the file again to get its current state. A changed body or target with the same key returns 409. Two writers acting on one version cannot both succeed.
 

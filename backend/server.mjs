@@ -9,7 +9,7 @@ import { execute } from './service.mjs'
 import { Problem, requireThat } from './validation.mjs'
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
-const routes = /^\/v1\/smes(?:\/([^/]+)\/loans(?:\/([^/]+)(\/transitions)?)?)?$/
+const routes = /^\/v1\/smes(?:\/([^/]+)\/loans(?:\/([^/]+)(\/transitions|\/funding)?)?)?$/
 
 function verificationRoute(method, url) {
   const [, , , sme, ...parts] = url.split('/')
@@ -72,11 +72,12 @@ function route(method, url) {
   requireThat(me || match, 404, 'Not found.')
   const smeId = match?.[1]?.toLowerCase()
   const loanId = match?.[2]?.toLowerCase()
-  const change = !!match?.[3]
+  const funding = match?.[3] === '/funding'
+  const change = match?.[3] === '/transitions'
   if (smeId) requireThat(uuid.test(smeId))
   if (loanId) requireThat(uuid.test(loanId))
   const read = method === 'GET' && !change
-  const write = method === 'POST' && !me && (!loanId || change)
+  const write = method === 'POST' && !me && (!loanId || change || funding)
   requireThat(read || write, 405, 'Method not allowed.')
   const params = new URLSearchParams(query)
   const after = params.get('after')
@@ -84,7 +85,7 @@ function route(method, url) {
     extra === undefined &&
       (!query || (read && !me && !loanId && params.size === 1 && after && uuid.test(after))),
   )
-  return { me, smeId, loanId, after, write }
+  return { me, smeId, loanId, after, write, funding }
 }
 
 async function readBytes(req, limit) {

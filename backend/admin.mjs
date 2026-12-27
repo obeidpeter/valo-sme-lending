@@ -14,6 +14,12 @@ const commands = {
   revoke: `DELETE FROM pilot.memberships AS m USING pilot.accounts AS a
            WHERE m.account_id = a.id AND m.sme_id = $3 AND a.issuer = $1 AND a.subject = $2
            AND a.role = 'reviewer' AND a.disabled_at IS NULL`,
+  'grant-release': `INSERT INTO pilot.release_grants(account_id,sme_id)
+       SELECT a.id,m.sme_id FROM pilot.accounts a JOIN pilot.memberships m ON m.account_id=a.id
+       WHERE a.issuer=$1 AND a.subject=$2 AND a.role='reviewer' AND a.disabled_at IS NULL
+         AND m.sme_id=$3 ON CONFLICT DO NOTHING`,
+  'revoke-release': `DELETE FROM pilot.release_grants g USING pilot.accounts a
+       WHERE g.account_id=a.id AND g.sme_id=$3 AND a.issuer=$1 AND a.subject=$2`,
 }
 
 async function main() {
@@ -27,12 +33,13 @@ async function main() {
     subject.includes('@') ||
     args.length !== (command === 'disable' ? 0 : 1) ||
     (command === 'provision' && !['owner', 'reviewer'].includes(args[0])) ||
-    (['grant', 'revoke'].includes(command) && !smeId.test(args[0]))
+    (!['provision', 'disable'].includes(command) && !smeId.test(args[0]))
   ) {
     console.error(
       'Use an opaque subject ID. Commands:\n' +
         '  provision <subject> <owner|reviewer>\n  disable <subject>\n' +
-        '  grant <subject> <smeId>\n  revoke <subject> <smeId>',
+        '  grant <subject> <smeId>\n  revoke <subject> <smeId>\n' +
+        '  grant-release <subject> <smeId>\n  revoke-release <subject> <smeId>',
     )
     process.exitCode = 1
     return

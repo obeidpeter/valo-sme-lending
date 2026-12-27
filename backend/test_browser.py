@@ -1,6 +1,7 @@
 """Pilot browser journey. Run with a disposable TEST_DATABASE_URL and npm run test:pilot."""
 
 import os
+import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,6 +43,23 @@ def button(page, name):
 def login(page, role):
     button(page, "Sign in")
     page.get_by_role("link", name=role, exact=True).click()
+
+
+def onboard_lender(page, choice, name):
+    login(page, choice)
+    expect(page.locator("h1")).to_have_text("Set up your lender profile")
+    if choice == "Lender":
+        screenshot(page, "lender-profile")
+    page.get_by_label("Display name").fill(name)
+    page.get_by_label("Institution name").fill("Pilot Bank")
+    page.get_by_role("checkbox").check()
+    button(page, "Open lender workspace")
+
+
+def grant(fixture, shop, command="grant"):
+    fixture.stdin.write(f"{command} {shop}\n")
+    fixture.stdin.flush()
+    assert fixture.stdout.readline().strip() == "granted"
 
 
 def application(page, purpose, retry=False):
@@ -124,7 +142,7 @@ def verify_documents(owner, lender):
     upload(owner, "registration", "Registration · RC123456")
     upload(owner, "identity", "Sample owner · Passport")
     upload(owner, "address", "Sample Road, Lagos")
-    upload(owner, "invoice", "Stock order · Cartons · NGN 250,000.50")
+    upload(owner, "invoice", "Cedar Supplies · INV-0042 · Cartons · NGN 250,000.50")
     upload(owner, "statement", statement_summary())
     invoice = owner.locator('article[data-kind="invoice"]')
     button(invoice, "View document")
@@ -207,6 +225,154 @@ def underwrite(lender):
     lender.get_by_role("link", name="Back to application").click()
 
 
+def funding_form(page, action):
+    return page.locator(f'form[data-form="funding-{action}"]')
+
+
+def confirm_action(page, action, name):
+    form = funding_form(page, action)
+    checkbox = form.get_by_role("checkbox")
+    expect(checkbox).not_to_be_checked()
+    checkbox.check()
+    button(form, name)
+
+
+def open_funding(page):
+    title = "Offer and disbursement"
+    page.get_by_role("link", name=title, exact=True).click()
+    expect(page.locator("h1")).to_have_text(title)
+
+
+def check_invoice(page):
+    invoice = page.locator('article[data-kind="invoice"]')
+    button(invoice, "View document")
+    expect(invoice.locator("img")).to_be_visible()
+    button(invoice, "Close document")
+
+
+def agreement(page):
+    with page.expect_download() as saved:
+        button(page, "Download agreement")
+    assert saved.value.suggested_filename.endswith(".txt")
+    document = saved.value.path().read_text(encoding="utf-8")
+    for value in ["Palm & Co", "Pilot Bank", "Cedar Supplies", "INV-0042"]:
+        assert value in document
+    assert RATIONALE not in document
+    return document
+
+
+def check_print(page, signed):
+    # Exercise the print layout without opening a system dialog.
+    button(page, "View document")
+    expect(page.locator("main img")).to_be_visible()
+    page.evaluate("() => { const print = window.print; window.print = () => window.print = print }")
+    button(page, "Print agreement")
+    page.emulate_media(media="print")
+    copy = page.locator(".print-agreement")
+    expect(copy).to_be_visible()
+    assert copy.text_content() == signed
+    expect(page.locator("main")).not_to_be_visible()
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    page.emulate_media(media="screen")
+    expect(copy).to_have_count(0)
+    button(page, "Close document")
+
+
+def fund(owner, lender, checker, fixture, shop):
+    open_funding(owner)
+    expect(owner.locator("main")).not_to_contain_text("₦272,500.55")
+    expect(funding_form(owner, "accept")).to_have_count(0)
+    open_funding(lender)
+    check_invoice(lender)
+    lender.get_by_label("Supplier name").fill("Cedar Supplies")
+    lender.get_by_label("Invoice reference").fill("INV-0042")
+    screenshot(lender, "issue-offer")
+    confirm_action(lender, "issue", "Issue offer")
+    expect(lender.get_by_text("Offer issued", exact=True).first).to_be_visible()
+    expect(funding_form(lender, "accept")).to_have_count(0)
+
+    button(owner, "Refresh")
+    expect(funding_form(owner, "accept")).to_be_visible()
+    expect(funding_form(owner, "sign")).to_have_count(0)
+    expect(funding_form(owner, "reject")).to_have_count(1)
+    for value in ["Cedar Supplies", "INV-0042", "₦272,500.55", "₦90,833.52", "₦90,833.51"]:
+        expect(owner.locator("main")).to_contain_text(value)
+    expect(owner.locator("main")).not_to_contain_text(RATIONALE)
+    screenshot(owner, "sme-offer")
+    draft = agreement(owner)
+    confirm_action(owner, "accept", "Accept offer")
+    expect(funding_form(owner, "sign")).to_be_visible()
+    expect(funding_form(owner, "accept")).to_have_count(0)
+    agreement_copy = owner.locator(".agreement-copy")
+    expect(agreement_copy).to_be_visible()
+    terms = agreement_copy.text_content()
+    assert terms and draft.startswith(terms)
+    owner.set_viewport_size({"width": 390, "height": 850})
+    owner.get_by_label("Representative name").fill("Another person")
+    confirm_action(owner, "sign", "Sign agreement")
+    expect(funding_form(owner, "sign").get_by_role("alert")).to_be_visible()
+    button(owner, "Refresh")
+    owner.get_by_label("Representative name").fill("Sample owner")
+    screenshot(owner, "sme-agreement")
+    confirm_action(owner, "sign", "Sign agreement")
+    expect(owner.get_by_text("Agreement signed", exact=True).first).to_be_visible()
+    expect(funding_form(owner, "prepare")).to_have_count(0)
+    signed = agreement(owner)
+    assert signed.startswith(terms) and draft != signed and "Signed by Sample owner" in signed
+    check_print(owner, signed)
+
+    button(lender, "Refresh")
+    expect(funding_form(lender, "prepare")).to_be_visible()
+    assert agreement(lender) == signed
+    confirm_action(lender, "prepare", "Prepare disbursement")
+    expect(lender.get_by_text("Awaiting release", exact=True).first).to_be_visible()
+    expect(funding_form(lender, "disburse")).to_have_count(0)
+
+    # Another assigned reviewer needs a release grant and a personal invoice check.
+    onboard_lender(checker, "Release officer", "Sample checker")
+    checker.get_by_role("link", name="Buy cartons").click()
+    open_funding(checker)
+    expect(checker.locator("main")).not_to_contain_text(RATIONALE)
+    expect(funding_form(checker, "disburse")).to_have_count(0)
+    grant(fixture, shop, "grant-release")
+    button(checker, "Refresh")
+    confirm_action(checker, "disburse", "Simulate disbursement")
+    expect(funding_form(checker, "disburse").get_by_role("alert")).to_contain_text("invoice")
+    button(checker, "Refresh")
+    check_invoice(checker)
+    screenshot(checker, "release-review")
+
+    # Simulate a lost acknowledgement after the server commits the release.
+    def lose_receipt(route):
+        assert route.request.method == "POST"
+        assert route.fetch().status == 200
+        route.abort()
+
+    checker.route("**/funding", lose_receipt, times=1)
+    confirm_action(checker, "disburse", "Simulate disbursement")
+    expect(funding_form(checker, "disburse").get_by_role("alert")).to_contain_text(
+        "Couldn’t reach Valo"
+    )
+    button(checker, "Simulate disbursement")
+    receipt = checker.get_by_text(re.compile(r"^SIM-[\w-]+$"))
+    expect(receipt).to_be_visible()
+    reference = receipt.inner_text()
+    expect(checker.locator(".pilot-history li")).to_have_count(5)
+    expect(checker.locator("main")).to_contain_text("No money moved.")
+    screenshot(checker, "release-receipt")
+
+    for page in (owner, lender, checker):
+        page.reload()
+        expect(page.locator("main")).to_contain_text(reference)
+        expect(page.get_by_text("Disbursed", exact=True).first).to_be_visible()
+        expect(page.locator('form[data-form^="funding-"]')).to_have_count(0)
+        assert agreement(page) == signed
+        if page == owner:
+            screenshot(owner, "sme-receipt")
+        page.get_by_role("link", name="Back to application").click()
+        expect(page.get_by_text("Disbursed", exact=True).first).to_be_visible()
+
+
 def journey(browser, fixture, origin):
     errors = []
 
@@ -260,17 +426,9 @@ def journey(browser, fixture, origin):
     expect(owner.locator("h1")).to_have_text("₦250,000.50")
 
     lender = window(390)
-    login(lender, "Lender")
-    expect(lender.locator("h1")).to_have_text("Set up your lender profile")
-    screenshot(lender, "lender-profile")
-    lender.get_by_label("Display name").fill("Sample lender")
-    lender.get_by_label("Institution name").fill("Pilot Bank")
-    lender.get_by_role("checkbox").check()
-    button(lender, "Open lender workspace")
+    onboard_lender(lender, "Lender", "Sample lender")
     expect(lender.get_by_text("No businesses assigned yet")).to_be_visible()
-    fixture.stdin.write(f"grant {shop}\n")
-    fixture.stdin.flush()
-    assert fixture.stdout.readline().strip() == "granted"
+    grant(fixture, shop)
     button(lender, "Refresh")
     expect(lender.locator("h1")).to_have_text("Palm & Co")
     expect(lender.locator("option")).to_have_count(1)
@@ -320,13 +478,15 @@ def journey(browser, fixture, origin):
     owner.get_by_role("link", name="Back to application").click()
     expect(owner.get_by_text("Approved").first).to_be_visible()
 
-    for page, role in [(owner, "SME owner"), (lender, "Lender")]:
+    checker = window(1360)
+    fund(owner, lender, checker, fixture, shop)
+    for page, role in [(owner, "SME owner"), (lender, "Lender"), (checker, "Release officer")]:
         other = page.context.new_page()
         other.goto(page.url)
-        expect(other.get_by_text("Approved").first).to_be_visible()
+        expect(other.get_by_text("Disbursed").first).to_be_visible()
         button(page, "Sign out")
         expect(other.locator("h1")).to_have_text("Sign in to Valo")
-        expect(other.get_by_text("Approved")).to_have_count(0)
+        expect(other.get_by_text("Disbursed")).to_have_count(0)
         other.close()
         expect(page.locator("h1")).to_have_text("Sign in to Valo")
         assert not page.context.cookies(origin)

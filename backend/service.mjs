@@ -3,6 +3,7 @@ import { transaction } from './db.mjs'
 import { fields, found, label, permitted, Problem, requireThat } from './validation.mjs'
 import { verification, checkTransition } from './verification.mjs'
 import { underwriting, requireAssessment } from './underwriting.mjs'
+import { funding } from './funding.mjs'
 
 // Scope both the SQL queries and the database's row policies to this request.
 // Never take an actor ID or role from a client or carry it across pool checkouts.
@@ -48,6 +49,8 @@ async function identify(db, identity, { smeId, expectedAccount }) {
 
 const loanFields = `l.id, l.sme_id AS "smeId", l.principal_kobo AS "principalKobo",
   l.purpose, l.consented_at AS "consentedAt"`
+const fundingStatus = `CASE WHEN l.status='approved' THEN pilot.funding_status(l.sme_id,l.id)
+  END AS "fundingStatus"`
 const loan = row => ({ ...found(row), principalKobo: Number(row.principalKobo) })
 
 function page(key, rows) {
@@ -105,7 +108,7 @@ async function read(db, actor, { me, smeId, loanId, after }) {
   }
   if (!loanId) {
     const { rows } = await db.query(
-      `SELECT ${loanFields}, l.status, l.version FROM pilot.loans l
+      `SELECT ${loanFields}, l.status, l.version, ${fundingStatus} FROM pilot.loans l
        WHERE l.sme_id = $1 AND ($2::uuid IS NULL OR l.id > $2) ORDER BY l.id LIMIT 51`,
       [smeId, after],
     )
@@ -113,7 +116,7 @@ async function read(db, actor, { me, smeId, loanId, after }) {
   }
   // Read the current version and the timeline in one statement so they share a snapshot.
   const { rows } = await db.query(
-    `SELECT ${loanFields}, l.status, l.version,
+    `SELECT ${loanFields}, l.status, l.version, ${fundingStatus},
       (SELECT json_agg(json_build_object('version', e.version, 'status', e.status,
                 'reason', e.reason, 'at', e.recorded_at) ORDER BY e.version)
        FROM pilot.loan_events e WHERE e.sme_id = l.sme_id AND e.loan_id = l.id) AS events
@@ -190,6 +193,15 @@ async function transition(db, actor, { smeId, loanId }, body) {
 }
 
 async function replay(db, receipt) {
+  if (receipt.funding_version)
+    return found(
+      (
+        await db.query(
+          'SELECT version,status FROM pilot.funding_events WHERE sme_id=$1 AND loan_id=$2 AND version=$3',
+          [receipt.sme_id, receipt.loan_id, receipt.funding_version],
+        )
+      ).rows[0],
+    )
   if (!receipt.loan_id)
     return found(
       (await db.query('SELECT id,name FROM pilot.smes WHERE id = $1', [receipt.sme_id])).rows[0],
@@ -210,9 +222,10 @@ async function write(db, actor, request) {
   const entries = Object.keys(body)
     .sort()
     .map(name => [name, body[name]])
-  const fingerprint = createHash('sha256')
-    .update(JSON.stringify([smeId, loanId, entries]))
-    .digest()
+  // Keep existing receipt hashes stable while distinguishing the two loan POST routes.
+  const target = [smeId, loanId, entries]
+  if (request.funding) target.push('funding')
+  const fingerprint = createHash('sha256').update(JSON.stringify(target)).digest()
   // Serialise retries for this identity and key, including across API processes.
   await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [actor.id + '/' + key])
   const {
@@ -229,21 +242,24 @@ async function write(db, actor, request) {
     ? await createSme(db, actor, body)
     : !loanId
       ? await submit(db, actor, smeId, body)
-      : await transition(db, actor, request, body)
+      : request.funding
+        ? await funding(db, actor, request)
+        : await transition(db, actor, request, body)
   const receipt = await db.query(
-    `INSERT INTO pilot.receipts(account_id,request_id,fingerprint,sme_id,loan_id,version)
-     VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+    `INSERT INTO pilot.receipts(account_id,request_id,fingerprint,sme_id,loan_id,version,funding_version)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
     [
       actor.id,
       key,
       fingerprint,
       smeId || result.id,
-      smeId ? result.id : null,
-      result.version ?? null,
+      smeId ? (loanId ?? result.id) : null,
+      request.funding ? result.loanVersion : (result.version ?? null),
+      request.funding ? result.version : null,
     ],
   )
   requireThat(receipt.rowCount, 409, 'Idempotency key already used.')
-  return result
+  return request.funding ? { version: result.version, status: result.status } : result
 }
 
 export function execute(pool, identity, request) {
@@ -256,6 +272,7 @@ export function execute(pool, identity, request) {
     }
     if (request.verification) return verification(db, actor, request)
     if (request.underwriting) return underwriting(db, actor, request)
+    if (request.funding && !request.body) return funding(db, actor, request)
     return request.body ? write(db, actor, request) : read(db, actor, request)
   })
 }

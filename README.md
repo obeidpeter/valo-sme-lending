@@ -12,7 +12,9 @@ The [pilot setup guide](docs/Pilot-backend.md) covers the API and its optional b
 
 The [business verification guide](docs/Pilot-verification.md) covers registration, representative ID, proof of address and each application's supplier invoice and financial statement. Assigned lenders use [credit assessment and underwriting](docs/Pilot-underwriting.md) to review six months of cash flow, earlier commitments and repayment risk. Approval requires all five verified documents and the deciding lender's current assessment passing the 10% sales stress test.
 
-**Use fictional details and sample documents only.** PostgreSQL saves the scans and review history. No money moves. The offline demo and local SQLite edition below remain separate. Their sample passwords and invitation do not grant pilot access.
+After approval, follow [Offers, agreements and simulated supplier payments](docs/Pilot-funding.md). The lender offers the approved terms, the SME accepts and signs, and two separate lender accounts prepare and authorise the simulated payment. The resulting receipt gives the reference and repayment dates.
+
+**Use fictional details and sample documents only.** PostgreSQL saves the scans, agreements and review history. No money moves. The offline demo and local SQLite edition below remain separate. Their sample passwords and invitation do not grant pilot access.
 
 ## Try the offline demo
 

@@ -31,7 +31,7 @@ const frame = html =>
   accessLayout(html, {
     edition: 'Valo SME',
     label: 'Pilot',
-    line: 'From stock order to decision.',
+    line: 'From stock order to disbursement.',
     note: 'Try the lending process with fictional data. No money moves.',
   })
 
@@ -59,7 +59,7 @@ export function signedOut(reason) {
         : '') +
       `<div class="audience">
       <div>${ico('store', 22)}<p><b>SME owners</b><br>Apply for stock finance and track each application.</p></div>
-      <div>${ico('shield', 22)}<p><b>Lenders</b><br>Review assigned businesses with multi-factor authentication.</p></div>
+      <div>${ico('shield', 22)}<p><b>Lenders</b><br>Review applications and manage offers with multi-factor authentication.</p></div>
     </div>
     <form action="/auth/login" method="post">
       <button class="btn wide" type="submit"><span>Sign in</span>${ico('arrow')}</button>
@@ -135,13 +135,21 @@ const statuses = {
   approved: ['Approved', ''],
   declined: ['Declined', 'bad'],
   withdrawn: ['Withdrawn', 'quiet'],
+  offered: ['Offer issued', 'wait'],
+  accepted: ['Offer accepted', 'wait'],
+  signed: ['Agreement signed', 'wait'],
+  prepared: ['Awaiting release', 'wait'],
+  disbursed: ['Disbursed', ''],
+  rejected: ['Offer rejected', 'quiet'],
+  cancelled: ['Cancelled', 'quiet'],
+  expired: ['Expired', 'quiet'],
 }
-const badge = status => tag(statuses[status][0], statuses[status][1])
+export const badge = status => tag(statuses[status][0], statuses[status][1])
 export const amount = kobo => {
   const whole = (BigInt(kobo) / 100n).toLocaleString('en-GB')
   return '₦' + whole + (kobo % 100 ? '.' + String(kobo % 100).padStart(2, '0') : '')
 }
-const time = value =>
+export const time = value =>
   new Date(value).toLocaleString('en-GB', {
     timeZone: 'Africa/Lagos',
     day: 'numeric',
@@ -150,7 +158,7 @@ const time = value =>
     hour: '2-digit',
     minute: '2-digit',
   }) + ' WAT'
-const group = (left, right) => `<div class="pilot-group">${left}${right}</div>`
+export const group = (left, right) => `<div class="pilot-group">${left}${right}</div>`
 const refresh = act('refresh', 'Refresh', 'refresh')
 const home = sme => '#/smes/' + sme.id
 const back = sme => link(home(sme), 'All applications', 'back')
@@ -210,7 +218,7 @@ export function applications(account, smes, sme, loans, check) {
     .map(
       loan => `<a class="pilot-row" href="${home(sme)}/loans/${loan.id}">
     <div><b>${esc(loan.purpose)}</b><p class="small">${time(loan.consentedAt)}</p></div>
-    <strong>${amount(loan.principalKobo)}</strong>${badge(loan.status)}${ico('arrow')}</a>`,
+    <strong>${amount(loan.principalKobo)}</strong>${badge(loan.fundingStatus ?? loan.status)}${ico('arrow')}</a>`,
     )
     .join('')
   const list = rows
@@ -305,6 +313,13 @@ export function detail(account, sme, loan, check, report) {
     .join('')
   const ready = report?.ready && report.current?.approvalRef === check.approvalRef
   const actions = decision(isOwner(account), loan, ready)
+  const funding =
+    loan.status === 'approved'
+      ? group(
+          link(home(sme) + '/loans/' + loan.id + '/funding', 'Offer and disbursement'),
+          loan.fundingStatus && loan.fundingStatus !== loan.status ? badge(loan.fundingStatus) : '',
+        )
+      : ''
   const assessed = report?.current
   const creditStatus = report?.legacy
     ? 'Legacy approval'
@@ -352,7 +367,7 @@ export function detail(account, sme, loan, check, report) {
         credit +
         blocked +
         `<p class="small">Consent recorded on ${time(loan.consentedAt)}.</p>` +
-        (actions || notice('This application is closed. No funds will be transferred.')),
+        (funding || actions || notice('This application is closed. No funds will be transferred.')),
     )}
     ${card(`<h2>History</h2><ol class="pilot-history">${events}</ol>`, 'mint')}</div>`
   )

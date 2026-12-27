@@ -266,6 +266,7 @@ test('The pilot shares the widgets without bundling demo accounts or simulated l
   script('ui/pilot.mjs', {}, files)
   assert.deepEqual(files.sort(), [
     'ui/credit.mjs',
+    'ui/funding.mjs',
     'ui/pilot-views.mjs',
     'ui/pilot.mjs',
     'ui/verification.mjs',

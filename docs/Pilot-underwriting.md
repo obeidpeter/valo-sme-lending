@@ -23,7 +23,7 @@ Each monthly row uses **whole naira**, from zero to ₦1 billion per column.
 
 Policy `cash-flow-v1` uses median monthly sales after exclusions. It tests sales falls of 0%, 10% and 20%, subtracting median operating expenses and the highest existing loan payment in every scenario. The ceiling is two-thirds of the remaining cash, rounded down to a kobo with a floor of zero.
 
-The gap is the ceiling less the largest proposed instalment and the sum of peak instalments on all other approved applications for this SME. The pilot has no settlement ledger, so those commitments remain reserved. Earlier approvals without pricing use a conservative 12% charge estimate.
+The gap is the ceiling less the largest proposed instalment and the sum of peak instalments on other committed applications for this SME. Under the [funding workflow](Pilot-funding.md), rejection, cancellation and expiry release the reservation. Approved and simulated disbursed amounts remain reserved because the pilot has no settlement ledger. Earlier approvals without pricing use a conservative 12% charge estimate.
 
 | Risk | Interpretation |
 | --- | --- |

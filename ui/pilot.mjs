@@ -1,5 +1,6 @@
 import * as view from './pilot-views.mjs'
 import { creditPage, calculatePreview, recordCredit, updateMonths } from './credit.mjs'
+import { downloadAgreement, fundingPage, printAgreement, saveFunding } from './funding.mjs'
 import { checklist, closeScan, preview, saveVerification } from './verification.mjs'
 
 const root = document.getElementById('root')
@@ -106,9 +107,9 @@ async function load(focusKind = '') {
     clearTimeout(expires)
     expires = setTimeout(() => clear('expired'), Math.max(0, account.remaining))
     if (!prior) messages.postMessage({ account: account.id })
-    const show = (html, sme = null, loan = null, check = null, report = null) => {
+    const show = (html, sme = null, loan = null, check = null, report = null, funding = null) => {
       if (page !== version) return
-      current = { account, sme, loan, check, report }
+      current = { account, sme, loan, check, report, funding }
       render(html)
       if (focusKind) {
         const article = root.querySelector('article[data-kind="' + focusKind + '"]')
@@ -133,8 +134,15 @@ async function load(focusKind = '') {
       const [loan, check, report] = await Promise.all([
         api(resource, account),
         api(resource + '/verification', account),
-        owner || section === 'verification' ? null : api(resource + '/underwriting', account),
+        owner || section === 'verification' || section === 'funding'
+          ? null
+          : api(resource + '/underwriting', account),
       ])
+      if (section === 'funding' && loan.status === 'approved') {
+        const funding = await api(resource + '/funding', account)
+        const content = fundingPage({ account, sme, loan, check, funding })
+        return show(view.workspace(account, content), sme, loan, check, null, funding)
+      }
       if (section === 'underwriting' && !owner)
         return show(
           creditPage({ account, sme, loan, check, report, proposal: null, editing: false }),
@@ -199,6 +207,10 @@ async function save(form, state) {
     return api(path, account, body, { key })
   }
   const action = form.dataset.form
+  if (action.startsWith('funding-')) {
+    await saveFunding(post, state, action.slice('funding-'.length), text, fields.has('confirmed'))
+    return location.hash
+  }
   if (action === 'calculate') return { proposal: await calculatePreview(api, state, text) }
   if (action === 'record-credit') {
     await recordCredit(api, state, text, fields.has('confirmed'))
@@ -300,6 +312,10 @@ document.addEventListener('click', async event => {
   event.preventDefault()
   if (action === 'skip') root.querySelector('h1')?.focus()
   if (action === 'refresh') await load()
+  if (action === 'download-agreement' && current?.funding?.agreement)
+    downloadAgreement(current.funding)
+  if (action === 'print-agreement' && current?.funding?.agreement)
+    printAgreement(root, current.funding.agreement)
   if (action === 'revise-credit' && current?.report) {
     current.editing = true
     render(creditPage(current))

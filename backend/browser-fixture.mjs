@@ -17,9 +17,11 @@ const config = {
 }
 const owner = randomUUID()
 const reviewer = randomUUID()
+const checker = randomUUID()
 const choices = [
   { label: 'SME owner', subject: owner },
   { label: 'Lender', subject: reviewer, mfa: true },
+  { label: 'Release officer', subject: checker, mfa: true },
   { label: 'No MFA', subject: reviewer },
   { label: 'Not invited', subject: randomUUID() },
   { label: 'Cancel' },
@@ -107,17 +109,31 @@ async function commands(admin, origin) {
   console.log(origin)
   for await (const line of input) {
     if (line === 'stop') break
-    const match = /^grant ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(line)
-    assert.ok(match, 'Expected grant <smeUuid> or stop.')
+    const match = /^(grant|grant-release) ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(
+      line,
+    )
+    assert.ok(match, 'Expected grant <smeUuid>, grant-release <smeUuid> or stop.')
+    const [, command, sme] = match
+    if (command === 'grant-release') {
+      const release = await admin.query(
+        `INSERT INTO pilot.release_grants (account_id, sme_id)
+         SELECT a.id, m.sme_id FROM pilot.accounts a JOIN pilot.memberships m ON a.id = m.account_id
+         WHERE a.issuer = $1 AND a.subject = $2 AND m.sme_id = $3`,
+        [config.issuer, checker, sme],
+      )
+      assert.equal(release.rowCount, 1)
+      console.log('granted')
+      continue
+    }
     const result = await admin.query(
       `INSERT INTO pilot.memberships(account_id, sme_id)
        SELECT reviewer.id, s.id FROM pilot.smes s
        JOIN pilot.accounts owner ON owner.id = s.created_by
        JOIN pilot.accounts reviewer ON reviewer.issuer = owner.issuer
-       WHERE owner.issuer = $1 AND owner.subject = $2 AND reviewer.subject = $3 AND s.id = $4`,
-      [config.issuer, owner, reviewer, match[1]],
+       WHERE owner.issuer = $1 AND owner.subject = $2 AND reviewer.subject IN ($3,$4) AND s.id = $5`,
+      [config.issuer, owner, reviewer, checker, sme],
     )
-    assert.equal(result.rowCount, 1)
+    assert.equal(result.rowCount, 2)
     console.log('granted')
   }
 }
@@ -144,8 +160,9 @@ async function main() {
       END $$`)
     await migrate(admin)
     await admin.query(
-      `INSERT INTO pilot.accounts (issuer, subject, role) VALUES ($1, $2, 'owner'), ($1, $3, 'reviewer')`,
-      [config.issuer, owner, reviewer],
+      `INSERT INTO pilot.accounts (issuer, subject, role)
+       VALUES ($1, $2, 'owner'), ($1, $3, 'reviewer'), ($1, $4, 'reviewer')`,
+      [config.issuer, owner, reviewer, checker],
     )
     const runtime = new URL(connection)
     runtime.username = role
