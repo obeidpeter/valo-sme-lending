@@ -12,5 +12,15 @@
     "build": "node bundle.mjs",
     "test": "node --test",
     "test:browser": "python3 browser/run.py"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "axe-core": "4.10.3",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
   }
 }
