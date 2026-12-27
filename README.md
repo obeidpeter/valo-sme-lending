@@ -85,7 +85,7 @@ The affordability rule is not a probability of default. A person makes every dec
 | `tour/`, `Valo-Tour.js` | Source and built file of the optional 3D scene |
 | `ethereum/` | Local Ethereum receipt lab with its own 18 checks |
 | `analytics/` | Memo-triage example, its holdouts and the comparison with simple rules |
-| `docs/` | Decisions needed before a live pilot, funding routes, first-time-user study kit |
+| `docs/` | Decisions needed before a live pilot, funding routes, first-time-user study kit, and `Development.md` for anyone changing the code |
 | `assets/` | Pictures and font subsets. Notices are in `assets/FONTS.txt` and `assets/PICTURES.txt` |
 | `browser/`, `qa/` | Browser checks, their recorded results and screenshots |
 
@@ -107,7 +107,7 @@ Then:
 
 `npm run lint` checks formatting, lint rules and types. `node --test` runs the rules and confirms that `Valo-Demo.html` and `Valo-Evidence.js` match the sources. `node bundle.mjs` rebuilds both. `browser/run.py loading` runs one suite. `CHROME_BIN` names a Chromium to use instead of the one Playwright installs. `VALO_ENGINE=firefox python3 browser/test_engines.py` runs the core journey in Firefox, and `webkit` in the engine behind Safari. Recorded results are in `qa/`.
 
-GitHub runs all of this on every pull request: see `.github/workflows/checks.yml`.
+GitHub runs all of this on every pull request: see `.github/workflows/checks.yml`. `docs/Development.md` says what to rebuild after a change and which rules the code follows.
 
 ## What has not been shown
 
