@@ -36,10 +36,10 @@ const people = {
   fund: ['Treasury analyst', 'treasury', 'Capital', ['late', 'accepted', 'active', 'settled']],
   ops: ['Case handler', 'operations', 'Operations', ['dispute', 'late', 'active', 'settled']],
 }
-let now,
-  issued,
-  count,
-  draft = null
+let now
+let issued
+let count
+let draft = null
 const reset = () => {
   now = { who: '' }
   issued = {}
@@ -62,8 +62,8 @@ const roleOf = (id, p = app.store.has(id) ? app.store.profile(id) : null) => {
 }
 const nameOf = x => people[roleOf(x.id, x.profile)][0] + ' · ' + esc(x.full.org?.name || 'New shop')
 const progress = x => {
-  const s = summary(x.full).status,
-    n = Object.keys(x.full.case?.offers || {}).length
+  const s = summary(x.full).status
+  const n = Object.keys(x.full.case?.offers || {}).length
   return (
     date(x.full.day) +
     ' · ' +
@@ -95,9 +95,9 @@ const keepNote = () =>
     : `<p class="small">${app.store.remembered ? 'Saved in this browser. Anyone who uses this browser profile can open it.' : 'This demo will close when you leave this tab.'}</p>`
 // Login below the profile list. Redrawing only this part keeps focus on the list.
 function rest() {
-  const { who, code, shown, wrong } = now,
-    stuck = wrong && wrong !== 'none',
-    why = wrong ? 'aria-describedby="access-wrong"' : ''
+  const { who, code, shown, wrong } = now
+  const stuck = wrong && wrong !== 'none'
+  const why = wrong ? 'aria-describedby="access-wrong"' : ''
   const need = at =>
     `<span class="access-${at}">${act('access-new', 'Need a new code?', '')}</span>`
   return `<div class="field"><div class="access-top"><b id="access-code">Demo code</b>${stuck ? '' : `<button type="button" class="link" data-act="access-fill" ${why}>Use sample code</button>`}</div>
@@ -173,9 +173,9 @@ const radios = (name, ...list) =>
   `<div class="access-picks">${list.map(([v, title, text]) => `<label class="access-pick"><input type="radio" name="${name}" value="${v}" data-input="access-draft" ${draft[name] === v ? 'checked' : ''}><b>${title}</b><span>${text}</span></label>`).join('')}</div>`
 function register(arg) {
   draft ??= { role: 'sme', bank: 'cedar', shop: '0', reached: 1 }
-  const n = Math.min(Number(arg) || 1, draft.reached),
-    next = { kind: 'wide', icon: 'arrow' },
-    live = { attrs: 'data-input="access-draft"' }
+  const n = Math.min(Number(arg) || 1, draft.reached)
+  const next = { kind: 'wide', icon: 'arrow' }
+  const live = { attrs: 'data-input="access-draft"' }
   const of = `<span class="access-narrow">${n} of 3 <i>/</i> </span>`
   const steps = `<ol class="access-steps">${['Workspace', 'Sample profile', 'Review'].map((x, i) => `<li ${i + 1 === n ? 'aria-current="step"' : ''}><b>${i + 1}</b>${x}</li>`).join('')}</ol>`
   if (n === 1)
@@ -363,8 +363,8 @@ app.use({
     },
     'access-draft'(el) {
       draft[el.name] = el.value
-      const bank = byId('bank'),
-        at = byId('place')
+      const bank = byId('bank')
+      const at = byId('place')
       if (bank) bank.hidden = draft.role !== 'lender'
       if (at) at.textContent = place()
     },
@@ -393,9 +393,9 @@ app.use({
     },
     // A second press with the same choices opens the same profile.
     async 'access-create'() {
-      const role = actor(),
-        stage = start(),
-        key = role + stage + draft.shop
+      const role = actor()
+      const stage = start()
+      const key = role + stage + draft.shop
       app.store.reload()
       if (draft.key !== key || !app.store.has(draft.id)) {
         draft.key = key

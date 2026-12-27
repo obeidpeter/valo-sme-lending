@@ -29,9 +29,9 @@ const C = {
   lime: 0x62c746,
 }
 export function build() {
-  const k = kit(density),
-    { box, at, quad, patch, rod, tube, turned, disc, ball, pack } = k,
-    rnd = dice(24)
+  const k = kit(density)
+  const { box, at, quad, patch, rod, tube, turned, disc, ball, pack } = k
+  const rnd = dice(24)
   const vary = (hex, amount = 0.08) => {
     const f = 1 + (rnd() - 0.5) * 2 * amount
     return [16, 8, 0].reduce(
@@ -44,12 +44,12 @@ export function build() {
     at(
       [x, y, z],
       () => {
-        const col = vary(C.card, 0.07),
-          o = { part }
+        const col = vary(C.card, 0.07)
+        const o = { part }
         box(w, h, d, { r: 0.012, col, mat: 'card', ...o })
-        const t = Math.min(0.09, w * 0.16),
-          over = Math.min(0.16, h * 0.34),
-          e = 0.004
+        const t = Math.min(0.09, w * 0.16)
+        const over = Math.min(0.16, h * 0.34)
+        const e = 0.004
         quad([-t / 2, h + e, d / 2 - 0.008], [t, 0, 0], [0, 0, -d + 0.016], {
           col: C.tape,
           mat: 'gloss',
@@ -143,22 +143,22 @@ export function build() {
 
   // ---- Shop ----
   k.on('shop', () => {
-    const L = -2.1,
-      R = 2.1,
-      B = -1.35,
-      F = 1.15,
-      H = 2.9,
-      base = 0.12
+    const L = -2.1
+    const R = 2.1
+    const B = -1.35
+    const F = 1.15
+    const H = 2.9
+    const base = 0.12
     // Pavement and floor
     at([0, 0, 0.19], () => box(4.42, base, 3.5, { r: 0.03, col: C.stone, mat: 'stone' }))
     quad([-1.93, base + 0.004, 1.15], [3.86, 0, 0], [0, 0, -2.35], { col: 0x9a9284, mat: 'stone' })
-    const wall = { mat: 'stone' },
-      band = 1.08
+    const wall = { mat: 'stone' }
+    const band = 1.08
     // Left wall with a window. Outside face, then the inside faces of the opening.
-    const wy0 = 1.22,
-      wy1 = 2.12,
-      wz0 = -0.62,
-      wz1 = 0.42
+    const wy0 = 1.22
+    const wy1 = 2.12
+    const wz0 = -0.62
+    const wz1 = 0.42
     const span = (a, b, list) => [0, ...list.map(x => (x - a) / (b - a)), 1]
     quad([L, base, B], [0, 0, F - B], [0, band - base, 0], { ...wall, col: C.green })
     patch(
@@ -196,8 +196,8 @@ export function build() {
       box(0.16, 0.06, 1.2, { r: 0.012, col: C.stone, mat: 'stone', faces: 'xXYyzZ' }),
     )
     // Inside of the left wall
-    const inside = 0xcdbd9b,
-      lx = L + 0.17
+    const inside = 0xcdbd9b
+    const lx = L + 0.17
     patch(
       span(F, B, [wz1, wz0]),
       span(base, H, [wy0, wy1]),
@@ -240,11 +240,11 @@ export function build() {
     at([0, H, -0.1], () =>
       box(4.52, 0.17, 2.82, { r: 0.02, col: C.stone, mat: 'stone', faces: 'xXyYzZ' }),
     )
-    const top = H + 0.17,
-      ph = 0.3,
-      pw = 0.17,
-      RW = 4.32,
-      RD = 2.62
+    const top = H + 0.17
+    const ph = 0.3
+    const pw = 0.17
+    const RW = 4.32
+    const RD = 2.62
     for (const [x, z, w, d, f] of [
       [0, RD / 2 - pw / 2, RW, pw, 'xXYzZ'],
       [0, -RD / 2 + pw / 2, RW, pw, 'xXYzZ'],
@@ -257,22 +257,22 @@ export function build() {
       mat: 'stone',
     })
     // Awning: eleven stripes, a rounded slope and a scalloped edge
-    const ax0 = -2.02,
-      ax1 = 2.2,
-      n = 11,
-      aw = (ax1 - ax0) / n,
-      y0 = 2.87,
-      z0 = 1.17,
-      y1 = 2.4,
-      z1 = 1.98
+    const ax0 = -2.02
+    const ax1 = 2.2
+    const n = 11
+    const aw = (ax1 - ax0) / n
+    const y0 = 2.87
+    const z0 = 1.17
+    const y1 = 2.4
+    const z1 = 1.98
     const slope = v => [
       mix(y0, y1, v) + 0.05 * Math.sin(Math.PI * v) - 0.03 * v * v,
       mix(z0, z1, v) + 0.03 * Math.sin(Math.PI * v),
     ]
     for (let i = 0; i < n; i++) {
-      const x = ax0 + aw * i,
-        col = i % 2 ? C.cream : C.green,
-        sag = u => 0.012 * Math.sin(Math.PI * u)
+      const x = ax0 + aw * i
+      const col = i % 2 ? C.cream : C.green
+      const sag = u => 0.012 * Math.sin(Math.PI * u)
       patch(
         steps(10),
         steps(7),
@@ -291,8 +291,8 @@ export function build() {
         },
         { col: i % 2 ? 0xb9ae97 : C.deep, mat: 'cloth', thin: true, fine: 0.35 },
       )
-      const drop = u => 0.1 + 0.13 * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)),
-        [ye, ze] = slope(1)
+      const drop = u => 0.1 + 0.13 * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2))
+      const [ye, ze] = slope(1)
       patch(
         steps(10),
         [0, 0.5, 1],
@@ -314,16 +314,16 @@ export function build() {
 
     // ---- Shelves along the back wall ----
     const post = (x, z, h = 1.95) =>
-        at([x, base, z], () => box(0.045, h, 0.045, { r: 0.006, col: C.steel, mat: 'metal' })),
-      board = (x0, x1, z0, z1, y) =>
-        at([(x0 + x1) / 2, y - 0.035, (z0 + z1) / 2], () =>
-          box(x1 - x0, 0.035, z1 - z0, { r: 0.006, col: 0x33493f, mat: 'metal', faces: 'xXyYzZ' }),
-        )
-    const bx = [-1.86, -0.62, 0.36, 1.3],
-      levels = [0.4, 0.86, 1.3, 1.72],
-      bz0 = -0.8,
-      bz1 = -0.26,
-      bz = (bz0 + bz1) / 2
+      at([x, base, z], () => box(0.045, h, 0.045, { r: 0.006, col: C.steel, mat: 'metal' }))
+    const board = (x0, x1, z0, z1, y) =>
+      at([(x0 + x1) / 2, y - 0.035, (z0 + z1) / 2], () =>
+        box(x1 - x0, 0.035, z1 - z0, { r: 0.006, col: 0x33493f, mat: 'metal', faces: 'xXyYzZ' }),
+      )
+    const bx = [-1.86, -0.62, 0.36, 1.3]
+    const levels = [0.4, 0.86, 1.3, 1.72]
+    const bz0 = -0.8
+    const bz1 = -0.26
+    const bz = (bz0 + bz1) / 2
     for (const x of bx) {
       post(x, bz1)
       post(x, bz0 + 0.03)
@@ -354,10 +354,10 @@ export function build() {
     for (let i = 0; i < 6; i++) jar(a2 + 0.08 + i * 0.14, l2, bz1 - 0.1, 0x3c7a45, 0.24, 0.06)
     shelfCartons(a2, a3 - 0.1, l3, bz, 0.2, 0.4, 4, 2)
     // ---- Shelves along the right wall ----
-    const rx0 = 1.44,
-      rx1 = 1.92,
-      rz = [-0.8, -0.1, 0.6],
-      rl = [0.86, 1.3, 1.72]
+    const rx0 = 1.44
+    const rx1 = 1.92
+    const rz = [-0.8, -0.1, 0.6]
+    const rl = [0.86, 1.3, 1.72]
     for (const z of rz) {
       post(rx0, z)
       post(rx1 - 0.03, z)
@@ -414,8 +414,8 @@ export function build() {
         )
         disc(0.2, 0.565, 5, { col: C.oak, mat: 'wood' })
         for (const a of [45, 135, 225, 315]) {
-          const c = Math.cos((a * Math.PI) / 180),
-            s = Math.sin((a * Math.PI) / 180)
+          const c = Math.cos((a * Math.PI) / 180)
+          const s = Math.sin((a * Math.PI) / 180)
           tube(
             [
               [0.21 * c, 0, 0.21 * s],
@@ -447,9 +447,9 @@ export function build() {
       at(
         [x, f, z],
         () => {
-          const w = 0.72,
-            d = 0.5,
-            h = 0.36
+          const w = 0.72
+          const d = 0.5
+          const h = 0.36
           for (const [a, b] of [
             [-1, -1],
             [1, -1],
@@ -520,10 +520,10 @@ export function build() {
     })
     crate(-0.67, 1.5, -2, () => {
       for (let i = 0; i < 13; i++) {
-        const y = 0.27 + (i % 3) * 0.075 + (i > 8 ? 0.06 : 0),
-          z = -0.17 + (i % 5) * 0.085,
-          x = -0.12 + (i % 4) * 0.08,
-          b = 0.05 + rnd() * 0.03
+        const y = 0.27 + (i % 3) * 0.075 + (i > 8 ? 0.06 : 0)
+        const z = -0.17 + (i % 5) * 0.085
+        const x = -0.12 + (i % 4) * 0.08
+        const b = 0.05 + rnd() * 0.03
         at(
           [x, y, z],
           () =>
@@ -557,24 +557,24 @@ export function build() {
       disc(0.228, 0.425, 5, { col: 0x2f2117, mat: 'stone', fine: 0.6 })
       for (let i = 0; i < 25; i++) {
         // Inner leaves stand up. Outer leaves arch over.
-        const ring = i < 7 ? 0 : i < 16 ? 1 : 2,
-          turn = i * 137.5 + rnd() * 14,
-          L = [0.62, 0.74, 0.7][ring] * (0.88 + rnd() * 0.24),
-          W = 0.1 + rnd() * 0.03,
-          col = vary([0x5aa24c, 0x3b8a41, 0x2a7038][ring], 0.12)
-        const a0 = (([82, 68, 46][ring] + rnd() * 8) * Math.PI) / 180,
-          bend = ([52, 92, 100][ring] * Math.PI) / 180
+        const ring = i < 7 ? 0 : i < 16 ? 1 : 2
+        const turn = i * 137.5 + rnd() * 14
+        const L = [0.62, 0.74, 0.7][ring] * (0.88 + rnd() * 0.24)
+        const W = 0.1 + rnd() * 0.03
+        const col = vary([0x5aa24c, 0x3b8a41, 0x2a7038][ring], 0.12)
+        const a0 = (([82, 68, 46][ring] + rnd() * 8) * Math.PI) / 180
+        const bend = ([52, 92, 100][ring] * Math.PI) / 180
         const spine = t => [
           (L * (Math.sin(a0) - Math.sin(a0 - bend * t))) / bend + 0.02,
           0.43 + (L * (Math.cos(a0 - bend * t) - Math.cos(a0))) / bend,
         ]
         const leaf = (u, t) => {
-          const [x, y] = spine(t),
-            w =
-              W *
-              Math.sin(Math.PI * Math.min(1, 0.06 + 0.94 * t ** 0.72)) ** 0.85 *
-              (t > 0.985 ? 0 : 1) *
-              (2 * u - 1)
+          const [x, y] = spine(t)
+          const w =
+            W *
+            Math.sin(Math.PI * Math.min(1, 0.06 + 0.94 * t ** 0.72)) ** 0.85 *
+            (t > 0.985 ? 0 : 1) *
+            (2 * u - 1)
           return [x, y + Math.abs(2 * u - 1) * W * 0.42 * Math.sin(Math.PI * t), w]
         }
         at(
@@ -614,8 +614,8 @@ export function build() {
         at([x, 0.004, z], () => {
           const col = vary(0xc69765, 0.03)
           box(w, h, d, { r: 0.02, col, mat: 'card' })
-          const t = 0.15,
-            e = 0.004
+          const t = 0.15
+          const e = 0.004
           quad([-w / 2 + 0.01, h + e, t / 2], [w - 0.02, 0, 0], [0, 0, -t], {
             col: 0xe5cfaa,
             mat: 'gloss',
@@ -690,10 +690,10 @@ export function build() {
         at([0, 1.47, 0], () => box(1.62, 0.055, 1.74, { r: 0.014, ...s, faces: 'xXyYzZ' }))
         quad([-0.72, 1.285, 0.8135], [1.44, 0, 0], [0, 0.17, 0], { ...s, tex: 'sign', fine: 1.2 })
         // Gable ends, green roof and trim
-        const e = 1.525,
-          p = 0.46,
-          w = 0.79,
-          fz = 0.83
+        const e = 1.525
+        const p = 0.46
+        const w = 0.79
+        const fz = 0.83
         k.on('roof', () => {
           for (const z of [1, -1])
             patch(
@@ -712,8 +712,8 @@ export function build() {
                 fine: z > 0 ? 1 : 0.3,
               },
             )
-          const a = (Math.atan2(p + 0.035, w + 0.05) * 180) / Math.PI,
-            l = Math.sqrt((p + 0.035) ** 2 + (w + 0.05) ** 2)
+          const a = (Math.atan2(p + 0.035, w + 0.05) * 180) / Math.PI
+          const l = Math.sqrt((p + 0.035) ** 2 + (w + 0.05) ** 2)
           for (const s of [1, -1])
             at(
               [(s * (w + 0.05)) / 2, e + (p + 0.035) / 2 - 0.01, 0],
@@ -736,8 +736,8 @@ export function build() {
         })
         for (const z of [fz - 0.045, -fz + 0.045])
           for (const x of [1, -1]) {
-            const a = (Math.atan2(p, w) * 180) / Math.PI,
-              l = Math.sqrt(p * p + w * w)
+            const a = (Math.atan2(p, w) * 180) / Math.PI
+            const l = Math.sqrt(p * p + w * w)
             at(
               [(x * w) / 2, e + p / 2 - 0.045, z],
               () => box(l, 0.06, 0.09, { r: 0.01, ...s, faces: 'xXyYzZ' }),
@@ -795,12 +795,12 @@ export function build() {
           [-0.63, 1.33],
         ]
         const curve = t => {
-          const n = pts.length - 1,
-            x = Math.min(n - 1e-6, Math.max(0, t * n)),
-            i = Math.floor(x),
-            f = x - i,
-            g = j => pts[Math.min(n, Math.max(0, j))],
-            [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)]
+          const n = pts.length - 1
+          const x = Math.min(n - 1e-6, Math.max(0, t * n))
+          const i = Math.floor(x)
+          const f = x - i
+          const g = j => pts[Math.min(n, Math.max(0, j))]
+          const [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)]
           return [0, 1].map(
             q =>
               0.5 *
@@ -810,24 +810,24 @@ export function build() {
                 (3 * b[q] - a[q] - 3 * c[q] + d[q]) * f * f * f),
           )
         }
-        const W = 0.62,
-          T = 0.038,
-          out = t => {
-            const a = curve(Math.max(0, t - 0.01)),
-              b = curve(Math.min(1, t + 0.01)),
-              d = [b[0] - a[0], b[1] - a[1]],
-              l = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1
-            return [0, -d[0] / l, d[1] / l]
-          }
+        const W = 0.62
+        const T = 0.038
+        const out = t => {
+          const a = curve(Math.max(0, t - 0.01))
+          const b = curve(Math.min(1, t + 0.01))
+          const d = [b[0] - a[0], b[1] - a[1]]
+          const l = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1
+          return [0, -d[0] / l, d[1] / l]
+        }
         const sheet = (x, t, lift = 0) => {
-          const [z, y] = curve(t),
-            n = out(t)
+          const [z, y] = curve(t)
+          const n = out(t)
           return add([x * W, y, z], n, lift)
         }
-        const paper = { col: 0xf4f1e8, mat: 'paper' },
-          teeth = 18,
-          us = steps(teeth),
-          vs = [0, 0.06, ...steps(26).slice(2)]
+        const paper = { col: 0xf4f1e8, mat: 'paper' }
+        const teeth = 18
+        const us = steps(teeth)
+        const vs = [0, 0.06, ...steps(26).slice(2)]
         const zig = (v, i) => (v < 0.03 ? (i % 2 ? 0 : 0.045) : v)
         patch(us, vs, (u, v, i) => sheet(2 * u - 1, zig(v, i)), paper)
         patch(us, vs, (u, v, i) => sheet(1 - 2 * u, zig(v, i), -T), { ...paper, fine: 0.6 })
@@ -859,26 +859,26 @@ export function build() {
         // The tick: two arms, each a rounded bar following the paper
         const arm = (p, q, pad0, pad1) => {
           const prof = steps(16).map(t => {
-            const a = 2 * Math.PI * t,
-              c = Math.cos(a),
-              s = Math.sin(a)
+            const a = 2 * Math.PI * t
+            const c = Math.cos(a)
+            const s = Math.sin(a)
             return [
               0.075 * Math.sign(c) * Math.abs(c) ** 0.55,
               0.075 + 0.05 * Math.sign(s) * Math.abs(s) ** 0.55,
             ]
           })
-          const d = [q[0] - p[0], q[1] - p[1]],
-            l = Math.sqrt(d[0] * d[0] + d[1] * d[1]),
-            dir = [d[0] / l, d[1] / l],
-            nrm = [-dir[1], dir[0]],
-            ys = [0, 0.03, 0.1, 0.5, 0.9, 0.97, 1]
+          const d = [q[0] - p[0], q[1] - p[1]]
+          const l = Math.sqrt(d[0] * d[0] + d[1] * d[1])
+          const dir = [d[0] / l, d[1] / l]
+          const nrm = [-dir[1], dir[0]]
+          const ys = [0, 0.03, 0.1, 0.5, 0.9, 0.97, 1]
           patch(
             steps(16),
             ys,
             (u, v, i, j) => {
-              const m = mix(-pad0, l + pad1, v),
-                sq = j === 0 || j === 6 ? 0.72 : 1,
-                [c, h] = prof[i]
+              const m = mix(-pad0, l + pad1, v)
+              const sq = j === 0 || j === 6 ? 0.72 : 1
+              const [c, h] = prof[i]
               return [
                 p[0] + dir[0] * m + nrm[0] * c * sq,
                 p[1] + dir[1] * m + nrm[1] * c * sq,
@@ -895,8 +895,8 @@ export function build() {
               steps(16),
               [0, 1],
               (u, v, i) => {
-                const [c, h] = prof[i],
-                  w = s > 0 ? 1 - v : v
+                const [c, h] = prof[i]
+                const w = s > 0 ? 1 - v : v
                 return [
                   p[0] + dir[0] * m + nrm[0] * c * 0.72 * w,
                   p[1] + dir[1] * m + nrm[1] * c * 0.72 * w,
@@ -912,8 +912,8 @@ export function build() {
             )
         }
         k.on('tick', () => {
-          const [z, y] = curve(0.3),
-            n = out(0.3)
+          const [z, y] = curve(0.3)
+          const n = out(0.3)
           at(
             [0.24, y, z],
             () => {
@@ -934,23 +934,23 @@ export function build() {
     at(
       add(tiles.calendar.at, [0, 0.004, 0]),
       () => {
-        const w = 1.12,
-          h = 0.98,
-          lean = 0.32
+        const w = 1.12
+        const h = 0.98
+        const lean = 0.32
         at([0, 0, 0.05], () => box(1.2, 0.07, 0.86, { r: 0.025, col: C.green, mat: 'plain' }))
         const face = (z, s) => {
-          const o = [(-s * w) / 2, 0.09, z + s * lean],
-            u = [s * w, 0, 0],
-            v = [0, h - 0.02, -s * lean]
+          const o = [(-s * w) / 2, 0.09, z + s * lean]
+          const u = [s * w, 0, 0]
+          const v = [0, h - 0.02, -s * lean]
           return [o, u, v]
         }
-        const [o, u, v] = face(0.05, 1),
-          n = unit(cross(u, v))
+        const [o, u, v] = face(0.05, 1)
+        const n = unit(cross(u, v))
         // Board, page block and the printed page
         const slab = (inset, lift, t, col, mat, extra = {}) => {
-          const a = add(add(add(o, u, inset), v, inset * 0.8), n, lift),
-            du = u.map(x => x * (1 - 2 * inset)),
-            dv = v.map(x => x * (1 - inset * 1.6))
+          const a = add(add(add(o, u, inset), v, inset * 0.8), n, lift)
+          const du = u.map(x => x * (1 - 2 * inset))
+          const dv = v.map(x => x * (1 - inset * 1.6))
           quad(add(a, n, t), du, dv, { col, mat, ...extra })
           quad(
             a,

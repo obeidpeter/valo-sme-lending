@@ -15,9 +15,9 @@ const blank = () => ({ format: 3, slots: {} })
 // An example counts as saved only if every role can open it.
 const usable = s => {
   try {
-    const f = s.full,
-      a = f.case,
-      whole = (...x) => x.every(Number.isSafeInteger)
+    const f = s.full
+    const a = f.case
+    const whole = (...x) => x.every(Number.isSafeInteger)
     if (
       !s.rev ||
       !whole(f.day, f.version) ||
@@ -59,10 +59,10 @@ const usable = s => {
 // Each write gets a new revision. Two tabs that saved different decisions never share one.
 const newRev = old => 1 + (parseInt(old) || 0) + '-' + Math.random().toString(36).slice(2, 10)
 export function createStore({ session, local, tell = () => {} } = {}) {
-  let doc = blank(),
-    keep = false,
-    stale = false,
-    blocked = false
+  let doc = blank()
+  let keep = false
+  let stale = false
+  let blocked = false
   // Damaged or older data counts as nothing saved.
   const load = area => {
     try {
@@ -146,9 +146,9 @@ export function createStore({ session, local, tell = () => {} } = {}) {
     list: () => rows(doc),
     // What clearing removes: this tab's examples, and any copy another tab saved on the device.
     all() {
-      const own = rows(doc),
-        mine = x => own.some(o => o.id === x.id && o.rev === x.rev),
-        saved = rows(load(local) || blank()).map(x => (mine(x) ? x : { ...x, device: true }))
+      const own = rows(doc)
+      const mine = x => own.some(o => o.id === x.id && o.rev === x.rev)
+      const saved = rows(load(local) || blank()).map(x => (mine(x) ? x : { ...x, device: true }))
       return keep ? saved : [...own, ...saved.filter(x => x.device)]
     },
     // The device copy of one example, without opening it.
@@ -184,8 +184,8 @@ export function createStore({ session, local, tell = () => {} } = {}) {
     },
     // Notes who opened an example, so a return visit offers the same role. Case data and its revision stay as they are.
     opened(id, role) {
-      const s = slot(id),
-        disk = keep && load(local)
+      const s = slot(id)
+      const disk = keep && load(local)
       if (s.profile?.role === role || (keep && disk?.slots[id]?.rev !== s.rev)) return
       if (disk) doc = disk
       doc.slots[id] = { ...doc.slots[id], profile: { ...doc.slots[id].profile, role } }

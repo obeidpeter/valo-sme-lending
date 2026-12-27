@@ -20,8 +20,8 @@ const denied = () => {
 const take = s => change(s, 'sme', { action: 'accept', bank: 'cedar', revision: 4, confirm: true })
 test('V14 an older tab can never undo an acceptance, five times', () => {
   for (let i = 0; i < 5; i++) {
-    const local = area(),
-      told = []
+    const local = area()
+    const told = []
     const a = createStore({ session: area(), local })
     a.remember(true)
     a.create('tour', { full: seed('offers') })
@@ -53,8 +53,8 @@ test('V14 an older tab can never undo an acceptance, five times', () => {
   }
 })
 test('V14 a storage event makes the other tab read-only before it acts', () => {
-  const local = area(),
-    a = createStore({ session: area(), local })
+  const local = area()
+  const a = createStore({ session: area(), local })
   a.remember(true)
   a.create('tour', { full: seed('offers') })
   const b = createStore({ session: area(), local })
@@ -67,8 +67,8 @@ test('V14 a storage event makes the other tab read-only before it acts', () => {
   assert.equal(c.changed('tour', true), true)
 })
 test('V04 a return visit keeps the role that opened the example, and never its case data', () => {
-  const local = area(),
-    a = createStore({ session: area(), local })
+  const local = area()
+  const a = createStore({ session: area(), local })
   a.remember(true)
   a.create('tour', { full: seed('offers'), profile: { stage: 'offers' } })
   const before = JSON.parse(local.getItem(KEY)).slots.tour
@@ -85,9 +85,9 @@ test('V04 a return visit keeps the role that opened the example, and never its c
   assert.equal(local.getItem(KEY), saved)
 })
 test('V14 the clear page can list a copy that another tab saved', () => {
-  const local = area(),
-    a = createStore({ session: area(), local }),
-    b = createStore({ session: area(), local })
+  const local = area()
+  const a = createStore({ session: area(), local })
+  const b = createStore({ session: area(), local })
   a.create('tour', { full: seed('offers') })
   b.create('tour', { full: seed('late') })
   a.remember(true)
@@ -131,9 +131,9 @@ test('V14 a damaged example counts as nothing saved', () => {
   }
 })
 test('V14 examples stay in the tab unless the visitor opts in', () => {
-  const local = area(),
-    session = area(),
-    s = createStore({ session, local })
+  const local = area()
+  const session = area()
+  const s = createStore({ session, local })
   s.create('tour', { full: seed() })
   assert.equal(s.status, 'tab')
   assert.equal(local.m.size, 0)
@@ -152,8 +152,8 @@ test('V14 examples stay in the tab unless the visitor opts in', () => {
   assert.equal(s.has('tour'), false)
 })
 test('V14 blocked storage warns, keeps working in memory and never claims to save', () => {
-  const told = [],
-    s = createStore({ session: denied(), local: denied(), tell: x => told.push(x) })
+  const told = []
+  const s = createStore({ session: denied(), local: denied(), tell: x => told.push(x) })
   assert.equal(s.status, 'blocked')
   s.create('tour', { full: seed() })
   assert.ok(told.includes('blocked'))
@@ -183,8 +183,8 @@ test('V04 one press creates one profile and saved examples stay separate', () =>
   assert.equal(s.read('p-1').case, null)
 })
 test('V14 two tabs can save different examples without losing either', () => {
-  const local = area(),
-    a = createStore({ session: area(), local })
+  const local = area()
+  const a = createStore({ session: area(), local })
   a.remember(true)
   a.create('tour', { full: seed() })
   const b = createStore({ session: area(), local })
@@ -214,9 +214,9 @@ const kept = local => {
 }
 const onDisk = (local, id = 'tour') => JSON.parse(local.getItem(KEY)).slots[id]?.full.case?.chosen
 test('V14 opening an example another tab already saved never replaces its decision', () => {
-  const local = area(),
-    a = kept(local),
-    b = createStore({ session: area(), local })
+  const local = area()
+  const a = kept(local)
+  const b = createStore({ session: area(), local })
   a.create('tour', { full: seed('offers') })
   a.commit('tour', take(a.read('tour')))
   b.create('tour', { full: seed('offers') })
@@ -224,8 +224,8 @@ test('V14 opening an example another tab already saved never replaces its decisi
   assert.equal(b.read('tour').case.chosen, 'cedar')
 })
 test('V14 Remember never replaces an example that another tab saved', () => {
-  const local = area(),
-    b = createStore({ session: area(), local })
+  const local = area()
+  const b = createStore({ session: area(), local })
   b.create('tour', { full: seed('offers') })
   b.commit('tour', grove(b.read('tour')))
   const a = kept(local)
@@ -238,11 +238,11 @@ test('V14 Remember never replaces an example that another tab saved', () => {
   a.commit('tour', change(a.read('tour'), 'cedar', { action: 'release' }))
 })
 test('V14 after a refused device write a tab never writes there again', () => {
-  const local = area(),
-    a = kept(local)
+  const local = area()
+  const a = kept(local)
   a.create('tour', { full: seed('offers') })
-  const b = createStore({ session: area(), local }),
-    set = local.setItem
+  const b = createStore({ session: area(), local })
+  const set = local.setItem
   local.setItem = () => {
     throw Error('quota')
   }
@@ -262,8 +262,8 @@ test('V14 after a refused device write a tab never writes there again', () => {
   assert.equal(c.status, 'saved')
 })
 test('V14 an older tab that stops saving takes the newest decision with it', () => {
-  const local = area(),
-    a = kept(local)
+  const local = area()
+  const a = kept(local)
   a.create('tour', { full: seed('offers') })
   a.create('p-1', { full: seed('late') })
   const b = createStore({ session: area(), local })
@@ -281,9 +281,9 @@ test('V14 an older tab that stops saving takes the newest decision with it', () 
   assert.ok(b.has('p-1'))
 })
 test('V14 a refresh keeps the example of a tab that did not opt in', () => {
-  const local = area(),
-    session = area(),
-    b = createStore({ session, local })
+  const local = area()
+  const session = area()
+  const b = createStore({ session, local })
   b.create('tour', { full: seed('settled') })
   const a = kept(local)
   a.create('tour', { full: seed('offers') })
@@ -294,13 +294,13 @@ test('V14 a refresh keeps the example of a tab that did not opt in', () => {
   assert.equal(again.read('tour').version, seed('settled').version)
 })
 test('V14 cleared examples stay cleared when another tab saves later', () => {
-  const local = area(),
-    a = kept(local)
+  const local = area()
+  const a = kept(local)
   a.create('tour', { full: seed() })
   a.create('p-1', { full: seed('draft') })
-  const b = createStore({ session: area(), local }),
-    wrote = [],
-    set = local.setItem
+  const b = createStore({ session: area(), local })
+  const wrote = []
+  const set = local.setItem
   local.setItem = (k, v) => {
     wrote.push(v)
     set(k, v)
@@ -383,9 +383,9 @@ test('V14 damaged saved examples are ignored one by one', () => {
     }
 })
 test('V04 a tab opened before another tab saved an example still finds it', () => {
-  const local = area(),
-    b = createStore({ session: area(), local }),
-    a = createStore({ session: area(), local })
+  const local = area()
+  const b = createStore({ session: area(), local })
+  const a = createStore({ session: area(), local })
   a.remember(true)
   a.create('tour', { full: take(seed('offers')) })
   assert.equal(b.has('tour'), false)
@@ -399,8 +399,8 @@ test('V04 a tab opened before another tab saved an example still finds it', () =
   assert.equal(c.read('tour').day, seed('late').day)
 })
 test('V14 a tab can look at the newest saved copy without opening it', () => {
-  const local = area(),
-    a = createStore({ session: area(), local })
+  const local = area()
+  const a = createStore({ session: area(), local })
   a.remember(true)
   a.create('tour', { full: seed('offers') })
   const b = createStore({ session: area(), local })

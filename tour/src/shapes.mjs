@@ -43,8 +43,8 @@ export const kinds = {
 }
 export function kit(density) {
   const patches = []
-  let M = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
-    object = 'shop' // rotation rows, then translation
+  let M = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+  let object = 'shop' // rotation rows, then translation
   const place = p => [
     M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[9],
     M[3] * p[0] + M[4] * p[1] + M[5] * p[2] + M[10],
@@ -65,16 +65,16 @@ export function kit(density) {
     },
     // Moves, then turns by degrees about y, x and z.
     at([x, y, z], f, ry = 0, rx = 0, rz = 0) {
-      const old = M,
-        [a, b, c] = [ry, rx, rz].map(d => (d * Math.PI) / 180),
-        [ca, sa, cb, sb, cc, sc] = [
-          Math.cos(a),
-          Math.sin(a),
-          Math.cos(b),
-          Math.sin(b),
-          Math.cos(c),
-          Math.sin(c),
-        ]
+      const old = M
+      const [a, b, c] = [ry, rx, rz].map(d => (d * Math.PI) / 180)
+      const [ca, sa, cb, sb, cc, sc] = [
+        Math.cos(a),
+        Math.sin(a),
+        Math.cos(b),
+        Math.sin(b),
+        Math.cos(c),
+        Math.sin(c),
+      ]
       const R = [
         ca * cc + sa * sb * sc,
         -ca * sc + sa * sb * cc,
@@ -86,8 +86,8 @@ export function kit(density) {
         sa * sc + ca * sb * cc,
         ca * cb,
       ]
-      const t = place([x, y, z]),
-        m = (i, j) => M[i * 3] * R[j] + M[i * 3 + 1] * R[3 + j] + M[i * 3 + 2] * R[6 + j]
+      const t = place([x, y, z])
+      const m = (i, j) => M[i * 3] * R[j] + M[i * 3 + 1] * R[3 + j] + M[i * 3 + 2] * R[6 + j]
       M = [m(0, 0), m(0, 1), m(0, 2), m(1, 0), m(1, 1), m(1, 2), m(2, 0), m(2, 1), m(2, 2), ...t]
       f()
       M = old
@@ -110,10 +110,10 @@ export function kit(density) {
         skip = null,
       } = {},
     ) {
-      const nu = us.length,
-        nv = vs.length,
-        pos = [],
-        nor = []
+      const nu = us.length
+      const nv = vs.length
+      const pos = []
+      const nor = []
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) pos.push(point(us[i], vs[j], i, j))
       const p = (i, j) => pos[j * nu + i]
       for (let j = 0; j < nv; j++)
@@ -125,8 +125,8 @@ export function kit(density) {
           let n = [0, 0, 0]
           // A row that shrinks to a point has no direction of its own, so its neighbour is used.
           for (const jj of [j, j ? j - 1 : j + 1]) {
-            const du = sub(p(Math.min(i + 1, nu - 1), jj), p(Math.max(i - 1, 0), jj)),
-              dv = sub(p(i, Math.min(j + 1, nv - 1)), p(i, Math.max(j - 1, 0)))
+            const du = sub(p(Math.min(i + 1, nu - 1), jj), p(Math.max(i - 1, 0), jj))
+            const dv = sub(p(i, Math.min(j + 1, nv - 1)), p(i, Math.max(j - 1, 0)))
             n = cross(du, dv)
             if (len(n) > 1e-9) break
           }
@@ -139,9 +139,11 @@ export function kit(density) {
       }
       const long = (a, b) => len(sub(a, b))
       const mu = Math.max(
-          ...[0, nv >> 1, nv - 1].map(j => run(nu, i => long(p(i, j), p(i - 1, j)))),
-        ),
-        mv = Math.max(...[0, nu >> 1, nu - 1].map(i => run(nv, j => long(p(i, j), p(i, j - 1)))))
+        ...[0, nv >> 1, nv - 1].map(j => run(nu, i => long(p(i, j), p(i - 1, j)))),
+      )
+      const mv = Math.max(
+        ...[0, nu >> 1, nu - 1].map(i => run(nv, j => long(p(i, j), p(i, j - 1)))),
+      )
       const size = m => Math.min(256, Math.max(2, Math.round(m * density * fine)))
       patches.push({
         us,
@@ -169,8 +171,8 @@ export function kit(density) {
       }),
     // Box standing on y=0. Rounded edges catch the light. faces lists the sides to draw: x X y Y z Z (lower case is the negative side).
     box(w, h, d, { r = 0.02, faces = 'xXYzZ', ...opts } = {}) {
-      const W = w / 2,
-        D = d / 2
+      const W = w / 2
+      const D = d / 2
       const sides = {
         X: [[W, 0, D], [0, 0, -1], [0, 1, 0], d, h],
         x: [[-W, 0, -D], [0, 0, 1], [0, 1, 0], d, h],
@@ -180,8 +182,8 @@ export function kit(density) {
         y: [[-W, 0, -D], [1, 0, 0], [0, 0, 1], w, d],
       }
       for (const f of faces) {
-        const [o, u, v, a, b] = sides[f],
-          n = cross(u, v)
+        const [o, u, v, a, b] = sides[f]
+        const n = cross(u, v)
         if (!r) {
           k.quad(
             o,
@@ -191,11 +193,11 @@ export function kit(density) {
           )
           continue
         }
-        const c = Math.min(r, a / 2.01, b / 2.01),
-          us = [0, c / a, 1 - c / a, 1],
-          vs = [0, c / b, 1 - c / b, 1]
-        const pull = i => (i === 0 ? 0.293 * c : i === 3 ? -0.293 * c : 0),
-          edge = i => i === 0 || i === 3
+        const c = Math.min(r, a / 2.01, b / 2.01)
+        const us = [0, c / a, 1 - c / a, 1]
+        const vs = [0, c / b, 1 - c / b, 1]
+        const pull = i => (i === 0 ? 0.293 * c : i === 3 ? -0.293 * c : 0)
+        const edge = i => i === 0 || i === 3
         k.patch(
           us,
           vs,
@@ -227,9 +229,9 @@ export function kit(density) {
         steps(seg),
         at.map(x => x / s),
         (u, v, i, j) => {
-          const a = -2 * Math.PI * u,
-            [r, y] = profile[j],
-            f = opts.flute ? 1 - opts.flute * (i % 2) : 1
+          const a = -2 * Math.PI * u
+          const [r, y] = profile[j]
+          const f = opts.flute ? 1 - opts.flute * (i % 2) : 1
           return [r * f * Math.cos(a), y, r * f * Math.sin(a)]
         },
         opts,
@@ -241,10 +243,10 @@ export function kit(density) {
         g,
         g,
         (u, v) => {
-          const a = 2 * u - 1,
-            b = 1 - 2 * v,
-            m = Math.max(Math.abs(a), Math.abs(b)),
-            l = Math.sqrt(a * a + b * b) || 1
+          const a = 2 * u - 1
+          const b = 1 - 2 * v
+          const m = Math.max(Math.abs(a), Math.abs(b))
+          const l = Math.sqrt(a * a + b * b) || 1
           return [(r * a * m) / l, y, (r * b * m) / l]
         },
         { normal: () => [0, 1, 0], ...opts },
@@ -262,8 +264,8 @@ export function kit(density) {
     },
     // Tube along points. radius(t) may taper.
     tube(path, radius, seg = 8, opts = {}) {
-      const n = path.length,
-        dir = i => unit(sub(path[Math.min(i + 1, n - 1)], path[Math.max(i - 1, 0)]))
+      const n = path.length
+      const dir = i => unit(sub(path[Math.min(i + 1, n - 1)], path[Math.max(i - 1, 0)]))
       let side = unit(cross(dir(0), Math.abs(dir(0)[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]))
       const frames = path.map((p, i) => {
         const d = dir(i)
@@ -274,9 +276,9 @@ export function kit(density) {
         steps(seg),
         steps(n - 1),
         (u, v, i, j) => {
-          const a = 2 * Math.PI * u,
-            r = typeof radius === 'function' ? radius(v) : radius,
-            [s, t] = frames[j]
+          const a = 2 * Math.PI * u
+          const r = typeof radius === 'function' ? radius(v) : radius
+          const [s, t] = frames[j]
           return add(add(path[j], s, r * Math.cos(a)), t, r * Math.sin(a))
         },
         opts,
@@ -290,8 +292,8 @@ export function kit(density) {
         steps(14),
         steps(8),
         (u, v) => {
-          const s = (1 - Math.abs(2 * v - 1) ** 5) ** 0.4 || 0,
-            a = 2 * Math.PI * u
+          const s = (1 - Math.abs(2 * v - 1) ** 5) ** 0.4 || 0
+          const a = 2 * Math.PI * u
           return [
             (v - 0.5) * l,
             h / 2 + (h / 2) * (0.55 + 0.45 * s) * (s ? 1 : 0.02) * pow(Math.sin(a), 0.65),
@@ -316,9 +318,9 @@ export function cells(p, f) {
 }
 // Places every light-map rectangle in rows. Sizes are whole numbers, so both sides agree on the result.
 export function pack(patches, width = 1024, gap = 2) {
-  let x = gap,
-    y = gap,
-    row = 0
+  let x = gap
+  let y = gap
+  let row = 0
   for (const i of patches
     .map((_, i) => i)
     .sort((a, b) => patches[b].h - patches[a].h || patches[b].w - patches[a].w || a - b)) {

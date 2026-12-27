@@ -9,13 +9,13 @@ import { build } from './src/model.mjs'
 import { pack, kinds, cells } from './src/shapes.mjs'
 const here = dirname(fileURLToPath(import.meta.url))
 export const RANGE = 5 // brightest stored light. The shader uses the same number.
-const patches = build(),
-  map = pack(patches)
+const patches = build()
+const map = pack(patches)
 // Rectangular lamps: centre, half sides, colour. They shine towards the cross product of the sides.
 const facing = (at, to, size, rgb) => {
-  const n = norm(minus(to, at)),
-    u = norm(cross([0, 1, 0], n)),
-    v = cross(n, u)
+  const n = norm(minus(to, at))
+  const u = norm(cross([0, 1, 0], n))
+  const v = cross(n, u)
   return {
     at,
     u: u.map(x => x * size[0]),
@@ -25,16 +25,16 @@ const facing = (at, to, size, rgb) => {
     area: 4 * size[0] * size[1],
   }
 }
-const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
-  norm = a => {
-    const l = Math.hypot(...a)
-    return a.map(x => x / l)
-  },
-  cross = (a, b) => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ]
+const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const norm = a => {
+  const l = Math.hypot(...a)
+  return a.map(x => x / l)
+}
+const cross = (a, b) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+]
 const lamps = [
   facing([-2.5, 13, 12.5], [0.5, 0.6, 0], [2.3, 2.3], [24, 22, 18.8]), // key, high in front and a little to the left
   facing([13, 6, 6], [1, 0.5, 0], [3.5, 3.5], [1.3, 1.75, 1.5]), // soft fill from the right
@@ -77,11 +77,11 @@ const sky = (y, o) => {
   }
 }
 if (isMainThread) {
-  const spp = Number(process.argv[2] || 96),
-    n = map.width * map.height,
-    light = new Float32Array(new SharedArrayBuffer(n * 12)),
-    good = new Uint8Array(new SharedArrayBuffer(n)),
-    next = new Int32Array(new SharedArrayBuffer(4))
+  const spp = Number(process.argv[2] || 96)
+  const n = map.width * map.height
+  const light = new Float32Array(new SharedArrayBuffer(n * 12))
+  const good = new Uint8Array(new SharedArrayBuffer(n))
+  const next = new Int32Array(new SharedArrayBuffer(4))
   console.log(patches.length, 'patches', map, spp, 'samples')
   console.time('bake')
   await Promise.all(
@@ -102,24 +102,24 @@ if (isMainThread) {
 } else work(workerData)
 
 async function store(light, good) {
-  const { default: sharp } = await import('sharp'),
-    W = map.width,
-    out = Buffer.alloc(W * map.height * 3)
+  const { default: sharp } = await import('sharp')
+  const W = map.width
+  const out = Buffer.alloc(W * map.height * 3)
   for (const p of patches) {
     heal(p, light, good, W)
     if (!process.env.RAW) smooth(p, light, W)
     // The border repeats the edge, so neighbours never bleed into each other.
     for (let y = -2; y < p.h + 2; y++)
       for (let x = -2; x < p.w + 2; x++) {
-        const X = p.x + x,
-          Y = p.y + y
+        const X = p.x + x
+        const Y = p.y + y
         if (X < 0 || Y < 0 || X >= W || Y >= map.height) continue
         const s =
-            ((p.y + Math.min(p.h - 1, Math.max(0, y))) * W +
-              p.x +
-              Math.min(p.w - 1, Math.max(0, x))) *
-            3,
-          d = (Y * W + X) * 3
+          ((p.y + Math.min(p.h - 1, Math.max(0, y))) * W +
+            p.x +
+            Math.min(p.w - 1, Math.max(0, x))) *
+          3
+        const d = (Y * W + X) * 3
         for (let c = 0; c < 3; c++)
           out[d + c] = Math.round(255 * Math.sqrt(Math.min(1, light[s + c] / RANGE)))
       }
@@ -144,16 +144,16 @@ function heal(p, light, good, W) {
     for (let y = 0; y < p.h; y++)
       for (let x = 0; x < p.w; x++) {
         if (good[at(x, y)]) continue
-        let n = 0,
-          s = [0, 0, 0]
+        let n = 0
+        const s = [0, 0, 0]
         for (const [a, b] of [
           [1, 0],
           [-1, 0],
           [0, 1],
           [0, -1],
         ]) {
-          const X = x + a,
-            Y = y + b
+          const X = x + a
+          const Y = y + b
           if (X < 0 || Y < 0 || X >= p.w || Y >= p.h || !good[at(X, Y)]) continue
           n++
           for (let c = 0; c < 3; c++) s[c] += light[at(X, Y) * 3 + c]
@@ -176,20 +176,20 @@ function smooth(p, light, W) {
     const copy = new Float32Array(p.w * p.h * 3)
     for (let y = 0; y < p.h; y++)
       for (let x = 0; x < p.w; x++) {
-        const c0 = at(x, y),
-          l0 = Math.sqrt(light[c0] + light[c0 + 1] + light[c0 + 2])
-        let sw = 0,
-          s0 = 0,
-          s1 = 0,
-          s2 = 0
+        const c0 = at(x, y)
+        const l0 = Math.sqrt(light[c0] + light[c0 + 1] + light[c0 + 2])
+        let sw = 0
+        let s0 = 0
+        let s1 = 0
+        let s2 = 0
         for (let b = -2; b <= 2; b++)
           for (let a = -2; a <= 2; a++) {
-            const X = x + a * step,
-              Y = y + b * step
+            const X = x + a * step
+            const Y = y + b * step
             if (X < 0 || Y < 0 || X >= p.w || Y >= p.h) continue
-            const i = at(X, Y),
-              d = (Math.sqrt(light[i] + light[i + 1] + light[i + 2]) - l0) / (0.035 + 0.06 * l0),
-              w = Math.exp(-(a * a + b * b) / 3 - d * d)
+            const i = at(X, Y)
+            const d = (Math.sqrt(light[i] + light[i + 1] + light[i + 2]) - l0) / (0.035 + 0.06 * l0)
+            const w = Math.exp(-(a * a + b * b) / 3 - d * d)
             sw += w
             s0 += w * light[i]
             s1 += w * light[i + 1]
@@ -208,8 +208,8 @@ function smooth(p, light, W) {
 
 function work({ light, good, next, spp }) {
   // Triangles
-  const T = [],
-    owner = []
+  const T = []
+  const owner = []
   patches.forEach((p, id) =>
     cells(p, (a, b, c, d) => {
       for (const t of [
@@ -221,28 +221,28 @@ function work({ light, good, next, spp }) {
       }
     }),
   )
-  const n = owner.length,
-    order = Int32Array.from({ length: n }, (_, i) => i),
-    mid = new Float32Array(n * 3),
-    lo = new Float32Array(n * 3),
-    hi = new Float32Array(n * 3)
+  const n = owner.length
+  const order = Int32Array.from({ length: n }, (_, i) => i)
+  const mid = new Float32Array(n * 3)
+  const lo = new Float32Array(n * 3)
+  const hi = new Float32Array(n * 3)
   for (let i = 0; i < n; i++)
     for (let c = 0; c < 3; c++) {
-      const a = T[i * 3][c],
-        b = T[i * 3 + 1][c],
-        d = T[i * 3 + 2][c]
+      const a = T[i * 3][c]
+      const b = T[i * 3 + 1][c]
+      const d = T[i * 3 + 2][c]
       lo[i * 3 + c] = Math.min(a, b, d)
       hi[i * 3 + c] = Math.max(a, b, d)
       mid[i * 3 + c] = (lo[i * 3 + c] + hi[i * 3 + c]) / 2
     }
   // Bounding boxes in a flat tree: min, max, then first child or first triangle, then count
-  const box = new Float32Array(n * 2 * 6),
-    link = new Int32Array(n * 2 * 2)
+  const box = new Float32Array(n * 2 * 6)
+  const link = new Int32Array(n * 2 * 2)
   let used = 1
   const area = a => {
-    const x = a[3] - a[0],
-      y = a[4] - a[1],
-      z = a[5] - a[2]
+    const x = a[3] - a[0]
+    const y = a[4] - a[1]
+    const z = a[5] - a[2]
     return x < 0 ? 0 : x * y + y * z + z * x
   }
   const grow = (a, i) => {
@@ -253,8 +253,8 @@ function work({ light, good, next, spp }) {
   }
   const empty = () => [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]
   const split = (node, start, end) => {
-    const b = empty(),
-      m = empty()
+    const b = empty()
+    const m = empty()
     for (let k = start; k < end; k++) {
       const i = order[k]
       grow(b, i)
@@ -264,24 +264,24 @@ function work({ light, good, next, spp }) {
       }
     }
     box.set(b, node * 6)
-    let best = (end - start) * area(b),
-      ax = -1,
-      cut = 0
+    let best = (end - start) * area(b)
+    let ax = -1
+    let cut = 0
     if (end - start > 2)
       for (let c = 0; c < 3; c++) {
         const w = m[c + 3] - m[c]
         if (w < 1e-6) continue
-        const B = 12,
-          bins = Array.from({ length: B }, () => [0, empty()])
+        const B = 12
+        const bins = Array.from({ length: B }, () => [0, empty()])
         for (let k = start; k < end; k++) {
-          const i = order[k],
-            q = Math.min(B - 1, Math.floor(((mid[i * 3 + c] - m[c]) / w) * B))
+          const i = order[k]
+          const q = Math.min(B - 1, Math.floor(((mid[i * 3 + c] - m[c]) / w) * B))
           bins[q][0]++
           grow(bins[q][1], i)
         }
         const right = []
-        let r = empty(),
-          rn = 0
+        const r = empty()
+        let rn = 0
         for (let q = B - 1; q > 0; q--) {
           rn += bins[q][0]
           for (let e = 0; e < 3; e++) {
@@ -290,8 +290,8 @@ function work({ light, good, next, spp }) {
           }
           right[q] = rn * area(r)
         }
-        let l = empty(),
-          ln = 0
+        const l = empty()
+        let ln = 0
         for (let q = 0; q < B - 1; q++) {
           ln += bins[q][0]
           for (let e = 0; e < 3; e++) {
@@ -311,8 +311,8 @@ function work({ light, good, next, spp }) {
       link[node * 2 + 1] = end - start
       return
     }
-    let i = start,
-      j = end - 1
+    let i = start
+    let j = end - 1
     while (i <= j) {
       if (mid[order[i] * 3 + ax] < cut) i++
       else {
@@ -335,50 +335,50 @@ function work({ light, good, next, spp }) {
     split(kid + 1, i, end)
   }
   split(0, 0, n)
-  const V = new Float32Array(n * 9),
-    own = new Int32Array(n),
-    G = new Float32Array(n * 3)
+  const V = new Float32Array(n * 9)
+  const own = new Int32Array(n)
+  const G = new Float32Array(n * 3)
   for (let k = 0; k < n; k++) {
-    const i = order[k],
-      a = T[i * 3],
-      b = T[i * 3 + 1],
-      c = T[i * 3 + 2],
-      e = minus(b, a),
-      f = minus(c, a)
+    const i = order[k]
+    const a = T[i * 3]
+    const b = T[i * 3 + 1]
+    const c = T[i * 3 + 2]
+    const e = minus(b, a)
+    const f = minus(c, a)
     V.set([...a, ...e, ...f], k * 9)
     own[k] = owner[i]
-    const g = cross(e, f),
-      l = Math.hypot(...g) || 1
+    const g = cross(e, f)
+    const l = Math.hypot(...g) || 1
     G.set(
       g.map(x => x / l),
       k * 3,
     )
   }
   // The tick can be hidden, so it leaves no shadow behind. Rays pass through it as they pass through the lamps.
-  const thin = patches.map(p => p.thin),
-    lampId = patches.map(p => p.mat === kinds.light),
-    gone = patches.map(p => p.object === 'tick'),
-    alb = patches.map(p => p.col),
-    glassy = patches.map(p => p.hide)
+  const thin = patches.map(p => p.thin)
+  const lampId = patches.map(p => p.mat === kinds.light)
+  const gone = patches.map(p => p.object === 'tick')
+  const alb = patches.map(p => p.col)
+  const glassy = patches.map(p => p.hide)
   const stack = new Int32Array(64)
-  let hitT = 0,
-    hitK = -1
+  let hitT = 0
+  let hitK = -1
   // any: stop at the first hit, for shadows. Shop lamps never block light.
   function trace(ox, oy, oz, dx, dy, dz, max, any) {
-    const ix = 1 / dx,
-      iy = 1 / dy,
-      iz = 1 / dz
+    const ix = 1 / dx
+    const iy = 1 / dy
+    const iz = 1 / dz
     let sp = 0
     stack[sp++] = 0
     hitT = max
     hitK = -1
     while (sp) {
-      const q = stack[--sp],
-        b = q * 6
-      let a = (box[b] - ox) * ix,
-        c = (box[b + 3] - ox) * ix,
-        t0 = a < c ? a : c,
-        t1 = a < c ? c : a
+      const q = stack[--sp]
+      const b = q * 6
+      let a = (box[b] - ox) * ix
+      let c = (box[b + 3] - ox) * ix
+      let t0 = a < c ? a : c
+      let t1 = a < c ? c : a
       a = (box[b + 1] - oy) * iy
       c = (box[b + 4] - oy) * iy
       if (a < c) {
@@ -398,43 +398,43 @@ function work({ light, good, next, spp }) {
         if (a < t1) t1 = a
       }
       if (t1 < 0 || t0 > t1 || t0 > hitT) continue
-      const cnt = link[q * 2 + 1],
-        first = link[q * 2]
+      const cnt = link[q * 2 + 1]
+      const first = link[q * 2]
       if (!cnt) {
-        const A = first * 6,
-          B = A + 6,
-          near =
-            (box[A] + box[A + 3] - box[B] - box[B + 3]) * dx +
-              (box[A + 1] + box[A + 4] - box[B + 1] - box[B + 4]) * dy +
-              (box[A + 2] + box[A + 5] - box[B + 2] - box[B + 5]) * dz <
-            0
+        const A = first * 6
+        const B = A + 6
+        const near =
+          (box[A] + box[A + 3] - box[B] - box[B + 3]) * dx +
+            (box[A + 1] + box[A + 4] - box[B + 1] - box[B + 4]) * dy +
+            (box[A + 2] + box[A + 5] - box[B + 2] - box[B + 5]) * dz <
+          0
         stack[sp++] = near ? first + 1 : first
         stack[sp++] = near ? first : first + 1
         continue
       }
       for (let k = first; k < first + cnt; k++) {
-        const v = k * 9,
-          e1 = V[v + 3],
-          e2 = V[v + 4],
-          e3 = V[v + 5],
-          f1 = V[v + 6],
-          f2 = V[v + 7],
-          f3 = V[v + 8]
-        const p1 = dy * f3 - dz * f2,
-          p2 = dz * f1 - dx * f3,
-          p3 = dx * f2 - dy * f1,
-          det = e1 * p1 + e2 * p2 + e3 * p3
+        const v = k * 9
+        const e1 = V[v + 3]
+        const e2 = V[v + 4]
+        const e3 = V[v + 5]
+        const f1 = V[v + 6]
+        const f2 = V[v + 7]
+        const f3 = V[v + 8]
+        const p1 = dy * f3 - dz * f2
+        const p2 = dz * f1 - dx * f3
+        const p3 = dx * f2 - dy * f1
+        const det = e1 * p1 + e2 * p2 + e3 * p3
         if (det > -1e-12 && det < 1e-12) continue
-        const inv = 1 / det,
-          s1 = ox - V[v],
-          s2 = oy - V[v + 1],
-          s3 = oz - V[v + 2],
-          u = (s1 * p1 + s2 * p2 + s3 * p3) * inv
+        const inv = 1 / det
+        const s1 = ox - V[v]
+        const s2 = oy - V[v + 1]
+        const s3 = oz - V[v + 2]
+        const u = (s1 * p1 + s2 * p2 + s3 * p3) * inv
         if (u < 0 || u > 1) continue
-        const q1 = s2 * e3 - s3 * e2,
-          q2 = s3 * e1 - s1 * e3,
-          q3 = s1 * e2 - s2 * e1,
-          w = (dx * q1 + dy * q2 + dz * q3) * inv
+        const q1 = s2 * e3 - s3 * e2
+        const q2 = s3 * e1 - s1 * e3
+        const q3 = s1 * e2 - s2 * e1
+        const w = (dx * q1 + dy * q2 + dz * q3) * inv
         if (w < 0 || u + w > 1) continue
         const t = (f1 * q1 + f2 * q2 + f3 * q3) * inv
         if (t > 1e-4 && t < hitT) {
@@ -459,14 +459,14 @@ function work({ light, good, next, spp }) {
   }
   const O = new Float64Array(3)
   function lit(l, px, py, pz, nx, ny, nz, a, b, w) {
-    const X = l.at[0] + l.u[0] * a + l.v[0] * b - px,
-      Y = l.at[1] + l.u[1] * a + l.v[1] * b - py,
-      Z = l.at[2] + l.u[2] * a + l.v[2] * b - pz,
-      d2 = X * X + Y * Y + Z * Z,
-      d = Math.sqrt(d2),
-      x = X / d,
-      y = Y / d,
-      z = Z / d
+    const X = l.at[0] + l.u[0] * a + l.v[0] * b - px
+    const Y = l.at[1] + l.u[1] * a + l.v[1] * b - py
+    const Z = l.at[2] + l.u[2] * a + l.v[2] * b - pz
+    const d2 = X * X + Y * Y + Z * Z
+    const d = Math.sqrt(d2)
+    const x = X / d
+    const y = Y / d
+    const z = Z / d
     const cs = nx * x + ny * y + nz * z
     if (cs <= 0) return
     const cl = -(l.n[0] * x + l.n[1] * y + l.n[2] * z)
@@ -477,29 +477,29 @@ function work({ light, good, next, spp }) {
     O[1] += l.rgb[1] * f
     O[2] += l.rgb[2] * f
   }
-  const env = new Float64Array(3),
-    D = new Float64Array(3)
+  const env = new Float64Array(3)
+  const D = new Float64Array(3)
   function aim(nx, ny, nz, a, b) {
     // cosine-weighted direction
-    const r = Math.sqrt(a),
-      t = 2 * Math.PI * b,
-      x = r * Math.cos(t),
-      y = r * Math.sin(t),
-      z = Math.sqrt(1 - a),
-      s = nz < 0 ? -1 : 1,
-      q = -1 / (s + nz),
-      m = nx * ny * q
+    const r = Math.sqrt(a)
+    const t = 2 * Math.PI * b
+    const x = r * Math.cos(t)
+    const y = r * Math.sin(t)
+    const z = Math.sqrt(1 - a)
+    const s = nz < 0 ? -1 : 1
+    const q = -1 / (s + nz)
+    const m = nx * ny * q
     D[0] = x * (1 + s * nx * nx * q) + y * m + z * nx
     D[1] = x * s * m + y * (s + ny * ny * q) + z * ny
     D[2] = -x * s * nx - y * ny + z * nz
   }
-  const side = Math.max(2, Math.round(Math.sqrt(spp))),
-    total = side * side
+  const side = Math.max(2, Math.round(Math.sqrt(spp)))
+  const total = side * side
   for (;;) {
     const id = Atomics.add(next, 0, 1)
     if (id >= patches.length) break
-    const p = patches[id],
-      nu = p.us.length
+    const p = patches[id]
+    const nu = p.us.length
     seed = id * 7919 + 13
     const line = (g, x) => {
       let i = 0
@@ -507,36 +507,36 @@ function work({ light, good, next, spp }) {
       return [i, (x - g[i]) / (g[i + 1] - g[i] || 1)]
     }
     const get = (set, i, j, f, g, c) => {
-      const a = set[j * nu + i][c],
-        b = set[j * nu + i + 1][c],
-        d = set[(j + 1) * nu + i][c],
-        e = set[(j + 1) * nu + i + 1][c]
+      const a = set[j * nu + i][c]
+      const b = set[j * nu + i + 1][c]
+      const d = set[(j + 1) * nu + i][c]
+      const e = set[(j + 1) * nu + i + 1][c]
       return (a * (1 - f) + b * f) * (1 - g) + (d * (1 - f) + e * f) * g
     }
     for (let ty = 0; ty < p.h; ty++)
       for (let tx = 0; tx < p.w; tx++) {
-        let r = 0,
-          g = 0,
-          b = 0,
-          inside = 0
+        let r = 0
+        let g = 0
+        let b = 0
+        let inside = 0
         for (let s = 0; s < total; s++) {
-          const u = Math.min(1, Math.max(0, (tx + (rnd() - 0.5) * 0.9) / (p.w - 1))),
-            v = Math.min(1, Math.max(0, (ty + (rnd() - 0.5) * 0.9) / (p.h - 1)))
-          const [i, f] = line(p.us, u),
-            [j, h] = line(p.vs, v)
-          let nx = get(p.nor, i, j, f, h, 0),
-            ny = get(p.nor, i, j, f, h, 1),
-            nz = get(p.nor, i, j, f, h, 2)
+          const u = Math.min(1, Math.max(0, (tx + (rnd() - 0.5) * 0.9) / (p.w - 1)))
+          const v = Math.min(1, Math.max(0, (ty + (rnd() - 0.5) * 0.9) / (p.h - 1)))
+          const [i, f] = line(p.us, u)
+          const [j, h] = line(p.vs, v)
+          let nx = get(p.nor, i, j, f, h, 0)
+          let ny = get(p.nor, i, j, f, h, 1)
+          let nz = get(p.nor, i, j, f, h, 2)
           const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1
           nx /= l
           ny /= l
           nz /= l
-          let px = get(p.pos, i, j, f, h, 0) + nx * 0.003,
-            py = get(p.pos, i, j, f, h, 1) + ny * 0.003,
-            pz = get(p.pos, i, j, f, h, 2) + nz * 0.003
+          let px = get(p.pos, i, j, f, h, 0) + nx * 0.003
+          let py = get(p.pos, i, j, f, h, 1) + ny * 0.003
+          let pz = get(p.pos, i, j, f, h, 2) + nz * 0.003
           O[0] = O[1] = O[2] = 0
-          const a = ((s % side) + rnd()) / side,
-            c = (((s / side) | 0) + rnd()) / side
+          const a = ((s % side) + rnd()) / side
+          const c = (((s / side) | 0) + rnd()) / side
           for (const L of lamps)
             lit(
               L,
@@ -550,14 +550,14 @@ function work({ light, good, next, spp }) {
               2 * ((c + rnd() * 0.3) % 1) - 1,
               1,
             )
-          let wr = 1,
-            wg = 1,
-            wb = 1
+          let wr = 1
+          let wg = 1
+          let wb = 1
           aim(nx, ny, nz, a, c)
           for (let bounce = 0; bounce < 4; bounce++) {
-            const dx = D[0],
-              dy = D[1],
-              dz = D[2]
+            const dx = D[0]
+            const dy = D[1]
+            const dz = D[2]
             if (!trace(px, py, pz, dx, dy, dz, 1e9, false)) {
               sky(dy, env)
               O[0] += wr * env[0]
@@ -565,12 +565,12 @@ function work({ light, good, next, spp }) {
               O[2] += wb * env[2]
               break
             }
-            const k = hitK,
-              o = own[k]
+            const k = hitK
+            const o = own[k]
             if (lampId[o]) break
-            let gx = G[k * 3],
-              gy = G[k * 3 + 1],
-              gz = G[k * 3 + 2]
+            let gx = G[k * 3]
+            let gy = G[k * 3 + 1]
+            let gz = G[k * 3 + 2]
             if (gx * dx + gy * dy + gz * dz > 0) {
               if (!bounce && !thin[o]) inside++
               gx = -gx

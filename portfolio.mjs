@@ -13,8 +13,8 @@ function build(bank, shop, amount, bps, commitment, steps = []) {
   for (const step of steps) add(...step)
   return s
 }
-const days = n => ['ops', 'advance', { days: n }],
-  pay = (ref, amount) => ['sme', 'payment', { ref, amount }]
+const days = n => ['ops', 'advance', { days: n }]
+const pay = (ref, amount) => ['sme', 'payment', { ref, amount }]
 // A is on schedule. B is accepted and reserved. C is written off and partly recovered.
 export const sampleCases = () => [
   build('cedar', businesses[0], 200000000, 900, 1000000000, [
@@ -59,8 +59,8 @@ let shared
 export function portfolioView(actor, cases = (shared ??= sampleCases())) {
   if (actor === 'sme' || actor === 'guest') return { explain: true }
   if (actor === 'fund' || actor === 'ops') {
-    const rows = cases.map(s => line(summary(s))),
-      view = { actor, count: rows.length, totals: add(rows) }
+    const rows = cases.map(s => line(summary(s)))
+    const view = { actor, count: rows.length, totals: add(rows) }
     // With three loans, a count by status would describe one loan. Only operations may trace a total.
     return actor === 'fund'
       ? view

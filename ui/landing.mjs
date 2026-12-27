@@ -36,17 +36,17 @@ import {
   details,
   notice,
 } from './kit.mjs'
-const loans = { cedar: 900, grove: 1050 },
-  start = { amount: 200000000, sales: 224000000, costs: 8000000 },
-  fields = Object.keys(start)
+const loans = { cedar: 900, grove: 1050 }
+const start = { amount: 200000000, sales: 224000000, costs: 8000000 }
+const fields = Object.keys(start)
 const by = id => document.getElementById(id)
 // What the visitor typed. Never saved.
-let entry = { amount: '2,000,000', loan: 'cedar', sales: '2,240,000', costs: '80,000' },
-  timer
+const entry = { amount: '2,000,000', loan: 'cedar', sales: '2,240,000', costs: '80,000' }
+let timer
 // Kobo, or null when the entry cannot be used.
 function read(name) {
-  const text = entry[name].replace(/[₦,\s]/g, ''),
-    k = kobo(text)
+  const text = entry[name].replace(/[₦,\s]/g, '')
+  const k = kobo(text)
   return /^\d+(\.\d\d?)?$/.test(text) &&
     (name === 'amount' ? k % 100 === 0 && k >= minAmount && k <= 1e9 : k <= 1e11)
     ? k
@@ -54,8 +54,8 @@ function read(name) {
 }
 // A figure that cannot be worked out becomes a dash.
 function figures() {
-  const v = {},
-    bad = {}
+  const v = {}
+  const bad = {}
   for (const n of fields) {
     v[n] = read(n) ?? start[n]
     if (read(n) === null)
@@ -64,9 +64,9 @@ function figures() {
           ? `Enter whole naira from ${ng(minAmount)} to ${ng(1e9)}.`
           : `Enter an amount from ₦0 to ${ng(1e11)}.`
   }
-  const e = economics({ ...v, bps: loans[entry.loan] }),
-    p = e.profit,
-    ok = !Object.keys(bad).length
+  const e = economics({ ...v, bps: loans[entry.loan] })
+  const p = e.profit
+  const ok = !Object.keys(bad).length
   const f = {
     bad,
     e,
@@ -91,9 +91,9 @@ function figures() {
   return f
 }
 function calculator() {
-  const f = figures(),
-    out = k => `<span data-out="${k}">${f[k]}</span>`,
-    live = 'data-input="landcalc"'
+  const f = figures()
+  const out = k => `<span data-out="${k}">${f[k]}</span>`
+  const live = 'data-input="landcalc"'
   const input = (label, name) =>
     `<div>${money(label, name, entry[name], { attrs: live + ` aria-describedby="land-${name}" maxlength=20` })}<p class="wrong" id="land-${name}" hidden></p></div>`
   return `<div class="even land-calc"><form class="card stack" autocomplete="off" aria-label="Order and loan figures">
@@ -152,10 +152,10 @@ function method() {
 const receipts = assess(sample)
 // Previews only. They grant no access.
 const views = () => {
-  const c = economics({ ...start, bps: 900 }),
-    g = economics({ ...start, bps: 1050 }),
-    late = summary(seed('late')),
-    q = seed('dispute').tickets[0]
+  const c = economics({ ...start, bps: 900 })
+  const g = economics({ ...start, bps: 1050 })
+  const late = summary(seed('late'))
+  const q = seed('dispute').tickets[0]
   return [
     [
       'Owner',
@@ -211,8 +211,8 @@ const nav = [
 ]
   .map(([k, l]) => `<a href="#${k}">${l}</a>`)
   .join('')
-const login = '<a href="#/login">Demo login</a>',
-  home = `<a class="home" href="#/" aria-label="Valo home">${logo()}</a>`
+const login = '<a href="#/login">Demo login</a>'
+const home = `<a class="home" href="#/" aria-label="Valo home">${logo()}</a>`
 export const shell =
   main => `<div class="land"><header class="land-in"><div class="land-top">${home}<nav aria-label="Main">${nav}</nav>${login}${btn('try', 'Try the demo', { icon: 'arrow' })}<button type="button" class="icon" data-act="landmenu" aria-label="Open menu" aria-haspopup="dialog">${ico('menu', 26)}</button></div></header>
 <main id="workspace">${main}</main>
@@ -288,9 +288,9 @@ app.use({
     if (!tabs) return
     refresh()
     tabs.onkeydown = ev => {
-      const all = [...tabs.children],
-        i = all.indexOf(ev.target),
-        to = all.at({ ArrowRight: (i + 1) % 4, ArrowLeft: i - 1, Home: 0, End: 3 }[ev.key] ?? 9)
+      const all = [...tabs.children]
+      const i = all.indexOf(ev.target)
+      const to = all.at({ ArrowRight: (i + 1) % 4, ArrowLeft: i - 1, Home: 0, End: 3 }[ev.key] ?? 9)
       if (to) {
         ev.preventDefault()
         tab(to.id.slice(4))
@@ -322,8 +322,8 @@ app.use({
     try() {
       const s = app.store
       s?.reload()
-      const old = s?.list().find(x => x.id === 'tour'),
-        full = old && s.read('tour')
+      const old = s?.list().find(x => x.id === 'tour')
+      const full = old && s.read('tour')
       if (!old || (old.profile?.stage === 'offers' && full.version === seed().version))
         return app.enter()
       app.popup(

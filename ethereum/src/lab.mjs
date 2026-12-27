@@ -86,9 +86,9 @@ export function seal(contract, index, row) {
 }
 
 export async function run(onProgress = () => {}) {
-  const checks = [],
-    blocks = [],
-    receipts = []
+  const checks = []
+  const blocks = []
+  const receipts = []
   function check(ok, note) {
     assert(ok, note)
     checks.push(note)
@@ -130,8 +130,8 @@ export async function run(onProgress = () => {}) {
     { common },
   )
   const genesis = bytesToHex(head.hash())
-  let contract,
-    clock = genesisTime
+  let contract
+  let clock = genesisTime
   async function send(role, method, arg, expected = null) {
     const actor = actors[role]
     const data =

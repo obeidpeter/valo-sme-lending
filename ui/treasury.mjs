@@ -18,9 +18,9 @@ const history = (x, title, top) =>
     { top, foot: ['Total', ng(x.earned), ng(x.paid - x.earned), ng(x.paid), ng(x.claim)] },
   )
 function capital(x) {
-  const o = x.overdue,
-    due = x.plan.find(p => p.open),
-    behind = `${missed(o.count)} total${o.count === 1 ? 's' : ''} ${ng(o.total)} including unpaid interest.`
+  const o = x.overdue
+  const due = x.plan.find(p => p.open)
+  const behind = `${missed(o.count)} total${o.count === 1 ? 's' : ''} ${ng(o.total)} including unpaid interest.`
   const [label, big, text] = !x.principal
     ? x.reserved
       ? [['Reserved', 'Not released'], x.reserved]
@@ -77,9 +77,9 @@ function capital(x) {
   )
 }
 function exposure(x) {
-  const o = x.overdue,
-    use = pct(x.deployed / x.commitment),
-    held = pct(x.reserved / x.commitment)
+  const o = x.overdue
+  const use = pct(x.deployed / x.commitment)
+  const held = pct(x.reserved / x.commitment)
   return view(
     'What is still out',
     facility(x),
@@ -134,8 +134,8 @@ function exposure(x) {
   )
 }
 function receipts(x) {
-  const open = x.loss - x.recovered,
-    margin = x.earned - x.fee - open
+  const open = x.loss - x.recovered
+  const margin = x.earned - x.fee - open
   return view(
     'What has been received',
     facility(x),

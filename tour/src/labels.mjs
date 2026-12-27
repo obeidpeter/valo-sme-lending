@@ -56,10 +56,10 @@ export function drawDay(c, { day = 30, late = false } = {}) {
   x.font = '600 214px ' + face
   x.fillText(String(day), c.width / 2, 314)
   ;[30, 60, 90].forEach((d, i) => {
-    const X = c.width / 2 + (i - 1) * 128,
-      Y = 394,
-      due = d <= day,
-      miss = late && d > 30
+    const X = c.width / 2 + (i - 1) * 128
+    const Y = 394
+    const due = d <= day
+    const miss = late && d > 30
     x.lineWidth = 11
     x.lineCap = 'round'
     x.lineJoin = 'round'

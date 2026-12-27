@@ -203,12 +203,12 @@ const schedule = () => {
 // Order: where things stand and the one thing to do next.
 // The figure on the dark card. The words and the action come from the shared guide.
 function headline() {
-  const { case: a, stats: m } = app.state,
-    c = choices(app.state),
-    k = a.chosen,
-    at = 'Case 024',
-    whole = ng(a.amount) + ' order',
-    repay = t => ng(t.total) + ' to repay'
+  const { case: a, stats: m } = app.state
+  const c = choices(app.state)
+  const k = a.chosen
+  const at = 'Case 024'
+  const whole = ng(a.amount) + ' order'
+  const repay = t => ng(t.total) + ' to repay'
   if (a.funded) {
     const p = m.plan.find(p => p.open)
     return p
@@ -226,8 +226,8 @@ function headline() {
       [at, a.status === 'Review' ? (c.held.length ? 'On hold' : 'Under review') : 'Not shared yet'],
       whole,
     ]
-  const [[x, t], y] = c.live,
-    p = profit(t)?.profit
+  const [[x, t], y] = c.live
+  const p = profit(t)?.profit
   return c.lowest
     ? [
         [users[x].name, 'Lower total'],
@@ -238,15 +238,17 @@ function headline() {
 }
 // The returned file, while a return is the last thing that happened to an order. A later order that ended another way makes it old news.
 const returned = () => {
-  const s = app.state,
-    x =
-      !s.case && s.audit.findLast(x => /^Application (submitted|returned|withdrawn)/.test(x.event))
+  const s = app.state
+  const x =
+    !s.case && s.audit.findLast(x => /^Application (submitted|returned|withdrawn)/.test(x.event))
   return x && /returned/.test(x.event) ? s.tickets.findLast(t => t.kind === 'return') : null
 }
 // A reply from Operations is news, so it sits above the next step.
 function news() {
-  const back = returned(),
-    t = app.state.tickets.findLast(t => /Answered|Resolved/.test(t.status) && t.kind !== 'return')
+  const back = returned()
+  const t = app.state.tickets.findLast(
+    t => /Answered|Resolved/.test(t.status) && t.kind !== 'return',
+  )
   return (
     (back
       ? tell(
@@ -264,13 +266,13 @@ function news() {
   )
 }
 function order() {
-  const s = app.state,
-    a = s.case,
-    title = app.next.title,
-    o = s.org
+  const s = app.state
+  const a = s.case
+  const title = app.next.title
+  const o = s.org
   if (!a) {
-    const c = assess(s.rows),
-      low = c.max < minAmount
+    const c = assess(s.rows)
+    const low = c.max < minAmount
     return {
       title,
       sub: o ? esc(o.name + ' · ' + o.market) : 'Everything on this page is invented.',
@@ -288,12 +290,12 @@ function order() {
       ),
     }
   }
-  const c = choices(s),
-    live = a.chosen ? [[a.chosen, a.offers[a.chosen]]] : c.live,
-    t = live.map(x => x[1]),
-    [label, big, text] = headline(),
-    e = a.order,
-    one = heads(live)[0]
+  const c = choices(s)
+  const live = a.chosen ? [[a.chosen, a.offers[a.chosen]]] : c.live
+  const t = live.map(x => x[1])
+  const [label, big, text] = headline()
+  const e = a.order
+  const one = heads(live)[0]
   // Profit is shown for one lender at a time. A lower total never becomes advice to borrow.
   const p = e && (one ? profit(t[0]).profit : e.sales - a.amount - e.costs)
   return {
@@ -381,9 +383,9 @@ function profile() {
 let shock = 10
 // The payment tested against the ceiling: the accepted quote, the lowest live one, or a labelled example.
 function tested() {
-  const s = app.state,
-    a = s.case,
-    k = a?.chosen || choices(s).live[0]?.[0]
+  const s = app.state
+  const a = s.case
+  const k = a?.chosen || choices(s).live[0]?.[0]
   return k
     ? [a.offers[k], short(k) + '’s first payment']
     : [
@@ -413,8 +415,8 @@ const verdict = () => {
 }
 // Names the figure that matters most when no request fits, so the owner knows what to check.
 function blocked() {
-  const c = assess(app.state.rows),
-    need = minAmount * 0.545 + 1
+  const c = assess(app.state.rows)
+  const need = minAmount * 0.545 + 1
   if (c.max >= minAmount) return ''
   const [what, size] =
     c.outflow >= c.debt ? ['Monthly costs', c.outflow] : ['Existing debt payments', c.debt]
@@ -433,9 +435,9 @@ const out = [
   ['Loan proceeds', 'Borrowed money, not sales'],
 ]
 function cash() {
-  const s = app.state,
-    stop = blocked(),
-    total = out.map((_, i) => s.rows.reduce((t, r) => t + r[i + 1], 0) * 100)
+  const s = app.state
+  const stop = blocked()
+  const total = out.map((_, i) => s.rows.reduce((t, r) => t + r[i + 1], 0) * 100)
   return {
     title: 'Business cash flow',
     sub: 'Six months of invented figures. Nobody has checked them.',
@@ -505,9 +507,9 @@ function problems(list) {
 // Application
 let last = null // Figures from an order the owner chose to change. Kept in this tab only.
 function apply() {
-  const s = app.state,
-    c = assess(s.rows),
-    stop = blocked()
+  const s = app.state
+  const c = assess(s.rows)
+  const stop = blocked()
   if (s.case)
     return blank(
       'Your order is already open',
@@ -539,16 +541,16 @@ function apply() {
       ),
     }
   // A changed or returned order opens with the owner's own figures.
-  const back = returned()?.file,
-    o =
-      (last?.reg === s.org.reg && last) ||
-      (!!back && {
-        ...noOrder,
-        ...back,
-        ...(back.reg === s.org.reg || back.shop === s.org.name ? {} : { purpose: '' }),
-      }),
-    sum = Math.min(o.amount || 200000000, c.max),
-    part = x => Math.floor((sum * x) / 100) * 100
+  const back = returned()?.file
+  const o =
+    (last?.reg === s.org.reg && last) ||
+    (!!back && {
+      ...noOrder,
+      ...back,
+      ...(back.reg === s.org.reg || back.shop === s.org.name ? {} : { purpose: '' }),
+    })
+  const sum = Math.min(o.amount || 200000000, c.max)
+  const part = x => Math.floor((sum * x) / 100) * 100
   return {
     title: 'Start your stock order',
     sub: esc(s.org.name) + ' · Use invented figures only.',
@@ -592,8 +594,8 @@ function apply() {
 
 // Names every payment that falls before the sales arrive.
 const early = (t, o) => {
-  const x = t.instalments.filter(i => i.day < o.saleDay).map(i => shortDay(i.day)),
-    n = x.length
+  const x = t.instalments.filter(i => i.day < o.saleDay).map(i => shortDay(i.day))
+  const n = x.length
   return n
     ? `Sales from this order arrive after the ${n > 2 ? x.slice(0, -1).join(', ') + ' and ' + x[2] : x.join(' and ')} payment${n > 1 ? 's' : ''}. You would need other money.`
     : ''
@@ -604,9 +606,9 @@ function outcome(o, live) {
     const p = o.sales - app.state.case.amount - o.costs
     return [tell(result(p), 'before any lender’s charge.', p < 0 ? 'bad' : ''), '']
   }
-  const e = live.map(x => profit(x[1], o)),
-    cover = live.map(x => timing(x[1], o)),
-    n = early(live[0][1], o)
+  const e = live.map(x => profit(x[1], o))
+  const cover = live.map(x => timing(x[1], o))
+  const n = early(live[0][1], o)
   return [
     tell(
       heads(live)
@@ -638,12 +640,12 @@ function outcome(o, live) {
 }
 // One card for each lender. Neither card uses the primary style while two quotes are open.
 function quote(k, c) {
-  const a = app.state.case,
-    t = a.offers[k],
-    mark = standing(k),
-    off = mark[0] === 'On hold',
-    p = t && profit(t)?.profit,
-    name = short(k)
+  const a = app.state.case
+  const t = a.offers[k]
+  const mark = standing(k)
+  const off = mark[0] === 'On hold'
+  const p = t && profit(t)?.profit
+  const name = short(k)
   return card(
     `<div class="between">${lender(k)}${c.lowest === k ? tag('Lower total') : tag(...mark)}</div>` +
       (a.declines[k]
@@ -681,11 +683,11 @@ function quote(k, c) {
 }
 const leave = btn('ownSure:order', 'Withdraw the order', { kind: 'danger' })
 function loan() {
-  const s = app.state,
-    a = s.case,
-    n = app.next,
-    c = choices(s),
-    k = a?.chosen
+  const s = app.state
+  const a = s.case
+  const n = app.next
+  const c = choices(s)
+  const k = a?.chosen
   if (!a) return blank('My loan', 'You have no open order. Quotes will appear here.', n.go, n.label)
   if (k) {
     const taken = box('Terms you accepted', fullTerms(a.offers[k]) + flat([[k, a.offers[k]]]))
@@ -730,9 +732,9 @@ function loan() {
         ) + leave,
       ),
     }
-  const live = c.live,
-    [x, y] = heads(live),
-    o = a.order || noOrder
+  const live = c.live
+  const [x, y] = heads(live)
+  const o = a.order || noOrder
   const [title, sub] = c.lowest
     ? [
         'Compare both quotes',
@@ -775,8 +777,8 @@ function loan() {
 // Payments. The reference starts empty, so a second press on the redrawn form cannot record a second payment.
 // Returns the split table and one sentence for the amount typed.
 function split(value) {
-  const m = app.state.stats,
-    k = kobo(value)
+  const m = app.state.stats
+  const k = kobo(value)
   if (!(k > 0)) return ['', 'Enter an amount to see how it splits.']
   if (k > m.outstanding)
     return ['', `<b class="loss">You owe ${ng(m.outstanding)}. Enter that amount or less.</b>`]
@@ -792,11 +794,11 @@ function split(value) {
   ]
 }
 function payments() {
-  const s = app.state,
-    a = s.case,
-    m = s.stats,
-    o = m.overdue,
-    n = o.count
+  const s = app.state
+  const a = s.case
+  const m = s.stats
+  const o = m.overdue
+  const n = o.count
   if (!a?.funded)
     return blank(
       'Payments',
@@ -804,9 +806,9 @@ function payments() {
       'order',
       'Back to my order',
     )
-  const p = m.plan.find(p => p.open),
-    got = a.receipts || [],
-    bank = users[a.chosen].name
+  const p = m.plan.find(p => p.open)
+  const got = a.receipts || []
+  const bank = users[a.chosen].name
   const receipts = got.length
     ? sheet(
         'Receipts',
@@ -872,18 +874,18 @@ const outcomes = {
   returned: 'Operations returned your order.',
 }
 function ticket(t, i) {
-  const done = t.status === 'Resolved',
-    mine = t.kind !== 'return',
-    slow = t.due < app.state.day
+  const done = t.status === 'Resolved'
+  const mine = t.kind !== 'return'
+  const slow = t.due < app.state.day
   return card(`<div class="between"><h2>${ticketNo(t)} · ${kinds[t.kind]}</h2>${tag(t.status, /pen/.test(t.status) ? 'wait' : '')}</div>${done ? tell(outcomes[t.outcome], '<br>' + esc(t.answer), /un|ret/.test(t.outcome) ? '' : 'good') : ''}${mine ? say('You asked:', esc(t.q)) : ''}${[!done && t.answer ? say('Reply from Operations:', esc(t.answer)) : '', t.again ? say('Why you reopened it:', esc(t.again)) : ''][t.status === 'Answered' ? 'reverse' : 'slice']().join('')}
   ${pairs(t.receipt && pair('Receipt', esc(t.receipt.ref) + ' · ' + ng(t.receipt.amount)), mine && pair('Case handler', t.owner || 'Not assigned yet'), pair('Opened', date(t.day)), !/Answered|Resolved/.test(t.status) && pair('Reply due', date(t.due) + (slow ? ' · late' : ''), slow ? 'bad' : ''))}
   ${details('Case history', `<ol class="own-log">${t.log.map(x => `<li><span>${date(x.day)}</span> ${esc(x.event)}</li>`).join('')}</ol>`)}${done && mine ? btn('ownReopen:' + i, 'Reopen this query', { kind: 'light' }) : ''}`)
 }
 function support() {
-  const s = app.state,
-    p = s.stats.plan.find(p => p.no === Number(app.route.arg)),
-    kind = s.case?.funded ? 'payment' : s.case ? 'decision' : 'other',
-    list = s.tickets.length ? stack(...s.tickets.map(ticket).reverse()) : ''
+  const s = app.state
+  const p = s.stats.plan.find(p => p.no === Number(app.route.arg))
+  const kind = s.case?.funded ? 'payment' : s.case ? 'decision' : 'other'
+  const list = s.tickets.length ? stack(...s.tickets.map(ticket).reverse()) : ''
   const ask = box(
     p ? `Query the ${shortDay(p.day)} payment` : 'Ask Operations',
     form(
@@ -956,9 +958,9 @@ app.use({
       set('verdict', verdict())
     },
     ownMonths() {
-      const { rows } = app.state,
-        c = assess(rows),
-        n = v => v.toLocaleString('en-GB')
+      const { rows } = app.state
+      const c = assess(rows)
+      const n = v => v.toLocaleString('en-GB')
       app.popup(
         'Every month',
         stack(
@@ -1002,12 +1004,12 @@ app.use({
     },
     ownReview(k) {
       const {
-          offers: { [k]: t },
-          order: o,
-        } = app.state.case,
-        e = profit(t),
-        name = short(k),
-        lost = e?.profit < 0
+        offers: { [k]: t },
+        order: o,
+      } = app.state.case
+      const e = profit(t)
+      const name = short(k)
+      const lost = e?.profit < 0
       app.popup(
         `Review ${name}’s offer`,
         stack(
@@ -1067,9 +1069,9 @@ app.use({
         : problems(errors)
     },
     async ownApply(d) {
-      const { max } = assess(app.state.rows),
-        sum = amount(d, 'amount'),
-        selected = banks.filter(k => d[k])
+      const { max } = assess(app.state.rows)
+      const sum = amount(d, 'amount')
+      const selected = banks.filter(k => d[k])
       if (sum < minAmount || sum > max || sum % 100)
         wrong(`Enter whole naira from ${ng(minAmount)} to ${ng(max)}.`, 'amount')
       if (!selected.length) wrong('Tick at least one lender.', 'grove')
@@ -1087,8 +1089,8 @@ app.use({
       last = null
     },
     ownEstimate(d) {
-      const x = estimate(d),
-        old = app.state.case.order
+      const x = estimate(d)
+      const old = app.state.case.order
       return old && Object.keys(x).every(k => x[k] === old[k])
         ? app.say('These figures are already saved')
         : app.act({ action: 'estimate', ...x }, { note: 'Your figures are saved' })
@@ -1116,10 +1118,10 @@ app.use({
       return app.act({ action: 'withdraw' }, { note: 'Order withdrawn', go: k })
     },
     async ownPay(d) {
-      const k = amount(d, 'amount'),
-        owed = app.state.stats.outstanding
-      const ref = words(d.ref, 'ref'),
-        same = receiptFor(app.state.case.receipts, ref)
+      const k = amount(d, 'amount')
+      const owed = app.state.stats.outstanding
+      const ref = words(d.ref, 'ref')
+      const same = receiptFor(app.state.case.receipts, ref)
       if (same)
         wrong(`This receipt is already recorded: ${ng(same.amount)} on ${date(same.day)}.`, 'ref')
       if (!k || k > owed)

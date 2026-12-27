@@ -19,14 +19,14 @@ export const inputs = {
 }
 export function carry(x = inputs) {
   const opening = Array.from({ length: x.parts }, (_, i) =>
-      Math.round((x.principal * (x.parts - i)) / x.parts),
-    ),
-    balance = opening.reduce((a, b) => a + b, 0)
-  const interest = bps => Math.round((balance * bps * x.days) / (10000 * x.basis)),
-    naira = interest(x.naira),
-    dollar = interest(x.dollar)
-  const saving = naira - dollar - x.charges,
-    exposed = x.principal + dollar
+    Math.round((x.principal * (x.parts - i)) / x.parts),
+  )
+  const balance = opening.reduce((a, b) => a + b, 0)
+  const interest = bps => Math.round((balance * bps * x.days) / (10000 * x.basis))
+  const naira = interest(x.naira)
+  const dollar = interest(x.dollar)
+  const saving = naira - dollar - x.charges
+  const exposed = x.principal + dollar
   return {
     opening,
     balance,
@@ -41,10 +41,10 @@ export function carry(x = inputs) {
 export const network = (gwei, x = inputs) => Math.round((x.gas * gwei * x.ether * x.rate) / 1e7)
 export const cedar = terms(inputs.principal, 900)
 export const left = cost => cedar.fee - cost
-const L = 'the lender',
-  I = 'the institution',
-  P = 'the pool operator',
-  N = 'Nigerian counsel'
+const L = 'the lender'
+const I = 'the institution'
+const P = 'the pool operator'
+const N = 'Nigerian counsel'
 // For each route: what is assumed, what is unknown and who must answer.
 export const compared = {
   Cost: [
@@ -89,9 +89,9 @@ const row = (kind, no, labels, badge, title, steps) =>
 const sum = (title, html) =>
   card(`${tag('Assumptions, not quotes or forecasts', 'wait')}<h2>${title}</h2>${html}`)
 export function routes() {
-  const c = carry(),
-    x = inputs,
-    each = f => x.work.map(f)
+  const c = carry()
+  const x = inputs
+  const each = f => x.work.map(f)
   return {
     title: 'Who provides funding? What counts as evidence?',
     sub: 'The first row shows a possible future structure. No capital is committed. The second row describes the local experiment.',

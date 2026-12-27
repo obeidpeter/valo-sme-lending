@@ -3,8 +3,8 @@
 import { users, seed, economics } from '../engine.mjs'
 import { app } from './app.mjs'
 import { ng, date, logo, eyebrow, art, btn, act, link, facts, table, tag } from './kit.mjs'
-const FILE = 'Valo-Tour.js',
-  SIZE = '1 MB' // Size on disk. Servers that compress send less.
+const FILE = 'Valo-Tour.js'
+const SIZE = '1 MB' // Size on disk. Servers that compress send less.
 const names = ['Read the invoice', 'Choose funding', 'Check delivery', 'Reconcile repayments']
 const cartons = 20 // An invented count for the sample delivery note
 const fresh = () => ({
@@ -19,16 +19,16 @@ const fresh = () => ({
   mode: 'still',
   note: '',
 })
-let t = fresh(),
-  moved = 0,
-  scene = null,
-  run = 0,
-  file = null,
-  from = null,
-  back = null,
-  wired = false,
-  able = null,
-  order = null
+let t = fresh()
+let moved = 0
+let scene = null
+let run = 0
+let file = null
+let from = null
+let back = null
+let wired = false
+let able = null
+let order = null
 const $ = s => document.querySelector(s)
 const short = k => users[k].name.split(' ')[0]
 const quote = k => {
@@ -37,9 +37,9 @@ const quote = k => {
 }
 // Received and missed by a day. In the late example only the first payment arrives.
 const upTo = (q, day, late) => {
-  const due = q.instalments.filter(i => i.day <= day),
-    sum = l => l.reduce((n, i) => n + i.amount, 0),
-    paid = sum(late ? due.slice(0, 1) : due)
+  const due = q.instalments.filter(i => i.day <= day)
+  const sum = l => l.reduce((n, i) => n + i.amount, 0)
+  const paid = sum(late ? due.slice(0, 1) : due)
   return { last: due.at(-1), paid, missed: sum(due) - paid }
 }
 const result = k => {
@@ -69,8 +69,8 @@ const proofs = [
   },
 ]
 const line = () => {
-  const q = quote(t.bank),
-    s = upTo(q, t.day, t.late)
+  const q = quote(t.bank)
+  const s = upTo(q, t.day, t.late)
   return [
     `The invoice is ${ng(q.amount)}. Expected sales are ${ng(q.sales)}.`,
     `${users[t.bank].name}. The charge is ${ng(q.charge)}.${t.accepted ? ' One proposed payment would go to the supplier. Future option, not a current feature.' : ''}`,
@@ -119,8 +119,8 @@ const bar = () => {
 const narrow = matchMedia('(max-width:999px)')
 // The order in the page follows the order on screen: the picture leads on narrow screens.
 const arrange = () => {
-  const s = $('#tour-steps'),
-    v = $('.tour-stage')
+  const s = $('#tour-steps')
+  const v = $('.tour-stage')
   const el = document.activeElement
   if (s && v) narrow.matches ? s.before(v) : v.before(s)
   if (el !== document.activeElement) el.focus({ preventScroll: true })
@@ -138,9 +138,9 @@ const say = x => {
 const shown = () => ({ ...t, cost: ng(quote(t.bank).amount) })
 // Keeps focus on the same control.
 function draw() {
-  const root = $('.tour'),
-    view = $('.tour-view'),
-    was = document.activeElement.dataset.act
+  const root = $('.tour')
+  const view = $('.tour-view')
+  const was = document.activeElement.dataset.act
   if (!root) return
   root.dataset.mode = t.mode
   $('#tour-steps').innerHTML = steps()
@@ -170,15 +170,15 @@ function choose(i, keep) {
   t.wide = false
   tell(`Stop ${i + 1} of 4. ${names[i]}. ${line()}`)
   // On phones the picture stays on top, so bring the opened stop out from under it.
-  const on = $('.tour-stops .on'),
-    view = $('.tour-view'),
-    lid = getComputedStyle(view).position === 'sticky' ? view.getBoundingClientRect().bottom : 0
+  const on = $('.tour-stops .on')
+  const view = $('.tour-view')
+  const lid = getComputedStyle(view).position === 'sticky' ? view.getBoundingClientRect().bottom : 0
   const top = on.getBoundingClientRect().top
   if (top < lid || top > innerHeight - 120) on.scrollIntoView({ block: 'start' })
   // Next moves down the page as stops open. On a phone, focus then goes to the opened stop. On a wide screen, the page follows Next.
   // The scene keeps focus, so the arrow keys go on working.
-  const el = document.activeElement,
-    at = el.getBoundingClientRect()
+  const el = document.activeElement
+  const at = el.getBoundingClientRect()
   if (el === view) {
     if (keep && at.bottom <= 0) view.scrollIntoView({ block: 'nearest' })
   } else if (at.top < lid || at.bottom > innerHeight)
@@ -202,14 +202,14 @@ function still(note = '') {
   t.note = note
 }
 function load() {
-  const mine = ++run,
-    view = $('.tour-view'),
-    fail = note => {
-      if (mine === run) {
-        still(note)
-        tell(note || 'The still tour is shown.')
-      }
+  const mine = ++run
+  const view = $('.tour-view')
+  const fail = note => {
+    if (mine === run) {
+      still(note)
+      tell(note || 'The still tour is shown.')
     }
+  }
   const show = () =>
     mine === run &&
     ValoTour.mount(view, {
@@ -249,8 +249,8 @@ function load() {
 }
 // Fills the window where the browser refuses full screen.
 async function screen() {
-  const root = $('.tour'),
-    on = root.classList.toggle('full')
+  const root = $('.tour')
+  const on = root.classList.toggle('full')
   try {
     await (on ? root.requestFullscreen() : document.exitFullscreen())
   } catch {}
@@ -293,16 +293,16 @@ const acts = {
 function keys(ev) {
   if (app.route.view !== 'tour' || $('#modal').open || ev.ctrlKey || ev.metaKey || ev.altKey) return
   if (ev.key === 'Escape') return full() ? screen() : leave()
-  const side = { ArrowRight: 1, ArrowLeft: -1 }[ev.key],
-    near = { '+': 0.25, '=': 0.25, '-': -0.25 }[ev.key]
+  const side = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]
+  const near = { '+': 0.25, '=': 0.25, '-': -0.25 }[ev.key]
   if (!scene || ev.target !== $('.tour-view') || (!side && !near)) return
   ev.preventDefault()
   near ? zoom(near) : ev.shiftKey ? scene.turn(side * 10) : choose(t.stop + side, true)
 }
 function article() {
-  const c = quote('cedar'),
-    g = quote('grove'),
-    row = (l, k) => [l, ng(c[k]), ng(g[k])]
+  const c = quote('cedar')
+  const g = quote('grove')
+  const row = (l, k) => [l, ng(c[k]), ng(g[k])]
   const parts = [
     proofs[0](c),
     table(
@@ -347,8 +347,8 @@ app.use({
   },
   actions: {
     tour(arg, _, ev) {
-      const i = (arg + ':').indexOf(':'),
-        k = arg.slice(0, i)
+      const i = (arg + ':').indexOf(':')
+      const k = arg.slice(0, i)
       moved = /^(in|out)$/.test(k) ? 0 : ev.timeStamp // Quick presses of the zoom buttons all count.
       return acts[k](arg.slice(i + 1))
     },
@@ -378,8 +378,8 @@ app.use({
         true,
       )
     }
-    const live = t.mode === 'live',
-      b = back
+    const live = t.mode === 'live'
+    const b = back
     still()
     if (r.view !== 'tour') {
       t = fresh()

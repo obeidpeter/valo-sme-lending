@@ -108,9 +108,10 @@ async function check() {
   }
   if (!s.actor) return ended().catch(() => {})
   // A lender who loses the file loses it at once. Otherwise unfinished typing stays on screen, in a read-only page.
-  const open = document.getElementById('modal').open,
-    other = s.actor !== app.role,
-    lost = other || s.denied || (menus[app.role].label === 'Lender' && app.state.case && !s.case)
+  const open = document.getElementById('modal').open
+  const other = s.actor !== app.role
+  const lost =
+    other || s.denied || (menus[app.role].label === 'Lender' && app.state.case && !s.case)
   app.told = news(s) || app.told
   if (!lost && (app.stale || typed())) app.stale = true
   else {
@@ -174,9 +175,9 @@ const host = {
 app.login = async (path, data) => {
   set(await call(path, data))
   app.told = ''
-  const back = left?.account === app.state.account && left.hash.startsWith('#/app/') && left,
-    home = 'app/' + menus[app.role].home,
-    gone = back && back.reset !== app.state.reset
+  const back = left?.account === app.state.account && left.hash.startsWith('#/app/') && left
+  const home = 'app/' + menus[app.role].home
+  const gone = back && back.reset !== app.state.reset
   left = null
   if (!back || gone) app.fresh() // Nothing typed before now belongs to this account or this case.
   if (gone) {
@@ -192,10 +193,10 @@ app.login = async (path, data) => {
 export const survives =
   '<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account. It also lifts any access pause.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
 function controls() {
-  const s = app.state,
-    m = s.stats || {},
-    ops = app.role === 'ops',
-    moves = ops && m.outstanding > 0
+  const s = app.state
+  const m = s.stats || {}
+  const ops = app.role === 'ops'
+  const moves = ops && m.outstanding > 0
   app.popup(
     'Demo controls',
     `<div class="stack controls"><p class="small">You are signed in as ${app.role === 'sme' && s.account !== 'sme' ? 'the owner' : users[app.role].name} with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>

@@ -111,7 +111,7 @@ function positive(i, limit, label = 'amount') {
 }
 const floor = Math.floor
 const median = v => {
-  let a = [...v].sort((x, y) => x - y)
+  const a = [...v].sort((x, y) => x - y)
   return (a[2] + a[3]) / 2
 }
 // shock is the percentage fall in sales. Costs and existing debt stay fixed.
@@ -121,26 +121,26 @@ export function assess(rows, shock = 10) {
     'Choose a sales fall between 0% and 100%.',
   )
   check(Array.isArray(rows) && rows.length === 6, 'Six months of data are required.')
-  for (let row of rows)
+  for (const row of rows)
     check(
       Array.isArray(row) &&
         row.length === 7 &&
         row.every(v => Number.isInteger(v) && v >= 0 && v <= 1e9),
       'Use whole naira amounts up to 1 billion.',
     )
-  let sales = rows.map(([c, t, p, r, l]) => c - t - p - r - l)
+  const sales = rows.map(([c, t, p, r, l]) => c - t - p - r - l)
   check(
     sales.every(v => v >= 0),
     'Excluded credits cannot exceed gross credits.',
   )
-  let inflow = median(sales),
-    outflow = median(rows.map(r => r[5])),
-    debt = Math.max(...rows.map(r => r[6]))
-  let stressed = floor(inflow * (100 - shock)),
-    stress = stressed - outflow * 100 - debt * 100
-  let cap = Math.max(0, floor((stress * 2) / 3))
+  const inflow = median(sales)
+  const outflow = median(rows.map(r => r[5]))
+  const debt = Math.max(...rows.map(r => r[6]))
+  const stressed = floor(inflow * (100 - shock))
+  const stress = stressed - outflow * 100 - debt * 100
+  const cap = Math.max(0, floor((stress * 2) / 3))
   // The largest order whose three payments, at an illustrative 9%, all stay within the ceiling.
-  let max = floor((cap * 3) / 109) * 100
+  const max = floor((cap * 3) / 109) * 100
   return {
     sales,
     inflow,
@@ -155,12 +155,12 @@ export function assess(rows, shock = 10) {
 }
 // Reads a pasted statement and names the row, the problem and the fix. Nothing is guessed or repaired.
 export function readStatement(text) {
-  const errors = [],
-    rows = [],
-    lines = String(text)
-      .replace(/^\uFEFF/, '')
-      .trimEnd()
-      .split(/\r?\n/)
+  const errors = []
+  const rows = []
+  const lines = String(text)
+    .replace(/^\uFEFF/, '')
+    .trimEnd()
+    .split(/\r?\n/)
   const names = [
     'Gross credits',
     'Transfers',
@@ -193,8 +193,8 @@ export function readStatement(text) {
       .slice(0, 3)
       .toLowerCase()
   const named = lines.map(x => months.findIndex(m => word(x) === m.toLowerCase()))
-  const on = months.map((_, j) => named.flatMap((x, i) => (x === j ? [i] : []))),
-    gaps = months.filter((_, j) => !on[j].length) // The rows that name each month
+  const on = months.map((_, j) => named.flatMap((x, i) => (x === j ? [i] : [])))
+  const gaps = months.filter((_, j) => !on[j].length) // The rows that name each month
   const bare = i => named[i] < 0 && !/\d/.test(lines[i]) // An empty line or a heading
   // A row can carry the wrong name. Until every row has a month of its own, no month is called missing and no row is condemned.
   const sure = named.every((x, i) => x >= 0 || bare(i)) && on.every(x => x.length < 2)
@@ -207,17 +207,17 @@ export function readStatement(text) {
       if (run.length > stay.length && run.every((x, i) => !i || x > run[i - 1])) stay = run
     }
   lines.forEach((full, i) => {
-    const raw = full.trim(),
-      n = i + 1,
-      own = named[i],
-      month = months[own],
-      [mo, ...cells] = raw.split(',').map(x => x.trim()),
-      found = '“' + mo.slice(0, 12) + '”'
+    const raw = full.trim()
+    const n = i + 1
+    const own = named[i]
+    const month = months[own]
+    const [mo, ...cells] = raw.split(',').map(x => x.trim())
+    const found = '“' + mo.slice(0, 12) + '”'
     if (bare(i))
       return say(n, raw ? 'Heading' : 'Empty line', 'This line has no figures.', 'Delete it.')
     if (own < 0) {
-      const none = /^\d{3,}$|^$/.test(mo.split(/[\s;]/)[0]),
-        eg = 'the month it is for, such as ' + (gaps[0] || 'Jul')
+      const none = /^\d{3,}$|^$/.test(mo.split(/[\s;]/)[0])
+      const eg = 'the month it is for, such as ' + (gaps[0] || 'Jul')
       return say(
         n,
         'Name',
@@ -233,8 +233,8 @@ export function readStatement(text) {
       )
     }
     if (on[own][1] !== undefined) {
-      const rest = on[own].slice(0, -1).map(x => x + 1),
-        many = rest.length > 1
+      const rest = on[own].slice(0, -1).map(x => x + 1)
+      const many = rest.length > 1
       return i < on[own].at(-1)
         ? 0
         : say(
@@ -250,8 +250,8 @@ export function readStatement(text) {
           )
     }
     if (sure && !stay.includes(own)) {
-      const above = months[Math.max(-1, ...stay.filter(x => x < own))],
-        below = months[Math.min(6, ...stay.filter(x => x > own))]
+      const above = months[Math.max(-1, ...stay.filter(x => x < own))]
+      const below = months[Math.min(6, ...stay.filter(x => x > own))]
       return say(
         n,
         month,
@@ -305,8 +305,8 @@ export function readStatement(text) {
               : 'Remove signs, spaces and decimals.',
           )
         : say(n, month, names[wrong] + ' has no amount.', 'Enter 0 if there is nothing to record.')
-    const row = cells.map(Number),
-      big = row.findIndex(v => v > 1e9)
+    const row = cells.map(Number)
+    const big = row.findIndex(v => v > 1e9)
     if (big >= 0)
       return say(n, month, names[big] + ' is above 1 billion.', 'Enter naira, not kobo.')
     if (row[1] + row[2] + row[3] + row[4] > row[0])
@@ -339,21 +339,21 @@ export function terms(amount, bps) {
     Number.isInteger(bps) && bps >= 100 && bps <= maxBps,
     'Choose a 90-day rate between 1% and ' + maxBps / 100 + '%.',
   )
-  let fee = floor((amount * 150 + 5000) / 10000),
-    charge = floor((amount * bps + 5000) / 10000),
-    total = amount + charge
-  let first = Math.round(total / 3),
-    interest = Math.round(charge / 3)
-  let instalments = [0, 1, 2].map(i => ({
+  const fee = floor((amount * 150 + 5000) / 10000)
+  const charge = floor((amount * bps + 5000) / 10000)
+  const total = amount + charge
+  const first = Math.round(total / 3)
+  const interest = Math.round(charge / 3)
+  const instalments = [0, 1, 2].map(i => ({
     day: (i + 1) * 30,
     amount: i === 2 ? total - 2 * first : first,
     interest: i === 2 ? charge - 2 * interest : interest,
   }))
-  let low = 0,
-    high = 1
+  let low = 0
+  let high = 1
   for (let i = 0; i < 48; i++) {
-    let r = (low + high) / 2,
-      pv = instalments.reduce((s, a) => s + a.amount / (1 + r) ** (a.day / 30), 0)
+    const r = (low + high) / 2
+    const pv = instalments.reduce((s, a) => s + a.amount / (1 + r) ** (a.day / 30), 0)
     if (pv > amount) low = r
     else high = r
   }
@@ -369,8 +369,8 @@ export function economics({ amount, bps, sales, costs }) {
     Number.isSafeInteger(costs) && costs >= 0 && costs <= 1e11,
     'Enter other costs in naira, or 0.',
   )
-  const t = terms(amount, bps),
-    breakEven = amount + costs + t.charge
+  const t = terms(amount, bps)
+  const breakEven = amount + costs + t.charge
   return {
     ...t,
     sales,
@@ -383,15 +383,15 @@ export function economics({ amount, bps, sales, costs }) {
 }
 // Would sales from this order alone cover each payment on its date?
 export function timing(t, { sales, costs, saleDay }) {
-  let cash = saleDay > 0 ? 0 : sales - costs,
-    sold = saleDay <= 0
+  let cash = saleDay > 0 ? 0 : sales - costs
+  let sold = saleDay <= 0
   return t.instalments.map(i => {
     if (!sold && saleDay <= i.day) {
       cash += sales - costs
       sold = true
     }
-    const covered = cash >= i.amount,
-      short = covered ? 0 : i.amount - Math.max(0, cash)
+    const covered = cash >= i.amount
+    const short = covered ? 0 : i.amount - Math.max(0, cash)
     cash -= i.amount
     return { day: i.day, amount: i.amount, covered, short }
   })
@@ -413,9 +413,9 @@ export function allocate(plan, amount) {
     left -= principal
     rows.push({ no: p.no, day: p.day, interest, principal, open: p.open - interest - principal })
   }
-  const sum = k => rows.reduce((n, r) => n + r[k], 0),
-    interest = sum('interest'),
-    principal = sum('principal')
+  const sum = k => rows.reduce((n, r) => n + r[k], 0)
+  const interest = sum('interest')
+  const principal = sum('principal')
   return {
     rows,
     interest,
@@ -428,14 +428,14 @@ export function choices(view) {
   const a = view.case
   if (!a)
     return { state: 'none', live: [], held: [], waiting: [], declined: [], lowest: null, saving: 0 }
-  const off = view.unavailable || [],
-    asked = view.selected || []
+  const off = view.unavailable || []
+  const asked = view.selected || []
   const live = Object.entries(a.offers)
     .filter(([k]) => !off.includes(k))
     .sort((x, y) => x[1].total - y[1].total)
   const held = Object.keys(a.offers).filter(k => off.includes(k))
-  const declined = Object.keys(a.declines),
-    waiting = asked.filter(k => !off.includes(k) && !a.offers[k] && !a.declines[k])
+  const declined = Object.keys(a.declines)
+  const waiting = asked.filter(k => !off.includes(k) && !a.offers[k] && !a.declines[k])
   const stopped = asked.filter(k => off.includes(k) && !a.declines[k]) // paused before or after quoting
   const [x, y] = live
   const state = a.chosen
@@ -470,8 +470,8 @@ function turn(s, actor) {
   return who === 'sme' && s.paused.includes('sme') ? 'ops' : who // Only Operations can restore a paused owner.
 }
 function mover(s, actor) {
-  const a = s.case,
-    off = k => s.paused.includes(k)
+  const a = s.case
+  const off = k => s.paused.includes(k)
   if (!a || (banks.includes(actor) && !s.selected.includes(actor))) return 'sme'
   if (a.status === 'Verification') return 'ops'
   if (banks.includes(actor)) return 'none'
@@ -512,18 +512,18 @@ export function base() {
   }
 }
 export function summary(s) {
-  let a = s.case,
-    t = a?.funded ? a.offers[a.chosen] : null
-  let paid = a?.paid || 0,
-    used = 0,
-    earned = 0,
-    due = 0,
-    lateDays = 0
+  const a = s.case
+  const t = a?.funded ? a.offers[a.chosen] : null
+  const paid = a?.paid || 0
+  let used = 0
+  let earned = 0
+  let due = 0
+  let lateDays = 0
   const plan = (t?.instalments || []).map((i, n) => {
-    let received = Math.max(0, Math.min(i.amount, paid - used))
+    const received = Math.max(0, Math.min(i.amount, paid - used))
     used += i.amount
     earned += Math.min(i.interest, received)
-    let open = i.amount - received
+    const open = i.amount - received
     if (i.day <= s.day) due += open
     if (i.day < s.day && open) lateDays = Math.max(lateDays, s.day - i.day)
     const openInterest = Math.max(0, i.interest - received)
@@ -547,12 +547,12 @@ export function summary(s) {
     principal: add('principal'),
     items,
   }
-  let outstanding = t ? t.total - paid : 0,
-    deployed = t ? t.amount - (paid - earned) : 0
+  const outstanding = t ? t.total - paid : 0
+  const deployed = t ? t.amount - (paid - earned) : 0
   let status = a?.status || 'Draft'
   if (t)
     status = !outstanding ? 'Repaid' : a.defaulted ? 'Default' : lateDays ? 'Overdue' : 'Current'
-  let booked = a?.chosen ? a.offers[a.chosen] : null
+  const booked = a?.chosen ? a.offers[a.chosen] : null
   return {
     status,
     paid,
@@ -588,17 +588,17 @@ function post(s, kind, dr, cr, amount) {
 }
 // at is the host's clock, recorded beside the simulated day. The rules never read it.
 export function change(previous, actor, d, at = null) {
-  let s = structuredClone(previous),
-    a = s.case,
-    role = Object.hasOwn(users, actor)
+  const s = structuredClone(previous)
+  const a = s.case
+  const role = Object.hasOwn(users, actor)
   requireRole(role && !s.paused.includes(actor))
-  let sme = actor === 'sme',
-    op = actor === 'ops',
-    bank = banks.includes(actor)
-  let review = bank && s.selected.includes(actor) && a?.status === 'Review'
-  let event = '',
-    calc = assess(s.rows),
-    m = summary(s)
+  const sme = actor === 'sme'
+  const op = actor === 'ops'
+  const bank = banks.includes(actor)
+  const review = bank && s.selected.includes(actor) && a?.status === 'Review'
+  let event = ''
+  const calc = assess(s.rows)
+  const m = summary(s)
   const record = (action, reason, extra = {}) =>
     a.reviews.push({
       no: a.reviews.length + 1,
@@ -826,8 +826,8 @@ export function change(previous, actor, d, at = null) {
       check(!receiptFor(a.receipts, ref), 'This receipt has already been applied.', 409)
       const p = positive(d.amount, m.outstanding, 'payment. Check the outstanding balance')
       a.paid += p
-      let interest = summary(s).earned - m.earned,
-        principal = p - interest
+      const interest = summary(s).earned - m.earned
+      const principal = p - interest
       ;(a.receipts ??= []).push({ ref, day: s.day, amount: p, principal, interest })
       post(
         s,
@@ -867,8 +867,8 @@ export function change(previous, actor, d, at = null) {
       break
     case 'ticket': {
       requireRole(sme)
-      const kind = d.kind || 'other',
-        q = line(d.text, 240)
+      const kind = d.kind || 'other'
+      const q = line(d.text, 240)
       check(['payment', 'decision', 'other'].includes(kind), 'Choose what the query is about.')
       let receipt = null
       if (kind === 'payment') {
@@ -1043,7 +1043,7 @@ export function seed(stage = 'offers', shop = businesses[0]) {
 export function project(s, actor) {
   requireRole(Object.hasOwn(users, actor))
   if (s.paused.includes(actor)) return { actor, version: s.version, day: s.day, denied: true }
-  let v = { actor, version: s.version, day: s.day, stats: summary(s) }
+  const v = { actor, version: s.version, day: s.day, stats: summary(s) }
   if (actor === 'fund') {
     if (!s.case?.chosen) v.stats.status = 'Undeployed'
     return { ...v, turn: turn(s, actor) }
@@ -1058,7 +1058,7 @@ export function project(s, actor) {
   // The treasury envelope stays with treasury and operations.
   for (const k of ['commitment', 'available', 'reserved']) delete v.stats[k]
   if (actor === 'sme') {
-    let copy = structuredClone(s)
+    const copy = structuredClone(s)
     copy.unavailable = s.paused.filter(k => banks.includes(k))
     delete copy.journal
     delete copy.commitment
@@ -1067,7 +1067,7 @@ export function project(s, actor) {
     copy.audit = copy.audit.filter(x => !x.event.includes(' access '))
     return { ...copy, ...v }
   }
-  let a = s.case
+  const a = s.case
   if (
     !a ||
     !s.selected.includes(actor) ||

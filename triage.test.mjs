@@ -15,9 +15,9 @@ const rows = f =>
       return { ref, memo, kobo: Number(kobo), actual }
     })
 const words = s => (s.toLowerCase().match(/[a-z]{2,}/g) || []).join(' ')
-const saved = JSON.parse(read('results.json')),
-  second = JSON.parse(read('evaluation.json')),
-  classes = ['sale', 'internal', 'financing', 'reversal']
+const saved = JSON.parse(read('results.json'))
+const second = JSON.parse(read('evaluation.json'))
+const classes = ['sale', 'internal', 'financing', 'reversal']
 const python = ['python3', 'python'].find(p => spawnSync(p, ['--version']).status === 0)
 const rerun = file => {
   const r = spawnSync(
@@ -35,8 +35,8 @@ test('V13 the saved results show 16 correct, 1 incorrect and 7 with no suggestio
   )
   assert.deepEqual(saved.mislabelled_as_sales, ['R05'])
   assert.deepEqual(saved.flags, ['S06'])
-  const r05 = saved.examples.find(r => r.ref === 'R05'),
-    s06 = saved.examples.find(r => r.ref === 'S06')
+  const r05 = saved.examples.find(r => r.ref === 'R05')
+  const s06 = saved.examples.find(r => r.ref === 'S06')
   assert.deepEqual(
     [r05.memo, r05.kobo, r05.actual, r05.suggestion],
     ['Merchant settlement correction', 5600000, 'reversal', 'sale'],
@@ -56,15 +56,15 @@ test(
   () => assert.deepEqual(rerun('evaluate.py'), second),
 )
 test('V18 the new holdout has 60 fresh memos, 15 for each class, with neutral references', () => {
-  const fresh = rows('holdout2.csv'),
-    old = [
-      ...read('train.csv')
-        .trim()
-        .split(/\r?\n/)
-        .slice(1)
-        .map(l => l.split(',')[1]),
-      ...rows('heldout.csv').map(r => r.memo),
-    ].map(words)
+  const fresh = rows('holdout2.csv')
+  const old = [
+    ...read('train.csv')
+      .trim()
+      .split(/\r?\n/)
+      .slice(1)
+      .map(l => l.split(',')[1]),
+    ...rows('heldout.csv').map(r => r.memo),
+  ].map(words)
   assert.equal(fresh.length, 60)
   for (const c of classes) assert.equal(fresh.filter(r => r.actual === c).length, 15, c)
   assert.equal(new Set(fresh.map(r => words(r.memo))).size, 60)
@@ -79,8 +79,8 @@ test('V18 the new holdout has 60 fresh memos, 15 for each class, with neutral re
     assert.equal(createHash('sha256').update(read(f).replace(/\r\n/g, '\n')).digest('hex'), want, f)
 })
 test('V18 every method accounts for all 60 memos and all the money', () => {
-  const fresh = rows('holdout2.csv'),
-    sum = list => list.reduce((n, r) => n + r.kobo, 0)
+  const fresh = rows('holdout2.csv')
+  const sum = list => list.reduce((n, r) => n + r.kobo, 0)
   assert.equal(second.genuine_sale_kobo, sum(fresh.filter(r => r.actual === 'sale')))
   assert.equal(second.other_kobo, sum(fresh.filter(r => r.actual !== 'sale')))
   assert.deepEqual(

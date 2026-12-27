@@ -80,7 +80,7 @@ if (existsSync('src/browser.mjs')) {
 const licenses = []
 for (const folder of [...vendors].sort()) {
   const p = JSON.parse(read(join(folder, 'package.json')))
-  let license = readdirSync(folder).find(f => /^(?:LICENSE|LICENCE|COPYING)(?:[-.].*)?$/i.test(f))
+  const license = readdirSync(folder).find(f => /^(?:LICENSE|LICENCE|COPYING)(?:[-.].*)?$/i.test(f))
   if (!license) console.warn('Missing license file', p.name)
   const link =
     'https://registry.npmjs.org/' +

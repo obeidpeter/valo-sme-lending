@@ -4,10 +4,10 @@ import { readFileSync as read, writeFileSync as write } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-const here = dirname(fileURLToPath(import.meta.url)),
-  out = process.env.OUT || join(here, '../Valo-Tour.js')
-const three = JSON.parse(read(join(here, 'node_modules/three/package.json'), 'utf8')),
-  licence = read(join(here, 'node_modules/three/LICENSE'), 'utf8').trim()
+const here = dirname(fileURLToPath(import.meta.url))
+const out = process.env.OUT || join(here, '../Valo-Tour.js')
+const three = JSON.parse(read(join(here, 'node_modules/three/package.json'), 'utf8'))
+const licence = read(join(here, 'node_modules/three/LICENSE'), 'utf8').trim()
 const notice = `three.js ${three.version}\n${three.license}\nSource: https://registry.npmjs.org/three/-/three-${three.version}.tgz\n\n${licence}`
 const banner = `/*! Valo order tour. One offline script: it loads nothing else and sends nothing. Source: tour/ in the Valo repository.\n\nIncludes ${notice}\n*/`
 // Shaders need no line indents or notes once they are bundled.

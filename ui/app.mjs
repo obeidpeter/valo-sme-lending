@@ -50,24 +50,24 @@ export const menus = {
   },
 }
 menus.grove = menus.cedar
-const pages = { sme: {}, cedar: {}, grove: {}, fund: {}, ops: {}, common: {} },
-  views = {},
-  actions = {},
-  forms = {},
-  inputs = {},
-  after = [],
-  leave = [],
-  helps = {}
+const pages = { sme: {}, cedar: {}, grove: {}, fund: {}, ops: {}, common: {} }
+const views = {}
+const actions = {}
+const forms = {}
+const inputs = {}
+const after = []
+const leave = []
+const helps = {}
 const $ = s => document.querySelector(s)
-let busy = false,
-  timer,
-  opener = null,
-  shown = '',
-  pending = null,
-  seen = null,
-  press = {},
-  drawn = {},
-  sent = []
+let busy = false
+let timer
+let opener = null
+let shown = ''
+let pending = null
+let seen = null
+let press = {}
+let drawn = {}
+let sent = []
 export const app = {
   edition: 'demo',
   host: null,
@@ -248,9 +248,10 @@ export const app = {
       app.fresh(!seen && !app.host.waiting?.()) // An ended session may still come back to its words.
       if (!$('#modal').open) $('#modal').innerHTML = '' // The last dialog held what the previous role could see.
     }
-    const root = $('#root'),
-      r = app.route
-    let html, title
+    const root = $('#root')
+    const r = app.route
+    let html
+    let title
     if (r.view === 'app' && app.role) {
       const page = pick(r.page)
       if (!app.state.denied && !(await ready(page.fn.needs))) return
@@ -263,8 +264,8 @@ export const app = {
       title = v.title
     }
     if (r !== app.route) return // The visitor opened another page while the data was loading.
-    const from = mark(document.activeElement),
-      here = r.view + '/' + r.page + '/' + r.arg
+    const from = mark(document.activeElement)
+    const here = r.view + '/' + r.page + '/' + r.arg
     moved = moved || (shown && shown !== here)
     shown = here
     const kept = (app.stale || keep) && !moved ? typed(root) : null
@@ -325,8 +326,8 @@ const retype = (root, list) => {
       ),
     ].find(x => x.type !== 'radio' || x.value === k.value)
     if (!x) continue
-    const tick = /checkbox|radio/.test(x.type),
-      fold = k.words && x.closest('details')
+    const tick = /checkbox|radio/.test(x.type)
+    const fold = k.words && x.closest('details')
     if (fold) fold.open = true
     if (tick ? x.checked !== k.checked : x.value !== k.value) {
       tick ? (x.checked = k.checked) : (x.value = k.value)
@@ -391,15 +392,15 @@ const find = m =>
     (m.name && $(`#root [name="${CSS.escape(m.name)}"]`)) ||
     (m.href && $(`#root a[href="${CSS.escape(m.href)}"]`)))
 function pick(name) {
-  const own = pages[app.role] || {},
-    key =
-      Object.hasOwn(own, name) || Object.hasOwn(pages.common, name) ? name : menus[app.role].home
+  const own = pages[app.role] || {}
+  const key =
+    Object.hasOwn(own, name) || Object.hasOwn(pages.common, name) ? name : menus[app.role].home
   app.route.page = key
   return { key, fn: own[key] || pages.common[key] }
 }
 const who = () => {
-  const r = app.role,
-    shop = app.state.org?.name
+  const r = app.role
+  const shop = app.state.org?.name
   return r === 'sme'
     ? [
         'Owner',
@@ -431,9 +432,9 @@ function banners() {
   )
 }
 function frame(page) {
-  const r = app.role,
-    m = menus[r],
-    [role, person] = who()
+  const r = app.role
+  const m = menus[r]
+  const [role, person] = who()
   const nav = m.items
     .map(
       ([k, label]) =>
@@ -510,8 +511,8 @@ app.use({
       }
     },
     reload: async () => {
-      const words = app.unsent(),
-        was = app.role
+      const words = app.unsent()
+      const was = app.role
       app.stale = false
       app.state = await app.host.reload()
       app.cache = {}
@@ -531,8 +532,8 @@ app.use({
         `<nav class="drawer" aria-label="Workspace">${menus[app.role].items.map(([k, l]) => `<a href="#/app/${k}" ${k === app.route.page ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button></div>`,
       ),
     help: () => {
-      const r = app.role === 'grove' ? 'cedar' : app.role,
-        k = app.route.page
+      const r = app.role === 'grove' ? 'cedar' : app.role
+      const k = app.route.page
       app.popup(
         'Help with this view',
         `<div class="stack">${helps[r + '.' + k] || helps[k] || '<p>This page shows one part of the sample case.</p>'}<p class="small">Everything here is invented. No bank, payment service, credit bureau or wallet is connected.</p></div>`,

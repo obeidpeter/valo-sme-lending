@@ -7,8 +7,8 @@ import { sampleCases, portfolioView } from './portfolio.mjs'
 import { register, rules, checked } from './ui/decisions.mjs'
 import { inputs, carry, network, left, cedar, compared } from './ui/routes.mjs'
 const file = n => readFileSync(new URL(n, import.meta.url), 'utf8')
-const cases = sampleCases(),
-  [a, b, c] = cases
+const cases = sampleCases()
+const [a, b, c] = cases
 const strings = x =>
   typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(strings) : []
 const numbers = x =>
@@ -19,10 +19,10 @@ const posted = (s, kind, side) =>
     .filter(j => j.kind === kind && (!side || j[side[0]] === side[1]))
     .reduce((n, j) => n + j.amount, 0)
 const books = s => {
-  const lent = posted(s, 'Disbursement'),
-    back = posted(s, 'Repayment'),
-    lost = posted(s, 'Write-off'),
-    fees = posted(s, 'Platform fee')
+  const lent = posted(s, 'Disbursement')
+  const back = posted(s, 'Repayment')
+  const lost = posted(s, 'Write-off')
+  const fees = posted(s, 'Platform fee')
   return {
     deployed: lent - back - lost,
     interest: posted(s, 'Interest'),
@@ -54,9 +54,9 @@ test('V19 three invented cases differ in shop, amount, commitment and stage', ()
     )
 })
 test('V19 totals equal the case summaries and the journals to the kobo', () => {
-  const v = portfolioView('ops'),
-    t = v.totals,
-    sum = f => cases.reduce((n, s) => n + f(summary(s)), 0)
+  const v = portfolioView('ops')
+  const t = v.totals
+  const sum = f => cases.reduce((n, s) => n + f(summary(s)), 0)
   assert.equal(v.count, 3)
   assert.deepEqual(t, {
     commitments: sum(m => m.commitment),
@@ -109,10 +109,10 @@ test('V19 commitments equal available, reserved, deployed and unrecovered losses
     assert.equal(x.available + x.reserved + x.deployed + x.losses - x.recoveries, x.commitments)
 })
 test('V19 changing one case never changes another', () => {
-  const before = JSON.stringify([b, c]),
-    old = portfolioView('ops', cases)
-  const paid = change(a, 'sme', { action: 'payment', ref: 'A-002', amount: 10000001 }),
-    now = portfolioView('ops', [paid, b, c])
+  const before = JSON.stringify([b, c])
+  const old = portfolioView('ops', cases)
+  const paid = change(a, 'sme', { action: 'payment', ref: 'A-002', amount: 10000001 })
+  const now = portfolioView('ops', [paid, b, c])
   assert.equal(JSON.stringify([b, c]), before)
   assert.deepEqual(now.cases.slice(1), old.cases.slice(1))
   assert.equal(old.totals.claims - now.totals.claims, 10000001)
@@ -132,9 +132,9 @@ test('V19 a lender receives nothing of another lender’s case', () => {
     ['cedar', [a, c], [b]],
     ['grove', [b], [a, c]],
   ]) {
-    const v = portfolioView(me),
-      text = JSON.stringify(v),
-      seen = new Set(numbers(v))
+    const v = portfolioView(me)
+    const text = JSON.stringify(v)
+    const seen = new Set(numbers(v))
     assert.deepEqual(
       v.cases.map(x => x.shop),
       own.map(s => s.org.name),
@@ -265,8 +265,8 @@ test('V16 the register covers each decision and the document mirrors it', () => 
     assert.match(doc, new RegExp('\\]\\(https://(www\\.)?' + site.replaceAll('.', '\\.')))
 })
 test('V15 the study kit states that nothing has been run and keeps the backlog’s pass rules', () => {
-  const doc = file('docs/First-user-study.md'),
-    csv = file('docs/first-user-results.csv').trim().split('\n')
+  const doc = file('docs/First-user-study.md')
+  const csv = file('docs/first-user-results.csv').trim().split('\n')
   assert.match(
     doc.split('\n').slice(0, 4).join('\n'),
     /No sessions have been run|Sessions run on \d/,

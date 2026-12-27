@@ -30,13 +30,13 @@ export const oneLine = x =>
     .trim()
 // A few invented words from one field. When they cannot be used, the message names the field and the fix.
 export const words = (x, field, lead = '') => {
-  const t = oneLine(x),
-    no =
-      t.length < 2 || /[<>]/.test(t)
-        ? 'Use a few plain words, without < or >.'
-        : contact(t)
-          ? 'Leave out email addresses and long numbers. Use invented details only.'
-          : ''
+  const t = oneLine(x)
+  const no =
+    t.length < 2 || /[<>]/.test(t)
+      ? 'Use a few plain words, without < or >.'
+      : contact(t)
+        ? 'Leave out email addresses and long numbers. Use invented details only.'
+        : ''
   if (no) throw Object.assign(Error(no), { field })
   return lead + t
 }
@@ -142,8 +142,8 @@ export const lender = k =>
   `<span class="lender"><span class="mark ${k}">${ico(k, 18)}</span>${users[k].name}</span>`
 // Monthly bars with the figure inside each bar. The matching table carries the same numbers for everyone else.
 export const bars = rows => {
-  const c = assess(rows),
-    max = Math.max(...c.sales, 1)
+  const c = assess(rows)
+  const max = Math.max(...c.sales, 1)
   return `<div class="bars" role="img" aria-label="Adjusted receipts by month. ${c.sales.map((v, i) => months[i] + ' ' + ng(v * 100)).join(', ')}.">${c.sales.map((v, i) => `<div><i style="height:${Math.max(26, Math.round((118 * v) / max))}px"><b>${(v / 1e6).toFixed(v < 1e8 ? 1 : 0)}m</b></i><span>${months[i]}</span></div>`).join('')}</div>`
 }
 export const crumbs = (...parts) =>

@@ -42,8 +42,8 @@ const outcomes = {
   answered: 'Answered',
   returned: 'Returned with a reason',
 }
-const live = t => t.status !== 'Resolved',
-  many = (n, word) => (n || 'No') + ' ' + word + (n === 1 ? '' : 's')
+const live = t => t.status !== 'Resolved'
+const many = (n, word) => (n || 'No') + ' ' + word + (n === 1 ? '' : 's')
 const stop = (text, field) => {
   throw Object.assign(Error(text), { field })
 }
@@ -79,10 +79,10 @@ const trail = (title, rows) =>
 const entry = t => t.receipt && receiptFor(app.state.case?.receipts, t.receipt.ref)
 // [key, what to do, done, what the finished step says, why, button]. The first unfinished step is the next one.
 function steps(t) {
-  const c = t.checks,
-    ref = typed(t.receipt?.ref),
-    old = c.journal && c.journal !== matchReceipt(app.state.case?.receipts, t.receipt),
-    n = desk.findIndex(x => x !== t.owner)
+  const c = t.checks
+  const ref = typed(t.receipt?.ref)
+  const old = c.journal && c.journal !== matchReceipt(app.state.case?.receipts, t.receipt)
+  const n = desk.findIndex(x => x !== t.owner)
   const list = [
     [
       'ack',
@@ -148,8 +148,8 @@ function steps(t) {
   ]
   return { list, now: list.find(x => !x[2]) }
 }
-let hop = null,
-  draft = {} // hop: the ticket whose next step takes focus after a decision.
+let hop = null
+let draft = {} // hop: the ticket whose next step takes focus after a decision.
 const step = async (id, d, note) => {
   hop = +id
   try {
@@ -159,8 +159,8 @@ const step = async (id, d, note) => {
   }
 }
 const posted = t => {
-  const p = entry(t),
-    odd = p && p.amount !== t.receipt.amount
+  const p = entry(t)
+  const odd = p && p.amount !== t.receipt.amount
   return [
     'Amount posted for ' + typed(t.receipt.ref),
     ng(p?.amount || 0) + (odd ? ' · differs from the query' : ''),
@@ -169,11 +169,11 @@ const posted = t => {
 }
 const said = t => {
   const quote = (who, text) =>
-      text
-        ? `<blockquote class="ops-said"><p class="small">${who}</p><p>${esc(text)}</p></blockquote>`
-        : '',
-    old = quote('Operations replied', t.answer),
-    again = quote('New message from the buyer', t.again)
+    text
+      ? `<blockquote class="ops-said"><p class="small">${who}</p><p>${esc(text)}</p></blockquote>`
+      : ''
+  const old = quote('Operations replied', t.answer)
+  const again = quote('New message from the buyer', t.again)
   return (
     (t.kind === 'return' ? '' : quote('The buyer wrote', t.q)) +
     (['Answered', 'Resolved'].includes(t.status) ? again + old : old + again)
@@ -194,13 +194,13 @@ const about = t =>
   )
 const history = t => trail('History of ' + ticketNo(t), t.log)
 function queue() {
-  const s = app.state,
-    a = s.case,
-    m = s.stats,
-    n = app.next,
-    id = firstTicket(s.tickets),
-    t = s.tickets[id],
-    late = m.overdue.total
+  const s = app.state
+  const a = s.case
+  const m = s.stats
+  const n = app.next
+  const id = firstTicket(s.tickets)
+  const t = s.tickets[id]
+  const late = m.overdue.total
   const rows = s.tickets
     .filter(live)
     .map(x => [
@@ -223,13 +223,13 @@ function queue() {
       'Needs a decision',
       link('#/app/reconciliation', 'Review the write-off'),
     ])
-  let sub = '',
-    top,
-    detail = ''
+  let sub = ''
+  let top
+  let detail = ''
   if (t) {
-    const r = t.receipt,
-      c = t.checks,
-      none = c.journal && c.journal !== 'Entry found'
+    const r = t.receipt
+    const c = t.checks
+    const none = c.journal && c.journal !== 'Entry found'
     sub = [
       'Case 024 / ' + ticketNo(t),
       kinds[t.kind],
@@ -279,10 +279,10 @@ const fault = o => {
       : ''
 }
 function verification() {
-  const s = app.state,
-    a = s.case,
-    o = s.org,
-    sub = 'This identity check is simulated. No real register or bank is contacted.'
+  const s = app.state
+  const a = s.case
+  const o = s.org
+  const sub = 'This identity check is simulated. No real register or bank is contacted.'
   if (!o || !a) {
     const back = s.tickets.findLast(t => t.kind === 'return')
     return {
@@ -293,9 +293,9 @@ function verification() {
       ),
     }
   }
-  const b = match(o),
-    bad = fault(o),
-    open = a.status === 'Verification'
+  const b = match(o)
+  const bad = fault(o)
+  const open = a.status === 'Verification'
   return {
     title: open ? 'Check the shop file' : 'This shop was checked',
     sub,
@@ -321,10 +321,10 @@ function verification() {
   }
 }
 function ticket(t, id, first) {
-  const { list, now } = steps(t),
-    [key, title, , , why, label = title, n = ''] = now,
-    kind = first ? '' : 'light',
-    go = (l, x, kind) => btn(`ops-do:${id}:${key}:${x}`, l, { kind })
+  const { list, now } = steps(t)
+  const [key, title, , , why, label = title, n = ''] = now
+  const kind = first ? '' : 'light'
+  const go = (l, x, kind) => btn(`ops-do:${id}:${key}:${x}`, l, { kind })
   const button =
     key === 'assign'
       ? desk.map((x, i) => go('Assign to ' + x, i, 'light')).join('')
@@ -334,10 +334,10 @@ function ticket(t, id, first) {
   return `<section class="two" aria-label="${ticketNo(t)}">${card(`<div class="between">${eyebrow('Case 024', ticketNo(t))}${tag(t.status, { Open: 'wait', Reopened: 'bad' }[t.status])}</div><h2>${kinds[t.kind]}${t.receipt ? ' for ' + ng(t.receipt.amount) : ''}</h2>${about(t)}${details('Ticket history', history(t))}`)}${card(`<h2>What to do next</h2><ol class="ops-steps">${list.map(x => (x === now ? `<li class="now" aria-current="step" ${hop === id ? 'data-focus' : ''}><h3>${title}</h3><p>${why}</p><div class="row do">${button}</div></li>` : `<li ${x[2] ? `class="done"><span class="sr">Done: </span>${x[3]}` : '>' + x[1]}</li>`)).join('')}</ol>`, 'mint')}</section>`
 }
 function complaints() {
-  const all = app.state.tickets.map((t, id) => ({ t, id })),
-    at = +app.route.arg,
-    open = all.filter(x => live(x.t)).sort((x, y) => (y.t.no === at) - (x.t.no === at)),
-    shut = all.filter(x => !live(x.t))
+  const all = app.state.tickets.map((t, id) => ({ t, id }))
+  const at = +app.route.arg
+  const open = all.filter(x => live(x.t)).sort((x, y) => (y.t.no === at) - (x.t.no === at))
+  const shut = all.filter(x => !live(x.t))
   return {
     title: many(open.length, 'open ticket'),
     sub: 'Closing a query never posts money. Record a missing payment under Reconciliation with its own reference.',
@@ -346,15 +346,15 @@ function complaints() {
 }
 // The draft reply never says more than the checks found, and the outcome always follows the journal check.
 function write(arg) {
-  const [id, kind] = arg.split(':'),
-    t = app.state.tickets[id],
-    about = [arg, t.no, t.q, t.again].join(),
-    key = [about, app.state.version].join(),
-    ref = t.receipt?.ref,
-    seen = t.checks.journal && matchReceipt(app.state.case?.receipts, t.receipt)
+  const [id, kind] = arg.split(':')
+  const t = app.state.tickets[id]
+  const about = [arg, t.no, t.q, t.again].join()
+  const key = [about, app.state.version].join()
+  const ref = t.receipt?.ref
+  const seen = t.checks.journal && matchReceipt(app.state.case?.receipts, t.receipt)
   // An answer someone wrote stays with its ticket until it is sent, even when the case changes in between.
-  const own = draft.about === about ? draft.own : '',
-    late = own && draft.key !== key
+  const own = draft.about === about ? draft.own : ''
+  const late = own && draft.key !== key
   if (draft.key !== key)
     draft = {
       key,
@@ -393,8 +393,8 @@ function write(arg) {
   )
 }
 function preview(d, arg) {
-  const [id, kind] = arg.split(':'),
-    t = app.state.tickets[id]
+  const [id, kind] = arg.split(':')
+  const t = app.state.tickets[id]
   const text = words(d.answer, 'answer')
   if (text !== draft.answer) draft.own = text
   draft.answer = text
@@ -404,10 +404,10 @@ function preview(d, arg) {
   )
 }
 function reconciliation() {
-  const s = app.state,
-    a = s.case,
-    m = s.stats,
-    late = m.overdue
+  const s = app.state
+  const a = s.case
+  const m = s.stats
+  const late = m.overdue
   if (!a?.funded)
     return {
       title: 'Nothing is on the books yet',
@@ -415,11 +415,11 @@ function reconciliation() {
       body: nextCard({ big: 'No entries to compare' }),
     }
   const sum = (side, name = '') =>
-      s.journal.reduce((n, x) => n + (x[side].includes(name) ? x.amount : 0), 0),
-    side = k => x => x[k] + '<br>' + ng(x.amount),
-    word = a.defaulted ? 'recovery' : 'receipt',
-    held = sum('dr', 'Principal') - sum('cr', 'Principal'),
-    same = held === m.book
+    s.journal.reduce((n, x) => n + (x[side].includes(name) ? x.amount : 0), 0)
+  const side = k => x => x[k] + '<br>' + ng(x.amount)
+  const word = a.defaulted ? 'recovery' : 'receipt'
+  const held = sum('dr', 'Principal') - sum('cr', 'Principal')
+  const same = held === m.book
   return {
     title:
       same && sum('dr') === sum('cr')
@@ -480,9 +480,9 @@ function split(amount) {
 }
 // What pausing or restoring does to the quote or loan this role holds in the open case.
 function effect(k, off) {
-  const a = app.state.case,
-    o = !a?.chosen && a?.offers[k],
-    mine = a?.chosen === k
+  const a = app.state.case
+  const o = !a?.chosen && a?.offers[k]
+  const mine = a?.chosen === k
   return off
     ? 'The workspace opens again' +
         (o ? ` and its quote of ${ng(o.total)} is live on the same terms.` : '.')
@@ -493,9 +493,9 @@ function effect(k, off) {
         : 'The workspace closes until you restore it. No live quote is affected.'
 }
 function access() {
-  const s = app.state,
-    demo = app.edition === 'demo',
-    log = [...s.audit].reverse()
+  const s = app.state
+  const demo = app.edition === 'demo'
+  const log = [...s.audit].reverse()
   return {
     title: 'Access and audit',
     sub: 'Pause or restore a workspace, and see who decided what.',
@@ -534,8 +534,8 @@ app.use({
   pages: { ops: { queue, verification, complaints, reconciliation, access } },
   actions: {
     'ops-do'(arg) {
-      const [id, k, n] = arg.split(':'),
-        x = steps(app.state.tickets[id]).list.find(x => x[0] === k)
+      const [id, k, n] = arg.split(':')
+      const x = steps(app.state.tickets[id]).list.find(x => x[0] === k)
       return step(
         id,
         k === 'ack'
@@ -548,8 +548,8 @@ app.use({
     },
     'ops-write': write,
     async 'ops-send'(arg) {
-      const [id, kind] = arg.split(':'),
-        { answer, outcome } = draft
+      const [id, kind] = arg.split(':')
+      const { answer, outcome } = draft
       await step(
         id,
         kind === 'reply' ? { action: 'respond', answer } : { action: kind, answer, outcome },
@@ -591,8 +591,8 @@ app.use({
       )
     },
     'ops-access'(k) {
-      const off = app.state.paused.includes(k),
-        name = (off ? 'Restore ' : 'Pause ') + by(k).replace(/^The/, 'the')
+      const off = app.state.paused.includes(k)
+      const name = (off ? 'Restore ' : 'Pause ') + by(k).replace(/^The/, 'the')
       app.popup(
         name + '?',
         `<div class="stack"><p>${effect(k, off)} Nothing is deleted.</p><div class="row">${btn('ops-set:' + k, name)}${btn('close', 'Leave it as it is', { kind: 'light' })}</div></div>`,
@@ -620,10 +620,10 @@ app.use({
     'ops-draft': preview,
     'ops-post'(d) {
       if (!naira.test(d.amount)) stop('Enter an amount in naira, using numbers only.', 'amount')
-      const ref = words(d.ref, 'ref'),
-        amount = kobo(d.amount),
-        old = app.state.case.receipts?.find(r => r.ref === ref),
-        no = wrong(amount)
+      const ref = words(d.ref, 'ref')
+      const amount = kobo(d.amount)
+      const old = app.state.case.receipts?.find(r => r.ref === ref)
+      const no = wrong(amount)
       if (old)
         stop(
           `${ref} is already recorded for ${ng(old.amount)} on ${date(old.day)}. Nothing was posted.`,

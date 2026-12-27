@@ -33,8 +33,8 @@ const area = name => {
     }
   }
 }
-const session = area('sessionStorage'),
-  local = area('localStorage')
+const session = area('sessionStorage')
+const local = area('localStorage')
 let visit = { role: null, slot: null }
 const now = () => new Date().toISOString()
 const remember = () => {
@@ -69,13 +69,13 @@ const host = {
   },
   reload() {
     const made = () =>
-        store.has(visit.slot)
-          ? [store.profile(visit.slot)?.stage, store.read(visit.slot).version]
-          : [],
-      was = made()
+      store.has(visit.slot)
+        ? [store.profile(visit.slot)?.stage, store.read(visit.slot).version]
+        : []
+    const was = made()
     store.reload()
-    const now = made(),
-      s = show()
+    const now = made()
+    const s = show()
     if (now[0] !== was[0] || now[1] < was[1]) app.fresh() // Another tab loaded a sample again.
     if (!s.actor) app.leave()
     return s
@@ -139,9 +139,9 @@ const people = [
 export const survives =
   '<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example. It also lifts any access pause.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
 function controls() {
-  const s = app.state,
-    m = s.stats || {},
-    moves = m.outstanding > 0 && !app.stale
+  const s = app.state
+  const m = s.stats || {}
+  const moves = m.outstanding > 0 && !app.stale
   app.popup(
     'Demo controls',
     `<div class="stack controls">
@@ -255,8 +255,8 @@ app.use({
   },
 })
 async function load(stage) {
-  const p = store.profile(visit.slot) || {},
-    shop = businesses.find(b => b.name === p.shop) || businesses[0]
+  const p = store.profile(visit.slot) || {}
+  const shop = businesses.find(b => b.name === p.shop) || businesses[0]
   store.create(visit.slot, {
     full: seed(stage, shop),
     profile: { ...p, stage },
@@ -273,8 +273,8 @@ async function load(stage) {
 const saved = /^(clear|login|register|data)$/ // Pages that say what is saved
 addEventListener('storage', ev => {
   if (ev.key !== KEY && ev.key !== null) return
-  const view = app.route?.view,
-    cleared = ev.key === null || ev.newValue === CLEARED || ev.oldValue === CLEARED
+  const view = app.route?.view
+  const cleared = ev.key === null || ev.newValue === CLEARED || ev.oldValue === CLEARED
   if (!visit.slot) {
     // With an older copy in hand, keep it. Start fresh then still refuses to replace a decision this page never showed.
     if (view === 'clear' || cleared || ev.newValue === null || !store.list().length) store.reload()

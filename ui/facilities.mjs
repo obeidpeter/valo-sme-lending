@@ -33,10 +33,10 @@ const flows = [
 ]
 const book = ['Out on loan, at book value', 'deployed']
 function sums(v) {
-  const gap = x => ({ ...x, gap: x.losses - x.recoveries }),
-    t = gap(v.totals),
-    cases = (v.cases || []).map(gap),
-    name = c => 'Case ' + c.letter
+  const gap = x => ({ ...x, gap: x.losses - x.recoveries })
+  const t = gap(v.totals)
+  const cases = (v.cases || []).map(gap)
+  const name = c => 'Case ' + c.letter
   return {
     title: 'Three sample facilities, one set of totals',
     sub: 'A facility is money set aside for one lender to use. These three are separate from your open example.',

@@ -72,7 +72,7 @@ function upgrade(s) {
 }
 function write(s) {
   run('INSERT OR REPLACE INTO scenario VALUES(1,?,?)', s.version, JSON.stringify(s))
-  for (let r of s.journal)
+  for (const r of s.journal)
     run(
       'INSERT OR IGNORE INTO postings VALUES(?,?,?,?,?,?)',
       r.no,
@@ -82,7 +82,7 @@ function write(s) {
       r.cr,
       r.amount,
     )
-  for (let r of s.audit)
+  for (const r of s.audit)
     run(
       'INSERT OR IGNORE INTO audit(seq,actor,event,day) VALUES(?,?,?,?)',
       r.id,
@@ -105,7 +105,7 @@ function atomic(work) {
 if (!get('SELECT * FROM scenario'))
   atomic(() => {
     const fresh = process.argv.includes('--register')
-    for (let [role, pw] of Object.entries(demo))
+    for (const [role, pw] of Object.entries(demo))
       if (role !== 'sme' || !fresh) makeUser(role, role, pw)
     write(seed(fresh ? 'new' : 'offers'))
   })
@@ -176,7 +176,7 @@ http
         const [body, mime, csp] = files.get(path)
         return send(body, 200, mime, csp)
       }
-      let sid = req.headers.cookie?.match(/(?:^|; *)valo=([a-f0-9]{64})(?:;|$)/)?.[1] || ''
+      const sid = req.headers.cookie?.match(/(?:^|; *)valo=([a-f0-9]{64})(?:;|$)/)?.[1] || ''
       const who = () =>
         get(
           'SELECT users.* FROM sessions JOIN users USING (account) WHERE token=? AND expires>?',
@@ -189,8 +189,8 @@ http
         return send(u ? view(read(), u) : { enrol: enrol() })
       if (req.method === 'GET' && path.startsWith('/api/data/')) {
         check(u, 'Sign in first.', 401)
-        const name = path.slice(10),
-          as = new URLSearchParams(req.url.split('?')[1]).get('role')
+        const name = path.slice(10)
+        const as = new URLSearchParams(req.url.split('?')[1]).get('role')
         // Each account gets its own slice of the three sample facilities.
         if (name === 'facilities') {
           check(!as || as === u.role, 'Information changed. Refresh before continuing.', 409)
@@ -214,7 +214,7 @@ http
       let body = ''
       req.setEncoding('utf8')
       // Read to the end even when it is too long, so the connection stays usable. Only the start is kept.
-      for await (let chunk of req) if (body.length < 24000) body += chunk
+      for await (const chunk of req) if (body.length < 24000) body += chunk
       check(body.length < 24000, 'Request too large', 413)
       u = who() // The session may have ended while the body was arriving.
       let d
@@ -234,8 +234,8 @@ http
         )
         // Count failures per account ID so guessing one password cannot lock out the other accounts.
         // Registration attempts share one bucket. They fail before the password hash and are otherwise unmetered.
-        const since = Date.now() - 60000,
-          bucket = path === '/api/register' ? '+register' : d.account
+        const since = Date.now() - 60000
+        const bucket = path === '/api/register' ? '+register' : d.account
         for (const [k, times] of attempts) {
           const live = times.filter(t => t > since)
           if (live.length) attempts.set(k, live)
@@ -255,8 +255,8 @@ http
           )
           makeUser(d.account, 'sme', d.pass)
         }
-        let account = get('SELECT * FROM users WHERE account=?', d.account)
-        let key = scryptSync(d.pass, account?.salt || 'demo', 32)
+        const account = get('SELECT * FROM users WHERE account=?', d.account)
+        const key = scryptSync(d.pass, account?.salt || 'demo', 32)
         check(
           account && timingSafeEqual(key, Buffer.from(account.digest, 'hex')),
           'Check your account and password.',
@@ -295,8 +295,8 @@ http
         'Missing request ID.',
       )
       const result = atomic(() => {
-        let s = read(),
-          prior = get('SELECT * FROM receipts WHERE actor=? AND request_id=?', u.role, d.id)
+        let s = read()
+        const prior = get('SELECT * FROM receipts WHERE actor=? AND request_id=?', u.role, d.id)
         if (prior) {
           check(prior.request === body, 'Request ID reused with different data.', 409)
           // The receipt still stops a second posting. The answer must not claim that the new case holds the old entry.

@@ -19,9 +19,9 @@ import {
 const mask = (1n << 64n) - 1n
 const turn = (v, n) => ((v << n) | (v >> (64n - n))) & mask
 export function keccak(bytes) {
-  const s = Array(25).fill(0n),
-    size = 136,
-    data = new Uint8Array((Math.floor(bytes.length / size) + 1) * size)
+  const s = Array(25).fill(0n)
+  const size = 136
+  const data = new Uint8Array((Math.floor(bytes.length / size) + 1) * size)
   data.set(bytes)
   data[bytes.length] = 1
   data[data.length - 1] |= 128
@@ -32,8 +32,8 @@ export function keccak(bytes) {
       for (let i = 0; i < 25; i++) s[i] ^= c[(i + 4) % 5] ^ turn(c[(i + 1) % 5], 1n)
       for (let t = 1, x = 1, y = 0, v = s[1]; t < 25; t++) {
         ;[x, y] = [y, (2 * x + 3 * y) % 5]
-        const k = x + 5 * y,
-          w = s[k]
+        const k = x + 5 * y
+        const w = s[k]
         s[k] = turn(v, BigInt(((t * (t + 1)) / 2) % 64))
         v = w
       }
@@ -79,10 +79,10 @@ const altered = new Set()
 const label = i => (i ? 'Payment ' + i : 'Release')
 const day = r => date(Math.round((Date.parse(r.date) - Date.UTC(2027, 0, 1)) / 864e5))
 function record(lab, r, i) {
-  const more = altered.has(i),
-    principal = r.principalKobo + (more ? 1 : 0),
-    now = seal(lab, i, { ...r, principalKobo: principal }),
-    ok = now === r.commitment
+  const more = altered.has(i)
+  const principal = r.principalKobo + (more ? 1 : 0)
+  const now = seal(lab, i, { ...r, principalKobo: principal })
+  const ok = now === r.commitment
   return {
     ok,
     html: `<section class="card replay-record" data-ok="${ok}"><div class="between"><h2>Cedar example · ${label(i)}</h2>${tag(ok ? 'Match' : 'Mismatch', ok ? '' : 'bad')}</div>
@@ -94,12 +94,12 @@ function record(lab, r, i) {
 }
 // The sample never follows the open case, so say how the totals compare.
 function compare(total) {
-  const a = app.state.case,
-    own = app.role === 'sme',
-    apart = 'These four records are a separate Cedar loan that totals ' + ng(total) + '.'
+  const a = app.state.case
+  const own = app.role === 'sme'
+  const apart = 'These four records are a separate Cedar loan that totals ' + ng(total) + '.'
   if (!a) return `<b>This is a separate example.</b> ${apart} No order in the demo changes them.`
-  const list = a.chosen ? [[a.chosen, a.offers[a.chosen]]] : Object.entries(a.offers),
-    same = list.length && list.every(([k, o]) => k === 'cedar' && o.total === total)
+  const list = a.chosen ? [[a.chosen, a.offers[a.chosen]]] : Object.entries(a.offers)
+  const same = list.length && list.every(([k, o]) => k === 'cedar' && o.total === total)
   const now = list.map(([k, o]) => ng(o.total) + ' with ' + users[k].name).join(' and ')
   return `<b>${same ? 'Same total, separate loan.' : 'Why the figures differ.'}</b> ${own ? 'Your order' : 'The open case'} is for ${ng(a.amount)}${now ? ' and totals ' + now : ' and has no quote yet'}. ${apart} ${same ? 'Payments you record are not added here.' : 'No choice of lender or amount changes them.'}`
 }
@@ -110,11 +110,11 @@ const steps = [
   ['You check', 'Change one kobo. The match fails until you restore it.'],
 ]
 export function replay() {
-  const lab = app.cache.lab,
-    total = lab.amounts.paidKobo,
-    records = lab.receipts.map((r, i) => record(lab, r, i)),
-    bad = records.flatMap((r, i) => (r.ok ? [] : [label(i)])),
-    n = lab.checks.length
+  const lab = app.cache.lab
+  const total = lab.amounts.paidKobo
+  const records = lab.receipts.map((r, i) => record(lab, r, i))
+  const bad = records.flatMap((r, i) => (r.ok ? [] : [label(i)]))
+  const n = lab.checks.length
   return {
     title: 'Check the Cedar receipts',
     sub: 'Four saved records from a fictional loan. Change one by a single kobo and see whether the check notices.',
@@ -134,8 +134,8 @@ app.use({
   },
   actions: {
     async kobo(arg) {
-      const all = arg === 'lead',
-        i = all ? 1 : Number(arg)
+      const all = arg === 'lead'
+      const i = all ? 1 : Number(arg)
       if (all && altered.size) altered.clear()
       else if (!altered.delete(i)) altered.add(i)
       app.say(

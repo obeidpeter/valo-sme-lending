@@ -10,8 +10,8 @@ const list = rows =>
   rows.map(([key, value]) => '<dt>' + key + '</dt><dd>' + value + '</dd>').join('') +
   '</dl>'
 const code = x => '<code>' + x + '</code>'
-let data,
-  view = 'receipts'
+let data
+let view = 'receipts'
 function render() {
   if (!data) return
   const box = el('view')
@@ -63,9 +63,9 @@ function render() {
         .join('')
     for (const b of box.querySelectorAll('[data-change]'))
       b.onclick = () => {
-        const index = Number(b.dataset.change),
-          r = data.receipts[index],
-          delta = b.dataset.on === '1' ? 0 : 1
+        const index = Number(b.dataset.change)
+        const r = data.receipts[index]
+        const delta = b.dataset.on === '1' ? 0 : 1
         const item = seal(data.contract, index, { ...r, principalKobo: r.principalKobo + delta })
         const matches = item === r.commitment
         el('match' + index).textContent = matches

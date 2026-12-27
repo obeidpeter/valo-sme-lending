@@ -46,8 +46,8 @@ export const view = (title, sub, ...parts) => ({
 export const missed = n =>
   ['No', 'One', 'Two', 'Three'][n] + ' missed payment' + (n === 1 ? '' : 's')
 const usual = { cedar: 900, grove: 1050 } // Illustrative until the reviewer types a price.
-const file = () => app.state.case,
-  own = () => file().offers[app.role]
+const file = () => app.state.case
+const own = () => file().offers[app.role]
 const short = () => users[app.role].name.split(' ')[0]
 const flat = bps => bps / 100 + '%'
 const about = () =>
@@ -86,8 +86,8 @@ const versions = () =>
       )
     : ''
 function status() {
-  const a = file(),
-    m = app.state.stats
+  const a = file()
+  const m = app.state.stats
   return a.funded
     ? m.outstanding
       ? tag('Collection due', m.lateDays ? 'bad' : '')
@@ -117,15 +117,15 @@ const page = draw => () =>
         ),
       )
 function queue() {
-  const { rows, org, stats: m } = app.state,
-    a = file(),
-    n = app.next,
-    o = own(),
-    c = assess(rows)
-  const t = o || terms(a.amount, usual[app.role]),
-    e = profit(t.bps),
-    at = `at ${o ? 'your' : 'an illustrative'} ${flat(t.bps)}`,
-    due = m.plan.find(p => p.open)
+  const { rows, org, stats: m } = app.state
+  const a = file()
+  const n = app.next
+  const o = own()
+  const c = assess(rows)
+  const t = o || terms(a.amount, usual[app.role])
+  const e = profit(t.bps)
+  const at = `at ${o ? 'your' : 'an illustrative'} ${flat(t.bps)}`
+  const due = m.plan.find(p => p.open)
   const [label, big, text] = !a.funded
     ? a.chosen
       ? [['Accepted', 'Not released'], ng(a.amount)]
@@ -200,19 +200,19 @@ function queue() {
   )
 }
 function evidence() {
-  const a = file(),
-    { rows } = app.state,
-    c = assess(rows),
-    o = own(),
-    t = o || terms(a.amount, usual[app.role]),
-    e = profit(t.bps)
+  const a = file()
+  const { rows } = app.state
+  const c = assess(rows)
+  const o = own()
+  const t = o || terms(a.amount, usual[app.role])
+  const e = profit(t.bps)
   // Figures of ₦10 million or more use smaller type, so six columns still fit.
-  const long = rows.flat().some(v => v >= 1e7),
-    n = x => ng(x * 100)
-  const falls = [10, 20].map(x => assess(rows, x)),
-    each = f => falls.map(f),
-    asked = a.requests[app.role],
-    open = pricing()
+  const long = rows.flat().some(v => v >= 1e7)
+  const n = x => ng(x * 100)
+  const falls = [10, 20].map(x => assess(rows, x))
+  const each = f => falls.map(f)
+  const asked = a.requests[app.role]
+  const open = pricing()
   const talk = a.reviews
     .filter(r => r.action === 'request')
     .map(
@@ -349,11 +349,11 @@ function evidence() {
   )
 }
 function preview(bps) {
-  const t = price(bps),
-    { cap } = assess(app.state.rows)
+  const t = price(bps)
+  const { cap } = assess(app.state.rows)
   if (!t.total) return `<p>${t.message}</p>`
-  const gap = cap - most(t),
-    e = profit(bps)
+  const gap = cap - most(t)
+  const e = profit(bps)
   return `<div><p class="figure">${ng(t.total)}</p><p>to repay, with a ${ng(t.charge)} charge</p></div>${pairs(dates(t), pair('Effective annual cost', pct(t.annual)))}${facts(
     [
       'Payment ceiling of ' + ng(cap),
@@ -409,9 +409,9 @@ const leave = (name, summary, label) =>
   )
 const decline = summary => leave('lenddecline', summary, 'Decline and share the reason')
 function offers() {
-  const a = file(),
-    o = own(),
-    asked = a.requests[app.role]
+  const a = file()
+  const o = own()
+  const asked = a.requests[app.role]
   const put = (title, ...top) => view(title, about(), ...top, record())
   if (a.chosen) return put('The buyer accepted your terms', agreed())
   if (!pricing())
@@ -468,8 +468,8 @@ const agreed = (after = '') => {
   )
 }
 function releases() {
-  const a = file(),
-    o = own()
+  const a = file()
+  const o = own()
   if (!a.chosen)
     return view(
       'Nothing to release yet',
@@ -517,8 +517,8 @@ function releases() {
   )
 }
 function schedule() {
-  const { day, stats: m } = app.state,
-    o = m.overdue
+  const { day, stats: m } = app.state
+  const o = m.overdue
   return (
     panel(
       'What is unpaid',
@@ -549,11 +549,11 @@ function schedule() {
   )
 }
 function collections() {
-  const a = file(),
-    m = app.state.stats,
-    late = m.lateDays,
-    got = a.receipts || [],
-    fell = a.defaulted
+  const a = file()
+  const m = app.state.stats
+  const late = m.lateDays
+  const got = a.receipts || []
+  const fell = a.defaulted
   if (!a.funded)
     return view(
       'Nothing to collect yet',
@@ -615,8 +615,8 @@ function collections() {
     fell ? record() : '',
   )
 }
-let checks = '',
-  speak
+let checks = ''
+let speak
 app.use({
   pages: {
     lender: {
@@ -634,9 +634,9 @@ app.use({
       clearTimeout(speak)
       // Announce the result after a pause, not at each key.
       speak = setTimeout(() => {
-        const p = document.getElementById('lend-say'),
-          f = box.querySelector('.figure'),
-          d = box.querySelector('.facts')
+        const p = document.getElementById('lend-say')
+        const f = box.querySelector('.figure')
+        const d = box.querySelector('.facts')
         if (p)
           p.textContent = f
             ? `${f.textContent} to repay. Payment ceiling: ${d.querySelector('dd').firstChild.textContent}.`
@@ -654,8 +654,8 @@ app.use({
         { note: 'Question sent' },
       ),
     lendoffer(d) {
-      const bps = rate(d.rate),
-        t = price(bps)
+      const bps = rate(d.rate)
+      const t = price(bps)
       if (!t.total) refuse(t.message, 'rate')
       if (most(t) > assess(app.state.rows).cap)
         refuse('This rate fails the payment ceiling. Lower it or decline.', 'rate')

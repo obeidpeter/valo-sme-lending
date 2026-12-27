@@ -25,8 +25,8 @@ test('V05 every role has exactly one next action or one waiting reason in every 
   extra.written = edit(extra.defaulted, 'ops', 'writeoff')
   for (const [label, s] of [...stages.map(x => [x, seed(x)]), ...Object.entries(extra)])
     for (const r of Object.keys(users)) {
-      const n = see(s, r),
-        at = label + ' ' + r
+      const n = see(s, r)
+      const at = label + ' ' + r
       assert.ok(n.who && n.title && n.text && n.state, at)
       assert.equal(n.wait, !n.go, at)
       assert.equal(!!n.label, !!n.go, at)
@@ -144,8 +144,8 @@ test('V05 a paused lender is never named as the one who acts next', () => {
 
 // Found by independent review of the finished screens, 27 December 2026.
 test('V05 every dashboard names the person who really acts next', () => {
-  const who = (s, ...roles) => roles.map(r => see(s, r).who),
-    pause = (s, user) => edit(s, 'ops', 'access', { user, pause: true })
+  const who = (s, ...roles) => roles.map(r => see(s, r).who)
+  const pause = (s, user) => edit(s, 'ops', 'access', { user, pause: true })
   let s = seed('draft')
   assert.deepEqual(who(s, 'cedar', 'grove', 'fund', 'ops'), Array(4).fill('The owner'))
   s = edit(s, 'sme', 'apply', { selected: ['cedar'], purpose: 'Stock', amount: 2e8, consent: true })

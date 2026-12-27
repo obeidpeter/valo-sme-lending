@@ -42,18 +42,18 @@ const ignored = r =>
   (r.memo.toLowerCase().match(/[a-z]{2,}/g) || []).filter(w => !r.known_tokens.includes(w))
 const confirmed = () => total(waiting().filter(r => decided.get(r.ref)?.count))
 function outcome(r) {
-  const d = decided.get(r.ref),
-    sale = r.actual === 'sale',
-    right = d.count === sale
+  const d = decided.get(r.ref)
+  const sale = r.actual === 'sale'
+  const right = d.count === sale
   return `<p class="${d.count && !right ? 'loss' : ''}">${tag(d.count ? 'Counted as sales' : 'Excluded', right ? '' : d.count ? 'bad' : 'wait')} ${reasons[d.reason]}. The answer is ${kinds[r.actual].toLowerCase()}.${right ? '' : ` ${d.count ? 'Counting it overstates' : 'Leaving it out understates'} receipts by ${ng(r.kobo)}.`}</p>`
 }
 const line = r =>
   `<li data-memo="${r.ref}"><div><b>“${r.memo}”</b><p class="small">${r.ref} · ${r.suggestion === 'sale' ? 'Suggested: ' : ''}${kinds[r.suggestion]}${r.flags.length ? ' · Amount flagged' : ''}</p>${decided.has(r.ref) ? outcome(r) : ''}</div><b class="num">${ng(r.kobo)}</b>${btn('memo-decide:' + r.ref, decided.has(r.ref) ? 'Change' : 'Decide', { kind: 'light small', attrs: `aria-label="${decided.has(r.ref) ? 'Change' : 'Decide'} ${r.ref}"` })}</li>`
 function review() {
-  const rows = waiting(),
-    group = k => rows.filter(r => r.suggestion === k),
-    said = group('sale'),
-    left = rows.length - decided.size
+  const rows = waiting()
+  const group = k => rows.filter(r => r.suggestion === k)
+  const said = group('sale')
+  const left = rows.length - decided.size
   const list = (title, k) =>
     `<h3>${title}: ${group(k).length}</h3><ul class="memos">${group(k).map(line).join('')}</ul>`
   return card(
@@ -65,9 +65,9 @@ function review() {
 }
 // Compares the open case with how it stood before the first decision here.
 function untouched() {
-  const s = app.state,
-    c = s.rows && assess(s.rows),
-    q = Object.values(s.case?.offers || {})
+  const s = app.state
+  const c = s.rows && assess(s.rows)
+  const q = Object.values(s.case?.offers || {})
   const now = {
     raw: JSON.stringify([s.case, s.rows]),
     rows: [
@@ -90,9 +90,9 @@ function untouched() {
 }
 function second(h) {
   if (!h) return ''
-  const m = h.methods,
-    [c, r] = m,
-    row = (label, f) => [label, ...m.map(f)]
+  const m = h.methods
+  const [c, r] = m
+  const row = (label, f) => [label, ...m.map(f)]
   const by = (k, rows) => [
     kinds[k],
     ...m.map(x => {
@@ -130,11 +130,11 @@ function second(h) {
   ${details('How this test was run', `<ol>${h.protocol.map(x => `<li>${x}</li>`).join('')}</ol><p><b>Limits</b></p><ul>${h.limits.map(x => `<li>${x}</li>`).join('')}</ul><p><b>Keyword rules, first match wins</b></p>${pairs(h.keywords.map(k => pair(kinds[k.class], k.words.join(', '))))}`)}</div>`)
 }
 export function triage() {
-  const t = app.cache.triage,
-    wrong = example(t.mislabelled_as_sales[0]),
-    big = example(t.flags[0]),
-    m = t.confusion_actual_rows,
-    sales = t.examples.filter(r => r.actual === 'sale')
+  const t = app.cache.triage
+  const wrong = example(t.mislabelled_as_sales[0])
+  const big = example(t.flags[0])
+  const m = t.confusion_actual_rows
+  const sales = t.examples.filter(r => r.actual === 'sale')
   const rows = Object.keys(m).map(k => {
     const n = Object.values(m[k]).reduce((a, b) => a + b)
     return [kinds[k], m[k][k], n - m[k][k] - m[k].abstain, m[k].abstain]
@@ -181,8 +181,8 @@ app.use({
       h.focus({ preventScroll: true })
     },
     'memo-decide'(ref) {
-      const r = example(ref),
-        d = decided.get(ref)
+      const r = example(ref)
+      const d = decided.get(ref)
       const pick = (v, label) =>
         `<label class="check"><input type="radio" name="choice" value="${v}" required aria-invalid="false" data-missing="Choose one." ${d && d.count === (v === 'count') ? 'checked' : ''}><span>${label}</span></label>`
       app.popup(

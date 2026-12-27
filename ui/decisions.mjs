@@ -124,8 +124,8 @@ export const rules = [
     ask: 'Would a pool, its tokens or its custody need registration, and who could take part?',
   },
 ]
-const undecided = r => r.status.startsWith('Open'),
-  open = () => register.filter(undecided).length
+const undecided = r => r.status.startsWith('Open')
+const open = () => register.filter(undecided).length
 export const decisions = () => ({
   title: 'Before any live pilot',
   sub: `${open()} of ${register.length} decisions are open.`,

@@ -66,8 +66,8 @@ const views = [
   { turn: -27, tilt: 11, at: [-0.1, 1.15, 0.4], near: [0.1, 1.2, 1.2], far: 14.5 },
   { turn: -29, tilt: 17, at: [-0.35, -0.4, 3.4], near: [-2.7, -0.75, 3.0], far: 16.8 },
 ]
-const rad = Math.PI / 180,
-  clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+const rad = Math.PI / 180
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const f32 = (a, n) => new BufferAttribute(new Float32Array(a), n)
 
 // ---- Geometry ----
@@ -79,14 +79,14 @@ function solids() {
     p.h = charts.sizes[i * 2 + 1]
   })
   pack(patches)
-  const sets = new Map(),
-    tops = {},
-    rnd = dice(5)
+  const sets = new Map()
+  const tops = {}
+  const rnd = dice(5)
   for (const p of patches) {
-    const U = (p.x + 0.5) / charts.width,
-      V = (p.y + 0.5) / charts.height,
-      UW = (p.w - 1) / charts.width,
-      VH = (p.h - 1) / charts.height
+    const U = (p.x + 0.5) / charts.width
+    const V = (p.y + 0.5) / charts.height
+    const UW = (p.w - 1) / charts.width
+    const VH = (p.h - 1) / charts.height
     if (p.hide) {
       tops[p.part] = [U, V, UW, VH]
       continue
@@ -104,13 +104,13 @@ function solids() {
         own: [],
         index: [],
       })
-    const s = sets.get(key),
-      base = s.pos.length / 3,
-      nu = p.us.length,
-      seed = rnd() * 8
+    const s = sets.get(key)
+    const base = s.pos.length / 3
+    const nu = p.us.length
+    const seed = rnd() * 8
     p.pos.forEach((q, n) => {
-      const u = p.us[n % nu],
-        v = p.vs[(n / nu) | 0]
+      const u = p.us[n % nu]
+      const v = p.vs[(n / nu) | 0]
       s.pos.push(...q)
       s.nor.push(...p.nor[n])
       s.col.push(...p.col)
@@ -130,9 +130,9 @@ function solids() {
   return { sets, tops }
 }
 function glassGeometry({ w, d, h, r }) {
-  const ring = [],
-    bev = 0.035,
-    arc = 9
+  const ring = []
+  const bev = 0.035
+  const arc = 9
   let s = 0
   const corner = [
     [1, 1, 0],
@@ -152,12 +152,12 @@ function glassGeometry({ w, d, h, r }) {
       ])
     }
     // Straight runs are divided, so light on the glass can vary along them.
-    const [p, q] = corner[(n + 1) % 4],
-      end = [
-        p * (w / 2 - r) + r * Math.cos((from + 90) * rad),
-        q * (d / 2 - r) + r * Math.sin((from + 90) * rad),
-      ],
-      start = ring.at(-1)
+    const [p, q] = corner[(n + 1) % 4]
+    const end = [
+      p * (w / 2 - r) + r * Math.cos((from + 90) * rad),
+      q * (d / 2 - r) + r * Math.sin((from + 90) * rad),
+    ]
+    const start = ring.at(-1)
     for (let i = 1; i < 8; i++)
       ring.push([
         start[0] + ((end[0] - start[0]) * i) / 8,
@@ -176,10 +176,10 @@ function glassGeometry({ w, d, h, r }) {
     [0.3 * bev, -h + 0.3 * bev, -0.7, 0.7],
     [bev, -h, -1, 0],
   ]
-  const pos = [],
-    nor = [],
-    aux = [],
-    index = []
+  const pos = []
+  const nor = []
+  const aux = []
+  const index = []
   ring.forEach((p, i) => {
     if (i) s += Math.hypot(p[0] - ring[i - 1][0], p[1] - ring[i - 1][1])
     rows.forEach(([inset, y, up, out], j) => {
@@ -190,10 +190,10 @@ function glassGeometry({ w, d, h, r }) {
   })
   for (let i = 0; i < ring.length - 1; i++)
     for (let j = 0; j < rows.length - 1; j++) {
-      const a = i * rows.length + j,
-        b = a + 1,
-        c = a + rows.length,
-        e = c + 1
+      const a = i * rows.length + j
+      const b = a + 1
+      const c = a + rows.length
+      const e = c + 1
       index.push(a, c, b, b, c, e)
     }
   const g = new BufferGeometry()
@@ -216,15 +216,15 @@ function flat(w, d, y = 0) {
 }
 // Ribbon that always faces the camera. Beads are square sprites in the same mesh.
 function strands(paths, beads = [], wide = 0.2) {
-  const pos = [],
-    dir = [],
-    side = [],
-    index = []
+  const pos = []
+  const dir = []
+  const side = []
+  const index = []
   for (const pts of paths) {
     let run = 0
     pts.forEach((p, i) => {
-      const a = pts[Math.max(0, i - 1)],
-        b = pts[Math.min(pts.length - 1, i + 1)]
+      const a = pts[Math.max(0, i - 1)]
+      const b = pts[Math.min(pts.length - 1, i + 1)]
       if (i) run += p.distanceTo(pts[i - 1])
       for (const s of [-1, 1]) {
         pos.push(p.x, p.y, p.z)
@@ -260,16 +260,16 @@ function strands(paths, beads = [], wide = 0.2) {
 }
 // Smooth curve through points, with two strands that part and meet again.
 function curve(points, n = 72) {
-  const P = points.map(p => new Vector3(...p)),
-    out = []
+  const P = points.map(p => new Vector3(...p))
+  const out = []
   for (let i = 0; i <= n; i++) {
-    const x = (i / n) * (P.length - 1),
-      k = Math.min(P.length - 2, Math.floor(x)),
-      f = x - k,
-      a = P[Math.max(0, k - 1)],
-      b = P[k],
-      c = P[k + 1],
-      d = P[Math.min(P.length - 1, k + 2)]
+    const x = (i / n) * (P.length - 1)
+    const k = Math.min(P.length - 2, Math.floor(x))
+    const f = x - k
+    const a = P[Math.max(0, k - 1)]
+    const b = P[k]
+    const c = P[k + 1]
+    const d = P[Math.min(P.length - 1, k + 2)]
     out.push(
       new Vector3(
         ...['x', 'y', 'z'].map(
@@ -287,8 +287,8 @@ function curve(points, n = 72) {
 }
 const twin = (line, gap = 0.07, turns = 1.5) =>
   line.map((p, i) => {
-    const t = i / (line.length - 1),
-      e = Math.sin(Math.PI * t * turns * 2) * gap * Math.min(1, Math.sin(Math.PI * t) * 3)
+    const t = i / (line.length - 1)
+    const e = Math.sin(Math.PI * t * turns * 2) * gap * Math.min(1, Math.sin(Math.PI * t) * 3)
     return new Vector3(p.x + e * 0.55, p.y + e * 0.7, p.z + e * 0.45)
   })
 const routes = {
@@ -333,25 +333,25 @@ const bright = [{ stock: 1 }, { lend: 0.35 }, { stock: 0.7, dates: 0.4 }, { date
 
 function grain() {
   // Tiling noise for concrete, card, wood and cloth
-  const n = 256,
-    rnd = dice(77),
-    data = new Uint8Array(n * n * 4)
+  const n = 256
+  const rnd = dice(77)
+  const data = new Uint8Array(n * n * 4)
   const layer = (cx, cy, oct) => {
     const out = new Float32Array(n * n)
-    let amp = 1,
-      sum = 0
+    let amp = 1
+    let sum = 0
     for (let o = 0; o < oct; o++, cx = Math.min(n, cx * 2), cy = Math.min(n, cy * 2), amp *= 0.55) {
       const g = Float32Array.from({ length: cx * cy }, rnd)
       sum += amp
       for (let y = 0; y < n; y++)
         for (let x = 0; x < n; x++) {
-          const X = (x / n) * cx,
-            Y = (y / n) * cy,
-            i = X | 0,
-            j = Y | 0,
-            f = (t => t * t * (3 - 2 * t))(X - i),
-            h = (t => t * t * (3 - 2 * t))(Y - j),
-            q = (a, b) => g[((j + b) % cy) * cx + ((i + a) % cx)]
+          const X = (x / n) * cx
+          const Y = (y / n) * cy
+          const i = X | 0
+          const j = Y | 0
+          const f = (t => t * t * (3 - 2 * t))(X - i)
+          const h = (t => t * t * (3 - 2 * t))(Y - j)
+          const q = (a, b) => g[((j + b) % cy) * cx + ((i + a) % cx)]
           out[y * n + x] +=
             amp *
             ((q(0, 0) * (1 - f) + q(1, 0) * f) * (1 - h) + (q(0, 1) * (1 - f) + q(1, 1) * f) * h)
@@ -412,18 +412,18 @@ export async function mount(
   light.minFilter = light.magFilter = LinearFilter
   light.colorSpace = NoColorSpace
   light.needsUpdate = true
-  const noise = grain(),
-    scene = new Scene(),
-    camera = new PerspectiveCamera(24, 1, 0.5, 80)
+  const noise = grain()
+  const scene = new Scene()
+  const camera = new PerspectiveCamera(24, 1, 0.5, 80)
   const shared = { uLight: { value: light }, uNoise: { value: noise } }
-  const glow = Object.fromEntries(Object.keys(tiles).map(k => [k, { value: 0.5 }])),
-    lit = Object.fromEntries(Object.keys(tiles).map(k => [k, { value: 1 }])),
-    line = Object.fromEntries(Object.keys(routes).map(k => [k, { value: 0.4 }]))
-  const { sets, tops } = solids(),
-    trash = [light, noise],
-    picks = [],
-    meshes = {},
-    pictures = {}
+  const glow = Object.fromEntries(Object.keys(tiles).map(k => [k, { value: 0.5 }]))
+  const lit = Object.fromEntries(Object.keys(tiles).map(k => [k, { value: 1 }]))
+  const line = Object.fromEntries(Object.keys(routes).map(k => [k, { value: 0.4 }]))
+  const { sets, tops } = solids()
+  const trash = [light, noise]
+  const picks = []
+  const meshes = {}
+  const pictures = {}
   const add = (geometry, material, order, parent = scene) => {
     const m = new Mesh(geometry, material)
     m.renderOrder = order
@@ -460,9 +460,9 @@ export async function mount(
     ])
       g.setAttribute(n, f32(a, k))
     g.setIndex(s.index)
-    const id = home[s.object],
-      t = tiles[id],
-      tint = { value: new Color(1, 1, 1) }
+    const id = home[s.object]
+    const t = tiles[id]
+    const tint = { value: new Color(1, 1, 1) }
     if (s.tex) {
       const c = document.createElement('canvas')
       ;[c.width, c.height] =
@@ -499,15 +499,15 @@ export async function mount(
   }
   // Glass tiles, their glow and simple boxes for picking
   for (const [id, t] of Object.entries(tiles)) {
-    const g = glassGeometry(t),
-      at = new Vector3(...t.at),
-      u = {
-        ...shared,
-        uGlow: glow[id],
-        uSize: { value: new Vector4(t.w / 2, t.d / 2, t.h, t.r) },
-        uSeed: { value: t.at[0] * 0.37 + t.at[2] * 0.71 + 3.3 },
-        uRound: { value: g.userData.round },
-      }
+    const g = glassGeometry(t)
+    const at = new Vector3(...t.at)
+    const u = {
+      ...shared,
+      uGlow: glow[id],
+      uSize: { value: new Vector4(t.w / 2, t.d / 2, t.h, t.r) },
+      uSeed: { value: t.at[0] * 0.37 + t.at[2] * 0.71 + 3.3 },
+      uRound: { value: g.userData.round },
+    }
     for (const [side, order] of [
       [BackSide, 1],
       [FrontSide, 4],
@@ -562,9 +562,9 @@ export async function mount(
   }
   // Ring of light
   for (const [k, points] of Object.entries(routes)) {
-    const l = curve(points),
-      n = l.length - 1,
-      short = k === 'dates'
+    const l = curve(points)
+    const n = l.length - 1
+    const short = k === 'dates'
     add(
       strands(
         [l, twin(l, short ? 0.03 : 0.07)],
@@ -601,9 +601,9 @@ export async function mount(
   const gone = meshes.spare[0].list[0].geometry
   gone.computeBoundingBox()
   const ghost = (() => {
-    const { min: a, max: b } = gone.boundingBox,
-      v = (i, j, k) => new Vector3(i ? b.x : a.x, j ? b.y : a.y, k ? b.z : a.z),
-      e = []
+    const { min: a, max: b } = gone.boundingBox
+    const v = (i, j, k) => new Vector3(i ? b.x : a.x, j ? b.y : a.y, k ? b.z : a.z)
+    const e = []
     for (const [i, j] of [
       [0, 0],
       [0, 1],
@@ -632,34 +632,34 @@ export async function mount(
   })()
 
   // ---- View, movement and drawing on request ----
-  const now = { turn: 0, tilt: 0, x: 0, y: 0, z: 0, far: 20, zoom: 1 },
-    levels = []
-  let current = stop,
-    zoom = 1,
-    spin = 0,
-    lift = 0,
-    frames = 0,
-    handle = 0,
-    move = null,
-    visible = true,
-    dirty = false,
-    dead = false,
-    last = 0,
-    worst = 0
-  const tasks = new Set(),
-    wide = () => current < 0 || !!state.wide
+  const now = { turn: 0, tilt: 0, x: 0, y: 0, z: 0, far: 20, zoom: 1 }
+  const levels = []
+  let current = stop
+  let zoom = 1
+  let spin = 0
+  let lift = 0
+  let frames = 0
+  let handle = 0
+  let move = null
+  let visible = true
+  let dirty = false
+  let dead = false
+  let last = 0
+  let worst = 0
+  const tasks = new Set()
+  const wide = () => current < 0 || !!state.wide
   // Zooming in also moves the view towards the chosen object.
   const goal = () => {
-    const v = views[wide() ? 0 : current + 1],
-      [x, y, z] = v.at.map((a, i) => a + ((v.near || v.at)[i] - a) * (zoom - 1))
+    const v = views[wide() ? 0 : current + 1]
+    const [x, y, z] = v.at.map((a, i) => a + ((v.near || v.at)[i] - a) * (zoom - 1))
     return { turn: v.turn + spin, tilt: clamp(v.tilt + lift, 8, 52), x, y, z, far: v.far, zoom }
   }
   function light2() {
     // brightness wanted at this stop
     // The whole-scene view keeps everything bright, with a little more on the chosen object.
-    const want = [],
-      b = bright[current],
-      w = wide()
+    const want = []
+    const b = bright[current]
+    const w = wide()
     for (const k of Object.keys(tiles)) {
       const on = stopOf[k] === current
       want.push(
@@ -676,9 +676,9 @@ export async function mount(
   }
   function apply(v) {
     for (const k in v) now[k] = v[k]
-    const a = now.turn * rad,
-      b = now.tilt * rad,
-      fit = Math.max(1, 1.02 / camera.aspect) * now.far
+    const a = now.turn * rad
+    const b = now.tilt * rad
+    const fit = Math.max(1, 1.02 / camera.aspect) * now.far
     camera.position.set(
       now.x + fit * Math.sin(a) * Math.cos(b),
       now.y + fit * Math.sin(b),
@@ -689,8 +689,8 @@ export async function mount(
     camera.updateProjectionMatrix()
   }
   function go(cut = still) {
-    const to = goal(),
-      want = light2()
+    const to = goal()
+    const want = light2()
     if (cut || still) {
       move = null
       apply(to)
@@ -707,16 +707,16 @@ export async function mount(
     if (dead || !visible) return
     if (move) {
       move.start ||= t
-      const x = Math.min(1, (t - move.start) / 560),
-        e = x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2,
-        v = {}
+      const x = Math.min(1, (t - move.start) / 560)
+      const e = x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2
+      const v = {}
       for (const k in move.to) v[k] = move.from[k] + (move.to[k] - move.from[k]) * e
       apply(v)
       for (const [u, a, b] of move.want) u.value = a + (b - a) * e
       if (x >= 1) move = null
     }
-    const begin = performance.now(),
-      px = (2 * Math.tan((camera.fov * rad) / 2)) / (gl.domElement.height * camera.zoom)
+    const begin = performance.now()
+    const px = (2 * Math.tan((camera.fov * rad) / 2)) / (gl.domElement.height * camera.zoom)
     for (const m of scene.children)
       if (m.material.uniforms?.uPixel) m.material.uniforms.uPixel.value = px
     gl.clear()
@@ -746,8 +746,8 @@ export async function mount(
     show('tick', !(state.late && state.day > 30))
   }
   function resize() {
-    const w = el.clientWidth,
-      h = el.clientHeight
+    const w = el.clientWidth
+    const h = el.clientHeight
     if (!w || !h) return
     gl.setPixelRatio(Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1 : 1.5, limit))
     gl.setSize(w, h, false)
@@ -761,10 +761,10 @@ export async function mount(
   let hold = null
   const ray = new Raycaster()
   // What the visitor sees under the pointer. The loose boxes only help with gaps in the small tiles.
-  const kin = { spare: 'shop', roof: 'bank', tick: 'receipt' },
-    solid = Object.keys(meshes)
-      .flatMap(n => meshes[n].flatMap(m => m.list.map(x => [x, kin[n] || n])))
-      .filter(([, n]) => tiles[n])
+  const kin = { spare: 'shop', roof: 'bank', tick: 'receipt' }
+  const solid = Object.keys(meshes)
+    .flatMap(n => meshes[n].flatMap(m => m.list.map(x => [x, kin[n] || n])))
+    .filter(([, n]) => tiles[n])
   const under = ev => {
     const r = canvas.getBoundingClientRect()
     ray.setFromCamera(
@@ -779,8 +779,8 @@ export async function mount(
       false,
     )[0]
     if (hit) return solid.find(([x]) => x === hit.object)[1]
-    let best = null,
-      d = 1e9
+    let best = null
+    let d = 1e9
     for (const p of picks) {
       const h = ray.ray.intersectBox(p.box, new Vector3())
       if (h && h.distanceTo(camera.position) < d) {
@@ -798,10 +798,10 @@ export async function mount(
     ask()
   }
   const on = (t, n, f, o) => {
-      t.addEventListener(n, f, o)
-      off.push(() => t.removeEventListener(n, f, o))
-    },
-    off = []
+    t.addEventListener(n, f, o)
+    off.push(() => t.removeEventListener(n, f, o))
+  }
+  const off = []
   on(canvas, 'pointerdown', ev => {
     if (ev.button) return
     if (!ev.isPrimary) {
@@ -816,8 +816,8 @@ export async function mount(
       canvas.style.cursor = under(ev) ? 'pointer' : 'grab'
       return
     }
-    const dx = ev.clientX - hold.x,
-      dy = ev.clientY - hold.y
+    const dx = ev.clientX - hold.x
+    const dy = ev.clientY - hold.y
     hold.far += Math.abs(dx) + Math.abs(dy)
     hold.x = ev.clientX
     hold.y = ev.clientY

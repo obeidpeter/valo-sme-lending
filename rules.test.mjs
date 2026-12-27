@@ -101,8 +101,8 @@ test('V02 choices never recommend without two live and different quotes', () => 
   assert.equal(at(seed('new')).state, 'none')
 })
 test('V06 stress test at 10% and 20% with costs and debt held fixed', () => {
-  const ten = assess(sample),
-    twenty = assess(sample, 20)
+  const ten = assess(sample)
+  const twenty = assess(sample, 20)
   assert.equal(ten.inflow, 5150000)
   assert.equal(ten.cap, 95666666)
   assert.equal(ten.stressed, naira(4635000))
@@ -200,10 +200,10 @@ test('V06 each statement remedy fixes the row it names', () => {
   assert.match(at(0, x => x.replace('Jul', 'July'))[0][1], /Write the month as Jul/)
   // Figures pasted without the month column. The advice adds the month in front. It never asks to replace a figure.
   for (const gap of ['\t', ';', ' ', ',']) {
-    const [[line, fix]] = at(0, x => x.slice(4).replaceAll(',', gap)),
-      {
-        errors: [e],
-      } = readStatement([good[0].slice(4).replaceAll(',', gap), ...good.slice(1)].join('\n'))
+    const [[line, fix]] = at(0, x => x.slice(4).replaceAll(',', gap))
+    const {
+      errors: [e],
+    } = readStatement([good[0].slice(4).replaceAll(',', gap), ...good.slice(1)].join('\n'))
     assert.equal(line, 1)
     assert.equal(e.problem, 'This row has no month name.')
     assert.match(fix, /^Start it with the month it is for, such as Jul, and a comma\./)
@@ -239,8 +239,8 @@ test('V06 the limit is the largest order whose every payment passes the rule', (
     [0, 0, 1],
   )
   for (let e = 700000; e < 845600; e += 137) {
-    const { max, cap } = assess(rows(e)),
-      most = x => Math.max(...terms(x, 900).instalments.map(i => i.amount))
+    const { max, cap } = assess(rows(e))
+    const most = x => Math.max(...terms(x, 900).instalments.map(i => i.amount))
     if (max > 100) assert.ok(most(max) <= cap && most(max + 100) > cap, 'costs ' + e)
   }
 })
@@ -294,8 +294,8 @@ test('V07 a new estimate marks earlier reviews as older inputs without repricing
   assert.throws(() => edit(seed('active'), 'sme', 'estimate', { sales: 1, costs: 0, saleDay: 1 }))
 })
 test('V08 arrears, declared default, book loss and claim stay separate', () => {
-  let s = late(),
-    m = summary(s)
+  let s = late()
+  let m = summary(s)
   assert.equal(m.overdue.principal, 133333333)
   assert.equal(m.defaulted, 0)
   assert.equal(m.loss, 0)
@@ -320,8 +320,8 @@ test('V08 arrears, declared default, book loss and claim stay separate', () => {
   assert.equal(m.claim, 135333333)
 })
 test('V11 overdue payments are itemised and the preview equals the posting', () => {
-  let s = late(),
-    m = summary(s)
+  const s = late()
+  const m = summary(s)
   assert.equal(m.overdue.total, 145333333)
   assert.equal(m.overdue.interest, naira(12e4))
   assert.deepEqual(
@@ -331,8 +331,8 @@ test('V11 overdue payments are itemised and the preview equals the posting', () 
       [90, 61, 72666666],
     ],
   )
-  const amount = naira(8e5),
-    preview = allocate(m.plan, amount)
+  const amount = naira(8e5)
+  const preview = allocate(m.plan, amount)
   assert.deepEqual(
     preview.rows.map(r => [r.no, r.interest, r.principal]),
     [
@@ -342,8 +342,8 @@ test('V11 overdue payments are itemised and the preview equals the posting', () 
   )
   assert.equal(preview.interest + preview.principal, amount)
   assert.equal(preview.left, 145333333 - amount)
-  const paid = edit(s, 'sme', 'payment', { amount, ref: 'REC-X' }),
-    got = paid.case.receipts.at(-1)
+  const paid = edit(s, 'sme', 'payment', { amount, ref: 'REC-X' })
+  const got = paid.case.receipts.at(-1)
   assert.deepEqual([got.interest, got.principal], [preview.interest, preview.principal])
   assert.throws(() => edit(paid, 'sme', 'payment', { amount, ref: 'REC-X' }), /already/)
   assert.equal(paid.case.receipts.length, 2)
@@ -355,9 +355,9 @@ test('V11 overdue payments are itemised and the preview equals the posting', () 
     naira(2.18e6),
   )
   for (let i = 1; i <= 60; i++) {
-    const a = Math.min(145333333, i * 2430011),
-      p = allocate(m.plan, a),
-      x = edit(s, 'sme', 'payment', { amount: a, ref: 'FUZZ-' + i }).case.receipts.at(-1)
+    const a = Math.min(145333333, i * 2430011)
+    const p = allocate(m.plan, a)
+    const x = edit(s, 'sme', 'payment', { amount: a, ref: 'FUZZ-' + i }).case.receipts.at(-1)
     assert.deepEqual([x.interest, x.principal], [p.interest, p.principal])
   }
 })
@@ -370,7 +370,7 @@ test('V12 a payment query keeps its receipt, owner, dates and outcome through re
     { kind: 'payment', text: 'I paid this at the counter', ref: 'REF-2407', amount: naira(1e5) },
     at,
   )
-  let t = s.tickets[0]
+  const t = s.tickets[0]
   const paid = summary(s).paid
   assert.equal(t.status, 'Open')
   assert.deepEqual(t.receipt, { ref: 'REF-2407', amount: naira(1e5), day: 151 })
@@ -447,8 +447,8 @@ test('V08 and V12 default needs an explicit check while a payment query is open'
 })
 test('every sample starting point is reachable and balanced', () => {
   for (const stage of stages) {
-    const s = seed(stage),
-      m = summary(s)
+    const s = seed(stage)
+    const m = summary(s)
     assert.ok(Number.isSafeInteger(m.outstanding), stage)
     for (const actor of ['sme', 'cedar', 'grove', 'fund', 'ops']) project(s, actor)
     const net =
@@ -513,7 +513,7 @@ test('V12 the second reviewer and the handler stay different people', () => {
   )
 })
 test('V12 a query without a receipt always closes as answered', () => {
-  let s = edit(
+  const s = edit(
     edit(late(), 'sme', 'ticket', { kind: 'decision', text: 'Why this price?' }),
     'ops',
     'acknowledge',
@@ -585,9 +585,9 @@ test('V06 a very long statement is read quickly', () => {
 })
 test('V06 an extra or repeated row is named once and the other months are still read', () => {
   const good = sample.map(
-      (r, i) => ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][i] + ',' + r.join(','),
-    ),
-    at = (i, ...x) => [...good.slice(0, i), ...x, ...good.slice(i)]
+    (r, i) => ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][i] + ',' + r.join(','),
+  )
+  const at = (i, ...x) => [...good.slice(0, i), ...x, ...good.slice(i)]
   const told = l => {
     const r = readStatement(l.join('\n'))
     assert.equal(r.rows, null)
@@ -603,14 +603,15 @@ test('V06 an extra or repeated row is named once and the other months are still 
   assert.match(readStatement(short.join('\n')).errors[0].fix, /such as 5700000/)
 })
 test('V06 rows in the wrong place are moved, never deleted', () => {
-  const names = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    good = sample.map((r, i) => names[i] + ',' + r.join(',')),
-    read = l => readStatement(l.join('\n'))
+  const names = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const good = sample.map((r, i) => names[i] + ',' + r.join(','))
+  const read = l => readStatement(l.join('\n'))
   const orders = x =>
-      x.length < 2
-        ? [x]
-        : x.flatMap((y, i) => orders(x.filter((_, k) => k !== i)).map(z => [y, ...z])),
-    sort = l => [...l].sort((a, b) => names.indexOf(a.slice(0, 3)) - names.indexOf(b.slice(0, 3)))
+    x.length < 2
+      ? [x]
+      : x.flatMap((y, i) => orders(x.filter((_, k) => k !== i)).map(z => [y, ...z]))
+  const sort = l =>
+    [...l].sort((a, b) => names.indexOf(a.slice(0, 3)) - names.indexOf(b.slice(0, 3)))
   for (const list of orders(good)) {
     const { rows, errors } = read(list)
     if (rows) {
@@ -628,8 +629,8 @@ test('V06 rows in the wrong place are moved, never deleted', () => {
   // A month repeated anywhere: either copy can go, and what is left can be put in order.
   for (let m = 0; m < 6; m++)
     for (let at = 0; at < 7; at++) {
-      const list = [...good.slice(0, at), good[m], ...good.slice(at)],
-        { errors } = read(list)
+      const list = [...good.slice(0, at), good[m], ...good.slice(at)]
+      const { errors } = read(list)
       const two = list.flatMap((x, i) => (x === good[m] ? [i + 1] : []))
       assert.deepEqual(
         errors.map(e => [e.line, e.month, e.problem]),
@@ -667,16 +668,16 @@ test('V06 rows in the wrong place are moved, never deleted', () => {
 })
 test('V06 following the row advice never loses a month or saves wrong figures', () => {
   // Each row knows the month it is really for and whether its figures are right. An owner follows every message to the letter.
-  const names = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    starts = y => names.indexOf(y.t.trim().slice(0, 3)),
-    right = m => ({ m, ok: true, t: names[m] + ',' + sample[m].join(',') })
+  const names = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const starts = y => names.indexOf(y.t.trim().slice(0, 3))
+  const right = m => ({ m, ok: true, t: names[m] + ',' + sample[m].join(',') })
   let x = 7
-  const rnd = n => ((x = (x * 1103515245 + 12345) % 2147483648) >>> 8) % n,
-    label = (y, s) => ({ ...y, t: s + y.t.slice(y.t.indexOf(',') + (s ? 0 : 1)) })
+  const rnd = n => ((x = (x * 1103515245 + 12345) % 2147483648) >>> 8) % n
+  const label = (y, s) => ({ ...y, t: s + y.t.slice(y.t.indexOf(',') + (s ? 0 : 1)) })
   const faults = [
     r => {
-      const a = rnd(r.length),
-        b = rnd(r.length)
+      const a = rnd(r.length)
+      const b = rnd(r.length)
       ;[r[a], r[b]] = [r[b], r[a]]
     },
     r => r.splice(rnd(r.length), 1),
@@ -727,10 +728,10 @@ test('V06 following the row advice never loses a month or saves wrong figures', 
       })
     )
       continue
-    const start = r.map(y => y.t.slice(0, 16)).join(' | '),
-      held = new Set(known.filter(y => y.ok).map(y => y.m))
-    let step = 0,
-      done
+    const start = r.map(y => y.t.slice(0, 16)).join(' | ')
+    const held = new Set(known.filter(y => y.ok).map(y => y.m))
+    let step = 0
+    let done
     for (; step < 30 && !done; step++) {
       while (r.length && !r.at(-1).t) r.pop()
       const {
@@ -742,9 +743,9 @@ test('V06 following the row advice never loses a month or saves wrong figures', 
         done = true
         break
       }
-      const i = e.line - 1,
-        y = r[i],
-        m = names.indexOf(e.month)
+      const i = e.line - 1
+      const y = r[i]
+      const m = names.indexOf(e.month)
       if (/^Delete it/.test(e.fix)) {
         assert.ok(!(y.m >= 0))
         r.splice(i, 1)
@@ -752,8 +753,8 @@ test('V06 following the row advice never loses a month or saves wrong figures', 
         if (y.m >= 0) r[i] = name(y)
         else r.splice(i, 1)
       } else if (/also on/.test(e.problem)) {
-        const same = r.filter(z => starts(z) === m),
-          other = same.find(z => z.m !== m)
+        const same = r.filter(z => starts(z) === m)
+        const other = same.find(z => z.m !== m)
         if (other) r[r.indexOf(other)] = name(other)
         else {
           const keep = same.find(z => z.ok) || same[0]
@@ -769,8 +770,8 @@ test('V06 following the row advice never loses a month or saves wrong figures', 
         r[i] = { ...y, t: y.t.slice(0, 4) + y.t.slice(4).replace(/[\t; ]+/g, ',') }
       else if (/^Move/.test(e.fix)) {
         r.splice(i, 1)
-        const a = e.fix.match(/(above|below|between) (\w+)/),
-          at = r.findIndex(z => starts(z) === names.indexOf(a[2]))
+        const a = e.fix.match(/(above|below|between) (\w+)/)
+        const at = r.findIndex(z => starts(z) === names.indexOf(a[2]))
         r.splice(at + (a[1] !== 'above'), 0, y)
       } else assert.fail(start + ' >> ' + e.problem + ' ' + e.fix)
       for (const z of held)
@@ -783,8 +784,8 @@ test('V06 following the row advice never loses a month or saves wrong figures', 
   }
 })
 test('V01 a typed email address or long number is refused in every free text', () => {
-  const s = seed('review'),
-    no = /Use invented details only/
+  const s = seed('review')
+  const no = /Use invented details only/
   for (const reason of [
     'Write to ada@shop.example',
     'Call 0803 123 4567 today',
@@ -845,8 +846,8 @@ test('V02 one lender can still reply while the other lender’s quote is on hold
   assert.deepEqual([c.state, c.held, c.waiting], ['waiting', ['cedar'], ['grove']])
 })
 test('V02 saving the same figures again never tells a lender that the order changed', () => {
-  const s = seed('offers'),
-    same = s.case.order
+  const s = seed('offers')
+  const same = s.case.order
   assert.throws(() => edit(s, 'sme', 'estimate', same), /already saved/)
   assert.equal(
     edit(s, 'sme', 'estimate', { ...same, sales: same.sales + 100 }).case.inputs,

@@ -46,9 +46,9 @@ const wait = (state, who, title, text) => ({
   wait: true,
 })
 export function next(view) {
-  const r = view.actor,
-    m = view.stats || {},
-    a = view.case
+  const r = view.actor
+  const m = view.stats || {}
+  const a = view.case
   if (view.denied)
     return wait(
       'paused',
@@ -56,8 +56,8 @@ export function next(view) {
       'Workspace paused',
       'Operations paused this workspace. Operations can restore it.',
     )
-  const late = m.overdue?.count,
-    days = m.lateDays
+  const late = m.overdue?.count
+  const days = m.lateDays
   if (r === 'sme') {
     if (!view.org)
       return act(
@@ -94,8 +94,8 @@ export function next(view) {
         'Operations checks the sample shop before any lender can see the file.',
       )
     if (!a.funded && !a.chosen) {
-      const c = choices(view),
-        asked = Object.keys(a.requests).filter(k => !view.unavailable.includes(k)) // a paused lender cannot use an answer yet
+      const c = choices(view)
+      const asked = Object.keys(a.requests).filter(k => !view.unavailable.includes(k)) // a paused lender cannot use an answer yet
       if (asked.length)
         return act(
           'question',
@@ -215,8 +215,8 @@ export function next(view) {
   }
   if (r === 'cedar' || r === 'grove') {
     // Only Operations can move a case whose owner is paused.
-    const buyer = view.held ? 'Operations' : 'The owner',
-      hold = view.held ? ' Operations must restore the buyer’s access first.' : ''
+    const buyer = view.held ? 'Operations' : 'The owner'
+    const hold = view.held ? ' Operations must restore the buyer’s access first.' : ''
     if (!a)
       return view.turn === 'none'
         ? wait(
@@ -404,15 +404,15 @@ export const firstTicket = list => {
   return i < 0 ? list.findIndex(t => t.status === 'Answered') : i
 }
 function desk(view) {
-  const m = view.stats,
-    a = view.case,
-    late = m.overdue?.count
-  const list = view.tickets || [],
-    open = firstTicket(list)
+  const m = view.stats
+  const a = view.case
+  const late = m.overdue?.count
+  const list = view.tickets || []
+  const open = firstTicket(list)
   if (open >= 0) {
-    const t = list[open],
-      pay = t.kind === 'payment',
-      go = 'complaints/' + t.no
+    const t = list[open]
+    const pay = t.kind === 'payment'
+    const go = 'complaints/' + t.no
     if (t.status === 'Answered')
       return act(
         'ticket',
@@ -484,11 +484,11 @@ function desk(view) {
       'The chosen lender has not released the sample funds yet.',
     )
   if (!a.funded) {
-    const held = due.filter(k => view.paused.includes(k)),
-      hold = held.length ? ' ' + names(held) + ' is paused, so its reply is on hold.' : ''
-    const on = due.filter(k => !view.paused.includes(k)),
-      asks = on.filter(k => a.requests[k]),
-      quoted = on.filter(k => a.offers[k])
+    const held = due.filter(k => view.paused.includes(k))
+    const hold = held.length ? ' ' + names(held) + ' is paused, so its reply is on hold.' : ''
+    const on = due.filter(k => !view.paused.includes(k))
+    const asks = on.filter(k => a.requests[k])
+    const quoted = on.filter(k => a.offers[k])
     return asks.length
       ? wait('offers', 'The owner', quiet, names(asks) + ' asked the owner a question.' + hold)
       : quoted.length

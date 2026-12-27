@@ -42,8 +42,8 @@ test('10% stress and two-thirds cap match the worked example', () => {
 })
 test('negative values, short statements and overcounted exclusions stop submission', () => {
   assert.throws(() => assess(sample.slice(1)))
-  for (let val of [-1, 9e8]) {
-    let x = structuredClone(sample)
+  for (const val of [-1, 9e8]) {
+    const x = structuredClone(sample)
     x[0][1] = val
     assert.throws(() => assess(x))
   }
@@ -176,7 +176,7 @@ test('non-positive, fractional, excessive and duplicate receipts are blocked', (
   assert.throws(() => pay(pay(s, 1), 5), /already/)
 })
 test('partial payment first covers interest and then principal', () => {
-  let s = pay(active(), 7000000)
+  const s = pay(active(), 7000000)
   assert.equal(summary(s).earned, 6000000)
   assert.equal(summary(s).deployed, 199000000)
 })
@@ -187,7 +187,7 @@ test('full lifecycle reconciles with local Ethereum evidence', () => {
   let s = active()
   assert.equal(s.journal[0].amount, rows[0].principalKobo)
   assert.equal(s.journal[1].amount, rows[0].feeKobo)
-  for (let [i, r] of rows.slice(1).entries()) {
+  for (const [i, r] of rows.slice(1).entries()) {
     s = pay(advance(s, 30), [72666667, 72666667, 72666666][i], 'REC-' + i)
     assert.equal(s.case.receipts[i].interest, r.interestKobo)
     assert.equal(s.case.receipts[i].principal, r.principalKobo)
@@ -235,8 +235,8 @@ test('operations can pause and reactivate users without changing their terms', (
 })
 const port = Number(process.env.TEST_PORT || 18765)
 const host = 'http://127.0.0.1:' + port
-const dir = mkdtempSync(join(tmpdir(), 'valo-')),
-  dbfile = join(dir, 'test.db')
+const dir = mkdtempSync(join(tmpdir(), 'valo-'))
+const dbfile = join(dir, 'test.db')
 let child
 async function start(register = false) {
   child = spawn(process.execPath, ['server.mjs', ...(register ? ['--register'] : [])], {
@@ -298,8 +298,8 @@ test('HTTP server, sessions, transactional controls and SQLite', async t => {
     await t.test(
       'V04 the local edition carries no sample code, persona switch or demo files',
       async () => {
-        const text = async p => (await fetch(host + p)).text(),
-          js = await text('/app.js')
+        const text = async p => (await fetch(host + p)).text()
+        const js = await text('/app.js')
         assert.match(js, /Account ID/)
         assert.doesNotMatch(
           js + (await text('/')),
@@ -348,8 +348,8 @@ test('HTTP server, sessions, transactional controls and SQLite', async t => {
       assert.equal((await op(b, 6, { action: 'release' })).status, 409)
     })
     await t.test('duplicate settlement events after simulated connection loss', async () => {
-      const id = randomUUID(),
-        d = { action: 'payment', amount: 72666667, ref: 'REF-001' }
+      const id = randomUUID()
+      const d = { action: 'payment', amount: 72666667, ref: 'REF-001' }
       await op(a, 7, d, id)
       const repeated = await op(a, 7, d, id)
       assert.equal(repeated.json.stats.paid, 72666667)
@@ -367,7 +367,7 @@ test('HTTP server, sessions, transactional controls and SQLite', async t => {
     await start()
     await t.test('restart preserves one receipt and four posting pairs', async () => {
       assert.equal((await send('state', null, a.cookie)).json.stats.paid, 72666667)
-      let db = new DatabaseSync(dbfile, { readOnly: true })
+      const db = new DatabaseSync(dbfile, { readOnly: true })
       assert.equal(db.prepare('SELECT COUNT(*) AS n FROM postings').get().n, 4)
       assert.equal(db.prepare('SELECT COUNT(*) AS n FROM audit').get().n, 8)
       db.close()
@@ -397,14 +397,14 @@ test('HTTP server, sessions, transactional controls and SQLite', async t => {
     await t.test(
       'a retry after a reset is refused, so nothing is reported as recorded that the case does not hold',
       async () => {
-        const o = await send('login', { account: 'ops', pass: 'desk-27' }),
-          load = stage =>
-            send('state', null, o.cookie).then(s =>
-              op(o, s.json.version, { action: 'reset', stage, confirm: true }),
-            )
-        const start = (await load('active')).json,
-          id = randomUUID(),
-          d = { action: 'payment', amount: 100000, ref: 'REC-900' }
+        const o = await send('login', { account: 'ops', pass: 'desk-27' })
+        const load = stage =>
+          send('state', null, o.cookie).then(s =>
+            op(o, s.json.version, { action: 'reset', stage, confirm: true }),
+          )
+        const start = (await load('active')).json
+        const id = randomUUID()
+        const d = { action: 'payment', amount: 100000, ref: 'REC-900' }
         const first = await op(a, start.version, d, id)
         assert.equal(first.status, 200)
         const plain = await op(a, start.version, d, id)
@@ -423,8 +423,8 @@ test('HTTP server, sessions, transactional controls and SQLite', async t => {
       },
     )
     await t.test('a decision that arrives after sign-out is refused', async () => {
-      const o = await send('login', { account: 'ops', pass: 'desk-27' }),
-        was = o.json.version
+      const o = await send('login', { account: 'ops', pass: 'desk-27' })
+      const was = o.json.version
       const body = JSON.stringify({
         id: randomUUID(),
         version: was,
@@ -450,8 +450,8 @@ test('HTTP server, sessions, transactional controls and SQLite', async t => {
       assert.equal((await send('login', { account: 'ops', pass: 'desk-27' })).json.version, was)
     })
     await t.test('signing out works after the session has already ended', async () => {
-      const o = await send('login', { account: 'ops', pass: 'desk-27' }),
-        db = new DatabaseSync(dbfile)
+      const o = await send('login', { account: 'ops', pass: 'desk-27' })
+      const db = new DatabaseSync(dbfile)
       db.exec('UPDATE sessions SET expires=0')
       db.close()
       assert.equal(
