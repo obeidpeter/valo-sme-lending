@@ -1,6 +1,6 @@
 Chromium 159.0.8154.112, headless, desktop software rendering. No phone, screen reader or other browser was used.
-Valo-Demo.html: 435,620 bytes, 197,618 compressed
-Valo-Tour.js: 1,006,854 bytes, 467,125 compressed
+Valo-Demo.html: 393,253 bytes, 183,194 compressed
+Valo-Tour.js: 1,006,880 bytes, 467,161 compressed
 
 PASS V01 demo label is in the first view before any field at 320
 PASS V01 label says no money moves at 320
@@ -116,7 +116,14 @@ PASS axe-core finds nothing at 1440 #/
 PASS axe-core finds nothing at 1440 #/limits
 PASS axe-core finds nothing at 1440 #/data
 PASS axe-core finds nothing at 1440 #/accessibility
-landing: 114 passed, 0 failed
+PASS Without AVIF the first page shows the WebP copies in the same boxes
+PASS Without AVIF the sign-in picture is the WebP copy
+PASS Without AVIF and without the folder, the page keeps its layout
+PASS The script reports that it started
+PASS A browser that lacks a needed part gets a plain message and no half-working page
+PASS The same browser still sees the first page at an inner address
+PASS A browser that cannot read the script gets the same message
+landing: 121 passed, 0 failed
 
 PASS V04 login shows the demo notice before the first field
 PASS V04 login starts on “Choose a demo profile” and lists five invented profiles
@@ -192,6 +199,7 @@ PASS V04 the saved lender example names the lender
 PASS V04 Resume opens the lender
 PASS V04 a login as another role is what the return visit offers
 PASS V04 return visits send nothing and raise no errors
+PASS V14 a remembered example returns as the Operations handler who left it
 PASS V14 blocked storage is explained and the box clears
 PASS V14 the visitor can still continue
 PASS V14 blocked storage: no script errors
@@ -219,7 +227,7 @@ PASS V04 the invitation opens a new owner workspace
 PASS V04 after sign-out the new account is not shown
 PASS V04 the new account signs in again
 PASS V04 enrolment: no script errors
-access: 101 passed, 0 failed
+access: 102 passed, 0 failed
 
 PASS V02 both quotes show the full terms
 PASS V02 two different totals show one price difference
@@ -248,6 +256,22 @@ PASS V02 a revision shows the old and new total
 PASS V02 the review repeats the revision
 PASS V02 a lender question gets a reply
 PASS V02 changing a declined order keeps its figures
+PASS V02 the two-column price table is still a table to a screen reader
+PASS V02 the browser itself reports that table, its rows and its cells
+PASS V02 the offers page answers “Will this order pay off?” before the quotes
+PASS V02 both prices can be compared side by side at every width
+PASS V02 “Test other figures” opens the form and moves focus to its heading
+PASS V02 pressing it again keeps the figures typed so far
+PASS V02 saving new figures changes the answer at the top
+PASS V02 “Change the assumptions” lands on the form, not at the top of the page
+PASS V02 the answer names each live quote and never a choice, in every state
+PASS V02 a quote on hold keeps its total, its dates and its projected loss together
+PASS V02 typing other figures there still answers for the quotes on hold
+PASS V02 the home page works the result out on a quote on hold and says so
+PASS V02 beside an open quote, the one on hold still shows its own result
+PASS V02 two declines leave no answer about quotes that do not exist
+PASS V02 without saved figures no loss is claimed anywhere on the page
+PASS V02 typing figures there shows the result at once
 PASS V05 every owner state has one next action or one waiting reason
 PASS V05 a returned order says what to fix
 PASS V12 an answered query appears on the home page
@@ -305,7 +329,7 @@ PASS V12 the query keeps its number, owner, dates and receipt after a reload
 PASS V12 payments show the open query and the same balance
 PASS V12 a resolved query appears on the home page
 PASS V12 the outcome, answer and case handler are clear
-PASS V12 the history lists each step
+PASS V12 the history lists each step, with the other handler's review
 PASS V12 reopening needs a reason and survives a reload
 PASS V10 the review dialog fits a 320 px phone
 PASS V10 no sideways scrolling from 320 to 1440 px, 200% zoom included
@@ -315,7 +339,7 @@ PASS V10 no figure breaks across two lines
 PASS V10 controls are at least 44 px high
 PASS No script errors
 PASS No request left this browser
-Owner: 94 passed, 0 failed
+Owner: 110 passed, 0 failed
 
 PASS V05 one application leads the queue with one action
 PASS V05 lead shows the request and the cash-flow rule
@@ -410,8 +434,12 @@ PASS V12 queue shows the disputed amount and keeps the balance
 PASS V12 checklist covers reference, journal, receipt, second review and posting
 PASS V12 the next action opens the ticket
 PASS V12 acknowledge by keyboard moves focus to the next step
+PASS V12 a handler takes the ticket or gives it to the other handler
+PASS V12 the ticket names its handler and can be handed over
 PASS V12 journal check finds no matching entry
-PASS V12 only a different handler can do the second review
+PASS V12 the handler cannot record the second review of their own ticket
+PASS V12 the other handler opens the same ticket and can only review it
+PASS V12 after the review the ticket waits for its handler again, and the reviewer cannot take it
 PASS V12 handler, dates, checks and status survive a page reload
 PASS V12 an unusable reply is explained beside the field
 PASS V12 the reply is previewed and not yet sent
@@ -422,15 +450,33 @@ PASS V12 the query closes as unmatched
 PASS V12 no step changed the balance, receipts or journal
 PASS V12 the ticket that was just closed stays open to read
 PASS V12 history lists each step with a case date and recorded time
+PASS V12 history names the handler who took each step
+PASS V12 the audit trail names the handler behind each Operations decision
 PASS V12 the buyer still owes the same amount
 PASS V12 the owner can return to the outcome
 PASS V12 treasury pages hold no complaint text
 PASS V12 a reopened ticket shows the earlier answer and the new message
 PASS V12 a reopened payment query starts its checks again
+PASS V12 the queue leads with the ticket this handler can move
+PASS V12 a ticket held by the other handler waits for them and offers a take-over
+PASS V12 taking over makes this handler the holder and is written into the history
+PASS V12 after a take-over focus is on the next step, so a second Enter does not hand it back
+PASS V12 handing over gives it back, and the step waits for the new holder
+PASS V07 words one handler typed are never offered to the other handler
+PASS V12 when only the other handler's ticket is left, the queue says who it waits for
 PASS V12 a late reply and a second ticket are both listed
 PASS V12 the list opens the chosen ticket first
 PASS V12 an entry posted after the check asks for a new check
 PASS V12 an entry for another amount is not called a match
+PASS V12 a new finding needs a new review
+PASS V12 handing over a checked ticket first says what is lost, and can be left
+PASS V12 a hand-over sends the journal check to the new handler
+PASS V12 the new handler is told why the journal is checked again
+PASS V12 the earlier handler reviews the new handler's check, never their own
+PASS V12 taking over a checked ticket says that the journal is checked again
+PASS V12 a ticket handed straight back says whose check was dropped
+PASS V12 a check that names nobody is asked for again, with the reason
+PASS V12 after the new check the review is asked for again, also with the reason
 PASS V12 the queue offers a reply only when the reply is the next step
 PASS V12 with two tickets, the queue leads with the one that needs a reply
 PASS V12 it opens that ticket first
@@ -444,6 +490,8 @@ PASS V05 a verified shop moves on and the queue says who acts next
 PASS V12 an unknown code is flagged
 PASS V12 a borrowed code is flagged
 PASS V12 a returned file closes with its reason
+PASS V12 the other handler sees who returned the last file
+PASS V12 a file the buyer withdrew is not called a returned file
 PASS V05 a default awaits a decision
 PASS V12 the journal balances and agrees with the book value
 PASS V12 the split is previewed before recording
@@ -468,7 +516,7 @@ PASS V04 a draft reply is gone after a sample
 PASS V04 a draft reply is gone after a signout
 PASS V04 Start fresh opens the same example as Operations
 PASS V04 a draft reply is gone after a fresh start
-operations: 63 passed, 0 failed
+operations: 87 passed, 0 failed
 
 PASS V09 the page has a clear title
 PASS V09 all four records are labelled as Cedar examples
@@ -569,7 +617,15 @@ PASS lab targets are at least 44px tall at 1440
 PASS The review dialog fits at 1440
 PASS triage has no sideways scroll at 1440
 PASS triage targets are at least 44px tall at 1440
-Evidence: 99 passed, 0 failed
+PASS The page and its second file carry the same build stamp
+PASS The second file is read when an evidence page is opened, not before
+PASS It is read once, however many of its pages are opened
+PASS Without the second file its pages say what is missing, and the rest of the demo works
+PASS A second file from another build is refused, not run
+PASS A second file that cannot start leaves the same plain page
+PASS A second file that is empty or incomplete says so, and the way back to the start works
+PASS A page that fails says so in plain words, and Return to the start opens the start page
+Evidence: 107 passed, 0 failed
 
 PASS V19 treasury sees one set of totals
 PASS V19 treasury parts add up to the commitment
@@ -627,30 +683,40 @@ PASS No script error or outside request at any width
 Research: 53 passed, 0 failed
 
 PASS V14 run 1: the first tab accepts Cedar
+PASS V14 run 1: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 1: a decision that came too late is called unsent where the visitor is looking
 PASS V14 run 1: Cedar stays accepted after the older tab tries Grove
 PASS V14 run 1: the older tab says the example changed
 PASS V14 run 1: every other decision in the older tab is blocked
 PASS V14 run 1: reload shows the accepted order
 PASS V14 run 1: no script errors
 PASS V14 run 2: the first tab accepts Cedar
+PASS V14 run 2: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 2: a decision that came too late is called unsent where the visitor is looking
 PASS V14 run 2: Cedar stays accepted after the older tab tries Grove
 PASS V14 run 2: the older tab says the example changed
 PASS V14 run 2: every other decision in the older tab is blocked
 PASS V14 run 2: reload shows the accepted order
 PASS V14 run 2: no script errors
 PASS V14 run 3: the first tab accepts Cedar
+PASS V14 run 3: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 3: a decision that came too late is called unsent where the visitor is looking
 PASS V14 run 3: Cedar stays accepted after the older tab tries Grove
 PASS V14 run 3: the older tab says the example changed
 PASS V14 run 3: every other decision in the older tab is blocked
 PASS V14 run 3: reload shows the accepted order
 PASS V14 run 3: no script errors
 PASS V14 run 4: the first tab accepts Cedar
+PASS V14 run 4: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 4: a decision that came too late is called unsent where the visitor is looking
 PASS V14 run 4: Cedar stays accepted after the older tab tries Grove
 PASS V14 run 4: the older tab says the example changed
 PASS V14 run 4: every other decision in the older tab is blocked
 PASS V14 run 4: reload shows the accepted order
 PASS V14 run 4: no script errors
 PASS V14 run 5: the first tab accepts Cedar
+PASS V14 run 5: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 5: a decision that came too late is called unsent where the visitor is looking
 PASS V14 run 5: Cedar stays accepted after the older tab tries Grove
 PASS V14 run 5: the older tab says the example changed
 PASS V14 run 5: every other decision in the older tab is blocked
@@ -706,9 +772,10 @@ PASS V14 refused storage is announced
 PASS V14 the demo still works in memory when storage is refused
 PASS V14 storage that cannot be opened at all does not stop the demo
 PASS V14 the page states what a reset removes and what stays, including server receipts
-tabs: 80 passed, 0 failed
+tabs: 90 passed, 0 failed
 
-PASS V04 five authenticated workspaces open
+PASS V04 six authenticated workspaces open
+PASS V12 Operations has two accounts, and each is one named handler
 PASS V04 no account can switch persona
 PASS V04 the bar and the controls name the signed-in account
 PASS V04 each account can see its own ID
@@ -762,16 +829,30 @@ PASS V07 the page source keeps no dialog of the previous account
 PASS S11 after an ended session a changed order keeps the owner’s own figures
 PASS S11 signing in again after a new sample says that the earlier case is gone
 PASS V13 a new sample leaves memo decisions alone
+PASS V12 the account that holds a ticket cannot record its second review
+PASS V12 the second Operations account opens the same ticket and records the review
+PASS V12 after the review the second account waits for the handler and cannot take the ticket
+PASS V12 the handler sees who reviewed the ticket
 PASS S11 a reply not yet sent is still there after an ended session
 PASS V05 a lender waiting for a paused owner waits for Operations
 PASS S11 the final reset prompt says what stays
 PASS sign out works after the session has ended
-PASS no script errors in five workspaces
+PASS no script errors in six workspaces
 PASS nothing leaves the local server
-local: 60 passed, 0 failed
+PASS V12 loading a sample is recorded under the handler who loaded it
+PASS S11 a press that comes too late is not recorded, and the page shows the latest by itself
+PASS S11 a page that follows another account’s decision keeps its place, its open history and its focus
+PASS V12 a handler’s name is never broken across two lines on a phone
+PASS S11 a page that turns read-only while someone types brings its notice into view
+PASS S11 reloading keeps the words and shows the reply
+PASS S11 words sent to a case that had changed are not recorded, and stay on a read-only page
+PASS S11 after the reload the same words can be sent
+PASS V07 words one handler typed are never offered to the other account
+PASS no script errors while two handlers and the buyer overlap
+local: 75 passed, 0 failed
 
 PASS V17 scene file is at most 1.5 MB compressed
-     Valo-Tour.js: 1006854 bytes, 467125 gzip
+     Valo-Tour.js: 1006880 bytes, 467161 gzip
 PASS V17 heading and four named stops
 PASS V17 load button states the file size
 PASS V17 stop 1 cost, sales and margin
@@ -820,13 +901,13 @@ PASS V17 keyboard zoom and turn
 PASS V17 dragging turns within limits and keeps the stop
 PASS V17 scrolling over the scene scrolls the page, not the scene
 PASS V17 a camera move ends within about 600 ms
-     one camera move: 572 ms, including the last software-drawn frame
+     one camera move: 575 ms, including the last software-drawn frame
 PASS V17 full screen fills the window and names its exit
 PASS V17 full screen keeps the scene clear of the stops
 PASS V17 full screen can be left
 PASS V17 closing frees the scene
 PASS V17 nothing is drawn after closing
-     software rendering: worst frame 250 ms on the main thread, 63455 triangles, 44 draw calls
+     software rendering: worst frame 285 ms on the main thread, 63455 triangles, 44 draw calls
 PASS V17 small screens draw one pixel per point
 PASS V17 nothing is drawn out of sight, and it catches up on return
 PASS V17 the scene file is asked for once, beside the page
@@ -840,12 +921,20 @@ PASS V17 without browser full screen it fills the window, and Escape leaves that
 PASS V17 data saving keeps the still tour and says so
 PASS V17 less motion keeps the still tour until asked
 PASS V17 less motion changes the view in one cut
-tour: 67 passed, 0 failed
+PASS V17 one tap on the lender or the cartons opens that stop and presses no button
+PASS V17 a double tap on the shop or the cartons opens that stop and no other
+PASS V17 three presses on one spot zoom in three times
+PASS V17 the full screen button keeps focus and stays on screen
+tour: 71 passed, 0 failed
 
-PASS V10 compressed first view is 197,618 bytes, limit 200,000
-PASS V10 4G phone, 9 Mbps, 170 ms round trip: p75 largest paint 435 ms over 10 cold runs, limit 2500 ms (max 444 ms, IMG Illustrative picture of a woma)
+PASS V10 compressed first view is 183,194 bytes, limit 200,000
+PASS V10 4G phone, 9 Mbps, 170 ms round trip: p75 largest paint 454 ms over 10 cold runs, limit 2500 ms (max 476 ms, IMG Illustrative picture of a woma)
 PASS V10 4G phone, 9 Mbps, 170 ms round trip: layout shift 0.000 stays under 0.1
-PASS V10 slow phone, 500 kbps, 150 ms round trip: p75 largest paint 1456 ms over 10 cold runs, limit 4000 ms (max 1480 ms, IMG Illustrative picture of a woma)
+PASS V10 slow phone, 500 kbps, 150 ms round trip: p75 largest paint 1488 ms over 10 cold runs, limit 4000 ms (max 1496 ms, IMG Illustrative picture of a woma)
 PASS V10 slow phone, 500 kbps, 150 ms round trip: layout shift 0.000 stays under 0.1
 PASS V17 the first view asks for no 3D file and nothing else
-loading: 6 passed, 0 failed
+PASS V10 the evidence pages are a second file of 19,255 compressed bytes
+PASS V17 opening the evidence pages asks once for the second file, with nothing typed in the request
+PASS V17 leaving before the second file arrives keeps the page the visitor went to
+PASS V17 a server without the second file gets the plain explanation
+loading: 10 passed, 0 failed
