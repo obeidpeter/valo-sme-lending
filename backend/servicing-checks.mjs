@@ -318,6 +318,13 @@ export async function checkServicing(t, context) {
       assert.equal(queue.loans[0].followUpOn, contact.followUpOn)
       assert.equal(queue.loans[0].needsFollowUp, false)
       assert.equal(queue.loans[0].daysPastDue, 45)
+      assert.deepEqual(queue.loans[0].upcoming, {
+        dueDate: shift(a.asOf, 15),
+        amountKobo: last,
+        daysAhead: 15,
+      })
+      const loanFile = await expect(a.borrower, a.resource, 200)
+      assert.deepEqual(loanFile.servicing.upcoming, queue.loans[0].upcoming)
       assert.equal((await expect(a.lender, portfolio + '?after=' + a.loan.id, 200)).loans.length, 0)
       await expect(a.lender, portfolio + '?after=invalid', 400)
       const owner = await a.read(a.borrower)

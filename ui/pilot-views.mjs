@@ -17,6 +17,7 @@ import {
   money,
   notice,
   select,
+  table,
   tag,
   tick,
 } from './widgets.mjs'
@@ -259,6 +260,36 @@ function nextStep(loan, owner) {
   return offerExpiresAt ? step + ' · Deadline ' + time(offerExpiresAt) : step
 }
 
+// Only outstanding scheduled instalments after today count. Pending receipts
+// cannot reduce them. Group identical dates without rounding portfolio totals.
+export function repaymentPlan(accounts) {
+  const dates = new Map()
+  let total = 0n
+  let week = 0n
+  for (const { upcoming } of accounts) {
+    if (!upcoming) continue
+    const { dueDate, amountKobo, daysAhead } = upcoming
+    const item = dates.get(dueDate) || { loans: 0, kobo: 0n }
+    item.kobo += BigInt(amountKobo)
+    item.loans++
+    dates.set(dueDate, item)
+    total += BigInt(amountKobo)
+    if (daysAhead <= 7) week += BigInt(amountKobo)
+  }
+  if (!dates.size) return ''
+  const days = [...dates.keys()].sort()
+  const rows = days.map(day => {
+    const { loans, kobo } = dates.get(day)
+    return [calendarDate(day), loans, amount(kobo)]
+  })
+  const rest = amount(total - week)
+  const note = `<p>Next 7 days · <b>${amount(week)}</b> &nbsp; Days 8–30 · <b>${rest}</b></p>`
+  const grid = table('Future instalments by Lagos date', ['Due date', 'Loans', 'Unpaid'], rows)
+  const basis =
+    '<p class="small">From tomorrow in Lagos. Excludes arrears and amounts due today. Only confirmed payments reduce these amounts.</p>'
+  return details('Due in the next 30 days · ' + amount(total), note + grid + basis)
+}
+
 // Sum only confirmed balances for this business. Arrears are already in the
 // due amount, which can also include an instalment falling due today.
 function businessBalance(loans) {
@@ -266,7 +297,7 @@ function businessBalance(loans) {
   if (!accounts.length) return ''
   const sum = key => amount(accounts.reduce((total, item) => total + BigInt(item[key]), 0n))
   const value = (label, key) => `<div><dt>${label}</dt><dd class="figure">${sum(key)}</dd></div>`
-  return card(
+  const balance = card(
     '<dl class="servicing-metrics">' +
       value('Outstanding balance', 'outstandingKobo') +
       value('Due now', 'dueKobo') +
@@ -274,6 +305,7 @@ function businessBalance(loans) {
       '</dl><p class="small">This business only. Due now includes arrears and instalments due today in Lagos.</p>',
     'pine',
   )
+  return balance + repaymentPlan(accounts)
 }
 
 function applicationRow(loan, sme, owner) {

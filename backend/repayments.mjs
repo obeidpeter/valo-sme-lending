@@ -39,12 +39,23 @@ export function scheduleFor(account, paid = account.paid_kobo) {
 
 export function servicingSummary(account, schedule = scheduleFor(account)) {
   const next = schedule.find(item => item.outstandingKobo)
+  // The oldest unpaid date can be in the past. The next 30 Lagos days
+  // contain at most one further instalment under the fixed 30/60/90 terms.
+  const future = schedule.find(item => item.outstandingKobo && item.dueDate > account.as_of)
+  let upcoming = null
+  if (future) {
+    const daysAhead = (Date.parse(future.dueDate) - Date.parse(account.as_of)) / day
+    if (daysAhead <= 30)
+      upcoming = { dueDate: future.dueDate, amountKobo: future.outstandingKobo, daysAhead }
+  }
   const overdueKobo = schedule.reduce(
     (sum, item) => sum + (item.daysPastDue ? item.outstandingKobo : 0),
     0,
   )
   return {
     status: next?.status ?? 'repaid',
+    asOf: account.as_of,
+    upcoming,
     outstandingKobo: account.total_kobo - account.paid_kobo,
     paidKobo: account.paid_kobo,
     overdueKobo,
@@ -72,7 +83,6 @@ export function balances(account) {
   return {
     ...summary,
     version: account.version,
-    asOf: account.as_of,
     disbursedOn: account.disbursed_on,
     principalKobo: account.principal_kobo,
     chargeKobo: account.total_kobo - account.principal_kobo,

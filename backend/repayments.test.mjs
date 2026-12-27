@@ -42,6 +42,26 @@ test('a due date counts towards the amount due and enters arrears only the next 
   assert.equal(full.nextDueDate, null)
 })
 
+test('next 30 days exclude arrears and today, but include a later unpaid instalment', () => {
+  const read = (as_of, paid_kobo = 0) => servicingSummary({ ...account, as_of, paid_kobo })
+  assert.deepEqual(read('2028-02-29').upcoming, {
+    dueDate: '2028-03-30',
+    amountKobo: 9083352,
+    daysAhead: 30,
+  })
+  assert.equal(read('2028-02-28', 9083352).upcoming, null)
+  const late = read('2028-03-23', 500)
+  assert.equal(late.overdueKobo, 9082852)
+  assert.equal(late.upcoming.daysAhead, 7)
+  assert.equal(late.upcoming.amountKobo, 9083352)
+  assert.equal(read('2028-03-24', 9083353).upcoming.amountKobo, 9083351)
+  const last = read('2028-03-30')
+  assert.equal(last.dueKobo - last.overdueKobo, 9083352)
+  assert.equal(last.upcoming.amountKobo, 9083351)
+  assert.equal(read('2028-04-29').upcoming, null)
+  assert.equal(read('2028-02-28', account.total_kobo).upcoming, null)
+})
+
 test('new servicing follows the original Valo instalment and flat-charge split', () => {
   for (const principal of [10000000, 10000100, 200000000, 999999900]) {
     for (const rate of [100, 301, 900, 1200]) {

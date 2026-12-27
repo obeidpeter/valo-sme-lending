@@ -51,7 +51,7 @@ curl --fail --silent --show-error http://127.0.0.1:8767/metrics | promtool check
 npm run pilot:readiness
 ```
 
-The final command queries the local probe and Prometheus API on the standard ports. Allow two scrape and evaluation cycles after startup. A nonzero exit indicates missing or unhealthy technical evidence. It checks scrapes, mode, readiness, discovered Alertmanager, active or stale pilot rules and freshness of backup, replica and restore results. It always identifies this build as a fictional-data rehearsal and lists the open register topics. A zero exit does not certify the contents of remote storage, alert receipt, user journeys or permission to lend.
+The final command queries the local probe and Prometheus API on the standard ports. Allow two scrape and evaluation cycles after startup. A nonzero exit indicates missing or unhealthy technical evidence. The check reads the actual `up` scrape times for each of the four jobs. A scrape 90 seconds old, more than 60 seconds ahead, missing or inconsistent with the reporting instance blocks readiness. It requires one pilot rule group, one healthy inactive copy of each expected alert and recent evaluations. It also checks mode, readiness, discovered Alertmanager and freshness of backup, replica and restore results. It always identifies this build as a fictional-data rehearsal and lists the open register topics. A zero exit does not certify the contents of remote storage, alert receipt, user journeys or permission to lend.
 
 ## Respond to alerts
 

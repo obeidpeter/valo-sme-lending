@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chargeBps, whole } from './ui/credit.mjs'
 import { principal } from './ui/pilot-forms.mjs'
-import { applications, detail } from './ui/pilot-views.mjs'
-import { portfolioPage } from './ui/servicing.mjs'
+import { applications, detail, repaymentPlan } from './ui/pilot-views.mjs'
+import { filterPortfolio, portfolioPage } from './ui/servicing.mjs'
 import { prepareOutput, statementText } from './ui/pilot-outputs.mjs'
 
 const owner = { role: 'owner' }
@@ -60,6 +60,45 @@ test('applications show corrections, pending files and Lagos offer deadlines', (
   assert.match(open, /data-stage="funding"/)
 })
 
+test('upcoming instalments group by Lagos date and exclude pending receipts and arrears', () => {
+  const early = { dueDate: '2028-02-29', amountKobo: 99, daysAhead: 7 }
+  const later = { dueDate: '2028-03-01', amountKobo: 111, daysAhead: 8 }
+  const html = repaymentPlan([
+    { upcoming: later },
+    { upcoming: early, overdueKobo: 24900, pendingKobo: 85 },
+    { upcoming: early },
+    { upcoming: null },
+  ])
+  assert.match(html, /Due in the next 30 days · ₦3.09/)
+  assert.match(html, /Next 7 days · <b>₦1.98/)
+  assert.match(html, /Days 8–30 · <b>₦1.11/)
+  assert.ok(html.indexOf('29 Feb 2028') < html.indexOf('1 Mar 2028'))
+  assert.equal(html.split('29 Feb 2028').length, 2)
+  assert.equal(repaymentPlan([{ upcoming: null }]), '')
+  const large = { ...early, amountKobo: Number.MAX_SAFE_INTEGER }
+  const sum = repaymentPlan([{ upcoming: large }, { upcoming: large }])
+  assert.ok(sum.includes('₦180,143,985,094,819.82'))
+})
+
+test('portfolio due filters include loans already in arrears and respect week boundaries', () => {
+  const rows = ['7', '8', '30', ''].map((ahead, index) => ({
+    dataset: { status: 'overdue', today: String(index === 1), ahead },
+    firstElementChild: { textContent: 'Business' },
+    hidden: false,
+  }))
+  const filtered = value => {
+    filterPortfolio({
+      querySelector: key => ({ value: key.includes('portfolio') ? value : '' }),
+      querySelectorAll: () => rows,
+    })
+    return rows.map(row => !row.hidden)
+  }
+  assert.deepEqual(filtered('due_today'), [false, true, false, false])
+  assert.deepEqual(filtered('week'), [true, false, false, false])
+  assert.deepEqual(filtered('month'), [true, true, true, false])
+  assert.deepEqual(filtered('overdue'), [true, true, true, true])
+})
+
 test('due now includes arrears once and disbursed loans alone contribute to balances', () => {
   const servicing = {
     status: 'overdue',
@@ -96,6 +135,7 @@ test('due now includes arrears once and disbursed loans alone contribute to bala
     },
   ])
   assert.match(portfolio, /Follow-up due/)
+  assert.match(portfolio, /₦1 due today/)
 })
 
 const statement = {

@@ -22,6 +22,13 @@ python3 -m playwright install chromium
 npm run test:pilot
 ```
 
+The default browser is Chromium. To run the same journey in all three engines on Linux, use the following commands. Each run provisions new fictional accounts. The checks include keyboard focus, document review, statement downloads, access changes, WCAG rule scans and reflow at six viewport widths.
+
+```sh
+python3 -m playwright install --with-deps chromium firefox webkit
+PILOT_ENGINES=chromium,firefox,webkit npm run test:pilot
+```
+
 The test administrator needs database ownership and permission to create and grant roles. The tests apply migrations, create temporary logins and leave fictional records. Never use a shared database. Discard the cluster after testing.
 
 Run these checks sequentially. The access tests revoke all browser sessions in the disposable database. For a complete restore drill, use a local disposable administrator with database creation rights, PostgreSQL 17 client tools and age. After the backend tests populate the database, run `npm run test:recovery`. See [backup and disaster recovery](Pilot-recovery.md) for details.
@@ -92,11 +99,13 @@ In the API shell run `npm run backend:start`. The server listens on `127.0.0.1` 
 7. Open **Loan servicing** to see the schedule. Use [the servicing walkthrough](Pilot-servicing.md) to grant separate reconciliation authority, match sample receipts and confirm the resulting balances.
 8. Select **Operations** for the work queue, ageing, performance trends and business exposure. The [lender operations guide](Pilot-operations.md) covers collection cases, financial exports and scoped administrator grants.
 
-Revoke a business assignment with `npm run backend:admin -- revoke "$REVIEWER_SUBJECT" "$SME_ID"`. Disable an account with `npm run backend:admin -- disable "$REVIEWER_SUBJECT"`. Changes apply on the next request, including retries.
+Revoke a business assignment with `npm run backend:admin -- revoke "$REVIEWER_SUBJECT" "$SME_ID"`. Disable an account with `npm run backend:admin -- disable "$REVIEWER_SUBJECT"`. Changes apply on the next request, including retries. A visible workspace also rechecks the account and relevant business access when the tab becomes visible, when the browser reconnects and once a minute while idle. Financial exports, agreements and statements check again immediately before output.
 
 ### Session safety
 
 The server exchanges the one-time code and keeps tokens out of the interface. A random HttpOnly, SameSite=Lax cookie identifies the session. HTTPS adds Secure and the `__Host-` prefix. PostgreSQL stores the cookie digest and pending login state or verified identity. Pending sign-ins expire after five minutes. Sessions end at access token expiry. Starting another sign-in removes expired records. For scheduled cleanup, the service role can run `SELECT pilot.purge_expired_browser_sessions()`.
+
+The browser warns when fewer than two minutes remain. Unsent edits stay in the tab and disappear on sign-out, expiry or navigation. If a POST response is lost, retry the same details from that form to reuse its request key. Check the saved record before changing the details or opening a second form.
 
 **Sign out** ends the current Valo session. On a shared device, sign out of the provider as well. Provider logout alone may leave Valo sessions and tokens valid until expiry. Disable the account locally for immediate revocation.
 
@@ -154,7 +163,7 @@ Send UTF-8 JSON objects up to 8 KiB with `Content-Type: application/json` and a 
 | `PUT /v1/onboarding` | Save the profile and return the updated account. No idempotency key required |
 | `GET /v1/smes` | Accessible businesses in `smes` |
 | `POST /v1/smes` | Owner creates a business and membership. Send `name` up to 120 characters. Returns 201 |
-| `GET /v1/smes/{smeId}/loans` | All loan files for that business in `loans` |
+| `GET /v1/smes/{smeId}/loans` | Loan files in `loans`, including document counts for open reviews, offer expiry when available and a servicing summary after disbursement |
 | `POST /v1/smes/{smeId}/loans` | Owner submits a new loan file. Returns 201 with status `submitted` and version 1 |
 | `GET /v1/smes/{smeId}/loans/{id}` | Loan with ordered status events, timestamps and any decline reason |
 | `GET` or `PUT /v1/smes/{smeId}/loans/{id}/underwriting` | Assigned lender reads or saves their own assessment. [Preview the calculation](Pilot-underwriting.md#api) before saving |

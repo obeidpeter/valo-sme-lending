@@ -117,9 +117,19 @@ const sheets = {
   pilot: ['base', 'access', 'pilot', 'credit', 'funding', 'servicing', 'lender-desk'],
 }
 
+// Keep the viewport fallback for older browsers. In newer ones the actual
+// card width in em also responds to enlarged text and split-column layouts.
+function sheet(name) {
+  if (!existsSync(join(root, 'ui', name + '.css'))) return ''
+  const source = read('ui/' + name + '.css')
+  if (name !== 'base') return source
+  const rows = read('ui/stacked-table.css')
+  return source + `\n@media (max-width: 639px) {${rows}}\n@container (max-width: 36em) {${rows}}`
+}
+
 export function styles(edition, inline = false) {
   const css = sheets[edition]
-    .map(n => (existsSync(join(root, 'ui', n + '.css')) ? read('ui/' + n + '.css') : ''))
+    .map(sheet)
     .join('\n')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s+/gm, '')

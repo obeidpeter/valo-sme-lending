@@ -584,6 +584,17 @@ def portfolio(page, mode, shot):
     page.get_by_role("link", name="Loan portfolio").click()
     expect(page.locator("h1")).to_have_text("Loan portfolio")
     filters = page.get_by_label("Show loans")
+    plan = page.locator("summary", has_text="Due in the next 30 days")
+    if mode == "review":
+        expect(plan).to_contain_text("₦90,833.52")
+        plan.click()
+        expect(page.locator("main")).to_contain_text("Days 8–30")
+        filters.select_option("week")
+        expect(page.get_by_text("No loans match this filter.")).to_be_visible()
+        filters.select_option("month")
+        expect(page.get_by_role("link", name="Buy cartons")).to_be_visible()
+    else:
+        expect(plan).to_have_count(0)
     filters.select_option("follow")
     expect(page.get_by_text("No loans match this filter.")).to_be_visible()
     filters.select_option("repaid" if mode == "review" else "review")
@@ -709,6 +720,61 @@ def check_statement(page, reference, private_note):
     return copy
 
 
+def reverse_and_correct(owner, lender, checker, reference, day):
+    reason = "The fictional payer corrected the receipt reference."
+    lender.locator("summary", has_text="Request reversal").click()
+    request = servicing_form(lender, "request_reversal")
+    request.get_by_label("Reason").fill(reason)
+    request.get_by_role("checkbox").check()
+    button(request, "Request reversal")
+    expect(lender.get_by_text("Reversal pending", exact=True)).to_be_visible()
+    expect(servicing_form(lender, "reverse")).to_have_count(0)
+    balance(lender, "₦232,500.30")
+    owner.reload()
+    balance(owner, "₦232,500.30")
+    expect(owner.locator("main")).not_to_contain_text("Reversal pending")
+    expect(owner.locator("main")).not_to_contain_text(reason)
+
+    button(checker, "Refresh")
+    checker.locator("summary", has_text="Approve reversal").click()
+    approve = servicing_form(checker, "reverse")
+    approve.get_by_role("checkbox").check()
+    check_workspace(checker, "approve-reversal")
+    button(approve, "Approve reversal")
+    balance(checker, "₦272,500.55")
+    for page in (owner, lender):
+        button(page, "Refresh")
+        balance(page, "₦272,500.55")
+        expect(page.locator("article[data-payment] .tag")).to_have_text("Reversed")
+    with owner.expect_download() as saved:
+        button(owner, "Download statement")
+    copy = saved.value.path().read_text(encoding="utf-8")
+    assert "Reversed " in copy and reference in copy and reason not in copy
+    assert "Outstanding balance  ₦272,500.55" in copy
+
+    # Both entries survive, while net receipts and principal/charge movements return to zero.
+    with lender.context.new_page() as report:
+        report.goto(lender.url.split("#")[0] + f"#/reports?from={day}&to={day}")
+        entries = export_rows(report, "Download entries", f"valo-entries-{day}-{day}.csv")
+        assert [entry[-3:] for entry in entries] == [
+            ["Receipt", reference, "40000.25"],
+            ["Reversal", reference, "40000.25"],
+        ]
+        rows = export_rows(report, "Download CSV", f"valo-loans-{day}-{day}.csv")
+        assert len(rows) == 1
+        assert rows[0][10:15] == ["40000.25", "40000.25", "0.00", "0.00", "0.00"]
+        assert rows[0][-2:] == ["250000.50", "22500.05"]
+        check_workspace(report, "reversal-report")
+
+    corrected = reference + "-C"
+    record_payment(lender, corrected, "40000.25", day)
+    button(checker, "Refresh")
+    match_payment(checker, corrected, "40000.25", day)
+    balance(checker, "₦232,500.30")
+    button(lender, "Refresh")
+    balance(lender, "₦232,500.30")
+
+
 def service_loan(owner, lender, checker, fixture, shop):
     today = datetime.now(ZoneInfo("Africa/Lagos")).date()
     # A fresh reference for each run, even on a reused disposable database.
@@ -826,13 +892,18 @@ def service_loan(owner, lender, checker, fixture, shop):
     with owner.context.new_page() as overview:
         overview.goto(owner.url.split("/loans/")[0])
         expect(overview.locator(".servicing-metrics")).to_contain_text("₦232,500.30")
+        plan = overview.locator("summary", has_text="Due in the next 30 days")
+        expect(plan).to_contain_text("₦90,833.52")
+        plan.click()
+        check_workspace(overview, "owner-repayment-plan")
         expect(overview.locator(".pilot-row").filter(has_text="Buy cartons")).to_contain_text(
             "₦50,833.27 due now"
         )
         expect(overview.locator("main")).not_to_contain_text(PROMISE)
         expect(overview.locator("main")).not_to_contain_text(note)
 
-    # The second receipt clears the first instalment and both future instalments.
+    reverse_and_correct(owner, lender, checker, first, today.isoformat())
+    # The last receipt clears the first instalment and both future instalments.
     record_payment(lender, second, "232500.30", today.isoformat())
     button(checker, "Refresh")
     payoff = match_payment(checker, second, "232500.30", today.isoformat())
@@ -844,7 +915,7 @@ def service_loan(owner, lender, checker, fixture, shop):
         page.reload()
         balance(page, "₦0")
         expect(page.get_by_text("Repaid", exact=True).first).to_be_visible()
-        expect(page.locator("article[data-payment]")).to_have_count(2)
+        expect(page.locator("article[data-payment]")).to_have_count(3)
         expect(servicing_form(page, "record")).to_have_count(0)
         expect(servicing_form(page, "follow_up")).to_have_count(0)
         if page == owner:

@@ -20,7 +20,7 @@ import {
   tag,
   tick,
 } from './widgets.mjs'
-import { amount, badge, group, time } from './pilot-views.mjs'
+import { amount, badge, group, repaymentPlan, time } from './pilot-views.mjs'
 import { date } from './funding.mjs'
 import { contextPath } from './verification.mjs'
 
@@ -36,7 +36,12 @@ function portfolioRow(loan) {
   const upcoming = loan.nextDueDate
     ? date(loan.nextDueDate) + ' · ' + amount(loan.nextDueKobo)
     : 'Paid in full'
+  const today = loan.dueKobo - loan.overdueKobo
+  const next = loan.upcoming
+  const later = next ? amount(next.amountKobo) + ' on ' + date(next.dueDate) : ''
   const attention = [
+    overdue && today > 0 && tag(amount(today) + ' due today', 'wait'),
+    loan.dueKobo && later && `<p class="small">Next · ${later}</p>`,
     loan.reviewCount && tag(loan.reviewCount + ' awaiting review', 'wait'),
     loan.needsFollowUp && tag('Follow-up due', 'wait'),
     overdue && `<p class="small">${followDate(loan)}</p>`,
@@ -47,6 +52,7 @@ function portfolioRow(loan) {
     ? `<p class="loss">${amount(loan.overdueKobo)} · ${days(loan.daysPastDue)} late</p>`
     : `<p>${upcoming}</p>`
   return `<a href="${href}" class="portfolio-loan" data-status="${loan.status}"
+    data-today="${today > 0}" data-ahead="${next?.daysAhead ?? ''}"
     data-ids="${loan.smeId} ${loan.loanId}" data-review="${loan.reviewCount}" data-follow="${loan.needsFollowUp}">
     <div><b>${esc(loan.name)}</b><p class="small">${esc(loan.purpose)} · ${loan.loanId.slice(0, 8)}</p></div>
     <div><p class="small">Outstanding</p><b>${amount(loan.outstandingKobo)}</b></div>
@@ -86,6 +92,8 @@ export function portfolioPage(loans) {
       ['follow', 'Needs follow-up'],
       ['review', 'Awaiting review'],
       ['due_today', 'Due today'],
+      ['week', 'Due in 1–7 days'],
+      ['month', 'Due in 1–30 days'],
       ['current', 'Current'],
       ['repaid', 'Repaid'],
     ],
@@ -114,6 +122,7 @@ export function portfolioPage(loans) {
   return (
     header +
     metrics +
+    repaymentPlan(loans) +
     '<section class="portfolio stack">' +
     heading +
     sorted.map(portfolioRow).join('') +
@@ -126,10 +135,13 @@ export function filterPortfolio(root) {
   const query = root.querySelector('[name="findLoan"]').value.toLowerCase().trim()
   let count = 0
   for (const row of root.querySelectorAll('.portfolio-loan')) {
-    const { status, review, follow } = row.dataset
+    const { status, review, follow, today, ahead } = row.dataset
     const include =
       selected === 'all' ||
       status === selected ||
+      (selected === 'due_today' && today === 'true') ||
+      (selected === 'week' && Number(ahead) > 0 && Number(ahead) <= 7) ||
+      (selected === 'month' && Number(ahead) > 0 && Number(ahead) <= 30) ||
       (selected === 'review' && Number(review) > 0) ||
       (selected === 'follow' && follow === 'true')
     const content = row.dataset.ids + ' ' + row.firstElementChild.textContent

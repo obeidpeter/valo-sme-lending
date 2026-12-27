@@ -37,11 +37,21 @@ For example, a ₦250,000.50 loan at 9% has a total of ₦272,500.55. Seven days
 | Total outstanding | ₦272,500.55 | ₦232,500.30 |
 | Arrears | ₦90,833.52 | ₦50,833.27 |
 
-**Due now** includes unpaid amounts due today. **In arrears** counts only amounts due before today. Days past due run from the oldest unpaid due date. The server calculates these values on read, so refresh after a date change.
+**Due now** adds unpaid amounts due today to the arrears once. The API calls this `dueKobo`. **In arrears** counts only amounts due before today. Days past due run from the oldest unpaid due date. The server calculates these values on read, so refresh after a date change.
 
-On an overdue loan, record a private contact, promise to pay or escalation and a follow-up date. The **Needs follow-up** filter includes loans in arrears with no follow-up scheduled or one due today or earlier. Clearing the arrears removes the loan from that queue and keeps the notes. The pilot sends no notices and makes no automatic default decision.
+On the applications page, expand **Due in the next 30 days** for the selected business. The lender portfolio shows the total across all assigned loans. The first week covers tomorrow through day 7. The second amount covers days 8 through 30. The date table groups unpaid instalments by Lagos date. Neither period includes arrears or amounts already due today. Pending receipts have no effect on these figures.
+
+Use **Due today**, **Due in 1–7 days** or **Due in 1–30 days** to find the relevant loans. An overdue loan can also appear in these filters when it has another unpaid instalment in that period. The summary includes `asOf` and `upcoming`, either null or the next unpaid instalment within the future window with `dueDate`, `amountKobo` and `daysAhead`. The fixed 30-day spacing permits one such instalment per loan.
+
+On an overdue loan, record a private contact, promise to pay or escalation and a follow-up date. The **Needs follow-up** filter includes loans in arrears with no follow-up scheduled, one due today or earlier, an open promise due today or a broken promise. A later contact cannot hide a broken promise. Clearing the arrears removes the loan from that queue and keeps the notes. The pilot sends no notices and makes no automatic default decision.
 
 [Underwriting](Pilot-underwriting.md) reserves the largest remaining instalment. Paying off a loan releases that commitment. A reversal can restore it and invalidate an assessment in progress.
+
+## Print or save a statement
+
+Choose **Download statement** for a UTF-8 text file or **Print statement** for a printable copy. Both roles see the borrower copy with the schedule, original terms, current balance, confirmed payment references, allocation split and completed reversals. A proposed reversal has no effect until approved. Private follow-up details, operator names, dispute reasons and pending receipts stay out of the copy.
+
+Valo rechecks the signed-in account, loan access and statement figures before preparing the file. If the figures changed, refresh, check the new balance and try again. Store any downloaded or printed copies securely. Signing out cannot withdraw copies already saved.
 
 ## API
 

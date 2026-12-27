@@ -322,7 +322,13 @@ test('Valo-Demo.html and Valo-Evidence.js are what the sources build', needsEsbu
   const saved = source
   const page = await demo()
   const pages = await evidence()
-  assert.ok(page === saved('Valo-Demo.html'), 'Run node bundle.mjs and commit Valo-Demo.html')
+  const previous = saved('Valo-Demo.html')
+  if (page !== previous) {
+    let i = 0
+    while (page[i] === previous[i]) i++
+    const reason = 'Run node bundle.mjs and commit Valo-Demo.html. First difference at ' + i
+    assert.fail(reason + ' near ' + JSON.stringify(page.slice(Math.max(0, i - 20), i + 55)))
+  }
   assert.ok(pages === saved('Valo-Evidence.js'), 'Run node bundle.mjs and commit Valo-Evidence.js')
   // One build stamps both files, so the page can refuse a second file from another build.
   const stamp = pages.match(/ValoEvidence\.pair='([0-9a-f]{12})'/)?.[1]

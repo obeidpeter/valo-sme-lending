@@ -54,7 +54,7 @@ sudo systemctl enable --now nginx
 sudo systemctl reload nginx
 ```
 
-The proxy uses TLS 1.2 or 1.3, HSTS for one year and a five MiB body ceiling. It streams uploads and disables caching and automatic retries. Both nginx access and request error logs are suppressed for these virtual hosts because standard formats can capture OAuth callback codes. Use the application's structured telemetry, host metrics and an independent HTTPS monitor. Check upstream gateways for request logging, temporary files and body capture too. The app's separate readiness, liveness and metrics listener stays on the host.
+The proxy uses TLS 1.2 or 1.3, HSTS for one year and a five MiB body ceiling. It streams uploads, disables proxy caching and avoids automatic retries. The application serves precompressed Brotli and gzip variants for large static text files. Static assets use private cache revalidation with a distinct ETag for each encoding. The HTML shell, login, API, document and query responses use `no-store`. Keep upstream compression off for private responses. Both nginx access and request error logs are suppressed for these virtual hosts because standard formats can capture OAuth callback codes. Use the application's structured telemetry, host metrics and an independent HTTPS monitor. Check upstream gateways for request logging, temporary files and body capture too. The app's separate readiness, liveness and metrics listener stays on the host.
 
 ## Controlled rollout
 
