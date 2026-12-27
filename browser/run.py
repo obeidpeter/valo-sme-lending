@@ -30,7 +30,7 @@ def note(title, line):
 with TemporaryDirectory() as tmp:
     demo = Path(tmp) / "Valo-Demo.html"
     subprocess.run(["node", "bundle.mjs", str(demo)], cwd=root, check=True)
-    # The optional 3D file sits beside the demo, exactly as it does in a download.
+    # The build wrote the evidence pages beside the demo. The optional 3D file joins them, as in a download.
     if (root / "Valo-Tour.js").exists():
         (Path(tmp) / "Valo-Tour.js").write_bytes((root / "Valo-Tour.js").read_bytes())
     (Path(tmp) / "ethereum").symlink_to(root / "ethereum")

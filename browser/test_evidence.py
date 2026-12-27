@@ -2,8 +2,11 @@
 
 import json
 import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from common import (
+    DEMO,
     ROOT,
     WIDTHS,
     Suite,
@@ -476,4 +479,102 @@ with chromium() as b:
             s.check(f"{name} targets are at least 44px tall at {w}", not small, small)
             shot(page, f"{name}-{w}", full=True)
         page.context.close()
+
+    # ---- These pages are the demo's second file ----
+    FILE = "Valo-Evidence.js"
+    pages = (DEMO.parent / FILE).read_text(encoding="utf-8")
+    stamp = re.search(r"ValoEvidence\.pair='([0-9a-f]{12})'", pages)
+    s.check(
+        "The page and its second file carry the same build stamp",
+        bool(stamp) and f"VALO_PAIR='{stamp[1]}'" in DEMO.read_text(encoding="utf-8"),
+    )
+    page = open_demo(b)
+    held = page.evaluate("[typeof ValoEvidence, typeof VALO_DATA]")
+    enter(page)
+    go(page, "routes")
+    s.check(
+        "The second file is read when an evidence page is opened, not before",
+        held == ["undefined", "undefined"]
+        and page.evaluate("[typeof ValoEvidence, typeof VALO_DATA]") == ["function", "object"]
+        and h1(page) == "Who provides funding? What counts as evidence?"
+        and page.locator('script[src="Valo-Evidence.js"]').count() == 1,
+        [held, h1(page)],
+    )
+    for name in ("lab", "triage", "facilities", "decisions", "routes"):
+        go(page, name)
+    s.check(
+        "It is read once, however many of its pages are opened",
+        page.locator('script[src="Valo-Evidence.js"]').count() == 1 and not page.problems,
+        page.problems,
+    )
+    page.context.close()
+
+    def alone(change=None):
+        """Opens a copy of the demo in its own folder. change edits the second file, or None leaves it out."""
+        tmp = TemporaryDirectory()
+        (Path(tmp.name) / "Valo-Demo.html").write_bytes(DEMO.read_bytes())
+        if change:
+            (Path(tmp.name) / FILE).write_text(change(pages), encoding="utf-8")
+        page = b.new_context(viewport={"width": 390, "height": 844}).new_page()
+        page.set_default_timeout(6000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto((Path(tmp.name) / "Valo-Demo.html").as_uri() + "#/library/triage")
+        page.locator("#root h1").wait_for()
+        return tmp, page, errors
+
+    tmp, page, errors = alone()
+    public = page.locator("#root").inner_text()
+    page.goto(page.url.split("#")[0] + "#/")
+    page.locator('[data-act="try"]:visible').first.click()
+    page.locator(".work").wait_for()
+    home = h1(page)
+    go(page, "lab")
+    inside = page.locator("#workspace").inner_text()
+    go(page, "loan")
+    s.check(
+        "Without the second file its pages say what is missing, and the rest of the demo works",
+        all(
+            "kept in Valo-Evidence.js" in t
+            and "was not found beside this page" in t
+            and "reload" in t
+            for t in (public, inside)
+        )
+        and "These pages are in a second file" in public
+        and "Return to the start" in public
+        and home == "Which offer suits this order?"
+        and h1(page) == "Compare both quotes"
+        and overflow(page) <= 0
+        and not errors,
+        [public[:200], inside[:200], home, h1(page), errors],
+    )
+    page.context.close()
+    tmp.cleanup()
+    tmp, page, errors = alone(lambda t: t.replace(stamp[1], "0" * 12))
+    words = page.locator("#root").inner_text()
+    s.check(
+        "A second file from another build is refused, not run",
+        "belongs to another version of the demo" in words
+        and page.evaluate("typeof VALO_DATA") == "object"
+        and page.locator(".shelf").count() == 0
+        and not errors,
+        [words[:300], errors],
+    )
+    page.context.close()
+    tmp.cleanup()
+    tmp, page, errors = alone(
+        lambda t: t.replace(
+            "globalThis.ValoEvidence=given=>{",
+            "globalThis.ValoEvidence=given=>{throw Error('broken');",
+            1,
+        )
+    )
+    words = page.locator("#root").inner_text()
+    s.check(
+        "A second file that cannot start leaves the same plain page",
+        "could not start" in words and "These pages are in a second file" in words and not errors,
+        [words[:300], errors],
+    )
+    page.context.close()
+    tmp.cleanup()
 s.done()

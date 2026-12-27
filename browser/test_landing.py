@@ -472,7 +472,10 @@ with chromium() as b:
                 "Remember this demo on this device",
                 "What stays",
                 "sent anywhere",
-                "only when you press Load",
+                "nothing from anywhere else",
+                "the evidence and research pages when you open one of them",
+                "the 3D scene when you press Load",
+                "copies of its pictures if your browser cannot show",
                 "past request receipts",
                 "It is in this tab only",
             )

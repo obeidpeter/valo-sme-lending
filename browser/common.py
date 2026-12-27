@@ -109,9 +109,15 @@ def sample(page, stage):
     page.wait_for_function('!document.querySelector("#modal").open')
 
 
+# The evidence and research pages are the demo's second file, read when one of them is first opened.
+SHELF = ("lab", "triage", "facilities", "routes", "decisions")
+
+
 def go(page, name):
     page.evaluate("p => { location.hash = '#/app/' + p }", name)
     page.wait_for_timeout(80)
+    if name.split("/")[0] in SHELF:
+        page.locator("#workspace .shelf, #workspace .notice.bad").first.wait_for()
 
 
 def enter(page, who="sme", stage="offers"):

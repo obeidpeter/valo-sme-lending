@@ -13,7 +13,7 @@ Five people can show you which words and steps cause trouble. Five people cannot
 - [ ] The founder has approved running the study.
 - [ ] You have one build to test. Write its commit or file date in each row.
 - [ ] You have a lower-cost Android phone and a laptop. Clear Valo’s saved data before each session.
-- [ ] The phone can open the demo. A phone cannot reach the local server, and its file viewer may not run the page. Ask the founder to approve a private web address for `Valo-Demo.html`, `Valo-Tour.js` and the `ethereum` folder. Take it down after the last session.
+- [ ] The phone can open the demo. A phone cannot reach the local server, and its file viewer may not run the page. Ask the founder to approve a private web address for `Valo-Demo.html`, `Valo-Evidence.js`, `Valo-Tour.js` and the `ethereum` and `assets` folders. Take it down after the last session.
 - [ ] You have read the script aloud once.
 - [ ] A second person can take notes. The person who speaks should not also write.
 

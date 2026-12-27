@@ -252,6 +252,12 @@ export const app = {
     }
     const root = $('#root')
     const r = app.route
+    // The demo keeps some pages in a second file. It must be in place before the page is chosen.
+    const more = app.host.extra?.(r)
+    if (more) {
+      await more
+      if (r !== app.route) return // The visitor opened another page while the file was being read.
+    }
     let html
     let title
     if (r.view === 'app' && app.role) {

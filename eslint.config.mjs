@@ -41,7 +41,6 @@ const unbundled = [
   ],
   ['ExportNamedDeclaration > ClassDeclaration', 'Export a function or a constant.'],
   ['ImportDefaultSpecifier', 'Use a named import.'],
-  ['ImportNamespaceSpecifier', 'Use a named import.'],
   ['ImportExpression', 'Use a static import.'],
 ].map(([selector, fix]) => ({ selector, message: 'The bundler does not support this. ' + fix }))
 
@@ -49,6 +48,10 @@ const unbundled = [
 const lookbehind = {
   selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]',
   message: 'No look-behind in a pattern: Safari before 16.4 cannot parse it.',
+}
+const staticBlock = {
+  selector: 'StaticBlock',
+  message: 'No static block in a class: Safari before 16.4 cannot parse it.',
 }
 
 const shared = {
@@ -91,7 +94,7 @@ export default [
     plugins: { bundler },
     rules: {
       'bundler/template-lines': 'error',
-      'no-restricted-syntax': ['error', ...unbundled, lookbehind],
+      'no-restricted-syntax': ['error', ...unbundled, lookbehind, staticBlock],
     },
   },
   {

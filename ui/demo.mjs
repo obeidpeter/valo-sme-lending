@@ -1,10 +1,13 @@
 // The browser demo. Every role is a persona on one saved example in this browser. It is not a security boundary.
 // The authenticated local edition uses local.mjs and never loads this file.
 import { users, seed, change, project, businesses } from '../engine.mjs'
+import * as engine from '../engine.mjs'
 import { createStore, KEY, CLEARED, conflictText, blockedText } from './store.mjs'
 import { samples } from './guide.mjs'
 import { app, start, menus } from './app.mjs'
-import { btn, date, notice, link, ico } from './kit.mjs'
+import * as frame from './app.mjs'
+import { btn, date, notice, link, ico, logo } from './kit.mjs'
+import * as kit from './kit.mjs'
 import './landing.mjs'
 import './access.mjs'
 import './info.mjs'
@@ -12,9 +15,7 @@ import './owner.mjs'
 import './lender.mjs'
 import './treasury.mjs'
 import './operations.mjs'
-import { reading } from './library.mjs'
 import './tour.mjs'
-import { portfolioView } from '../portfolio.mjs'
 const VISIT = 'valo-visit'
 const area = name => {
   try {
@@ -82,9 +83,60 @@ const host = {
     return s
   },
   data(name) {
-    return name === 'facilities' ? portfolioView(visit.role || 'guest') : globalThis.VALO_DATA[name]
+    return name === 'facilities'
+      ? shelf.facilities(visit.role || 'guest')
+      : globalThis.VALO_DATA[name]
+  },
+  // Returns a promise while the second file is being read for a page that needs it.
+  extra(r) {
+    const wanted = r.view === 'library' || (r.view === 'app' && SHELF.includes(r.page))
+    return wanted && shelf === undefined ? (reading ??= readShelf()) : null
   },
 }
+// The evidence and research pages are a second file, so the first view stays small. The browser reads it from
+// the folder this page came from, the first time one of those pages is opened. Nothing typed goes with the request.
+const SHELF = ['lab', 'triage', 'facilities', 'routes', 'decisions']
+const FILE = 'Valo-Evidence.js'
+/** @type {any} What the file gave, or false when it could not be used. */
+let shelf
+let reading
+// Without the file its pages still open, and say what is missing.
+const absent = why => {
+  shelf = false
+  const title = 'These pages are in a second file'
+  const text = `<p>The evidence and research pages are kept in <b>${FILE}</b>. ${why} Put the ${FILE} that came with this page into the same folder, then reload.</p>`
+  const page = () => ({ title, sub: '', body: notice(text, 'bad') })
+  app.use({
+    pages: { common: Object.fromEntries(SHELF.map(k => [k, page])) },
+    views: {
+      library: () => ({
+        title,
+        html: `<main class="plain" id="workspace">${logo()}<h1 tabindex="-1">${title}</h1>${text}<p><a class="btn" href="#/">Return to the start</a></p></main>`,
+      }),
+    },
+  })
+}
+const readShelf = () =>
+  new Promise(done => {
+    const file = document.createElement('script')
+    file.src = FILE
+    file.onload = file.onerror = () => {
+      const make = globalThis.ValoEvidence
+      // Each build stamps both files. A second file from another build is refused, not run.
+      if (!make) absent('That file was not found beside this page.')
+      else if (make.pair !== globalThis.VALO_PAIR)
+        absent('The copy beside this page belongs to another version of the demo.')
+      else
+        try {
+          shelf = make({ engine, app: frame, kit })
+        } catch (e) {
+          console.error(e)
+          absent('The copy beside this page could not start.')
+        }
+      done(null)
+    }
+    document.head.append(file)
+  })
 // Opens a saved or new example as one persona. Access screens call this after their own checks.
 app.enter = async ({
   slot = 'tour',
@@ -180,7 +232,6 @@ const saving = () =>
       ? notice(blockedText, 'bad')
       : `<label class="check"><input type="checkbox" data-input="keep" ${store.remembered ? 'checked' : ''}><span>Remember this demo on this device</span></label><p class="small" role="status">${store.remembered ? 'Saved in this browser. Anyone who uses this browser profile can open it.' : 'This demo will close when you leave this tab.'}</p>`
 app.use({
-  views: { library: reading },
   inputs: {
     keep(el, ev) {
       if (ev.type === 'input') return

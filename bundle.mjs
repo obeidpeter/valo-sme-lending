@@ -2,9 +2,11 @@
 // The local server calls script() and styles() when it starts, so nothing here may need an install.
 // Building Valo-Demo.html also removes spaces and comments with esbuild, a development tool: run npm ci first.
 //
-// Supported syntax: named imports from relative .mjs files, and `export const|let|function|async function`
-// declarations with one name each. Imports, exports and comments are found by line, so no line inside a
-// template string may start with import, export, // or /*. ESLint checks all of this (eslint.config.mjs).
+// Supported syntax: named imports and `import * as name` from relative .mjs files, and
+// `export const|let|function|async function` declarations with one name each. Imports, exports and comments
+// are found by line, so no line inside a template string may start with import, export, // or /*.
+// ESLint checks all of this (eslint.config.mjs).
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -27,10 +29,13 @@ export const slim = code =>
 const id = file => '$' + file.replace(/\W+/g, '_')
 
 // Each module becomes `const $path=(()=>{ … return {its exports} })();`, after the modules it imports.
-export function script(entry) {
+// given names modules that another script already holds: file → the expression that stands for its exports.
+// Those are not joined in again, so both scripts share one copy.
+export function script(entry, given = {}, joined = []) {
   const done = new Map()
   const out = []
   function add(file) {
+    if (Object.hasOwn(given, file)) return given[file]
     if (done.has(file)) {
       if (!done.get(file)) throw Error('Import cycle at ' + file)
       return id(file)
@@ -42,6 +47,10 @@ export function script(entry) {
       .replace(
         /^import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"][ \t]*;?/gm,
         (_, list, path) => `const {${list.replace(/\s+as\s+/g, ':')}}=${add(from(path))};`,
+      )
+      .replace(
+        /^import\s*\*\s*as\s+([\w$]+)\s*from\s*['"](\.[^'"]+)['"][ \t]*;?/gm,
+        (_, name, path) => `const ${name}=${add(from(path))};`,
       )
       .replace(/^import\s*['"](\.[^'"]+)['"][ \t]*;?/gm, (_, path) => {
         add(from(path))
@@ -57,6 +66,7 @@ export function script(entry) {
     )
     if (/^export\s/m.test(code)) throw Error('Unsupported export in ' + file)
     out.push(`const ${id(file)}=(()=>{\n${slim(code)}\nreturn {${names.join(',')}}\n})();`)
+    joined.push(file)
     done.set(file, 'done')
     return id(file)
   }
@@ -142,8 +152,39 @@ const inlineSafe = code => {
   return code.replace(/<\/script/gi, '<\\/script')
 }
 
+// The demo is two files. Valo-Demo.html is the page. Valo-Evidence.js holds the evidence and research pages with
+// their saved results, and the page reads it when one of them is first opened, so the first view stays small.
+// The second file uses these modules of the first instead of bringing its own copies.
+const held = { 'engine.mjs': 'given.engine', 'ui/app.mjs': 'given.app', 'ui/kit.mjs': 'given.kit' }
+let pieces
+const build = () =>
+  (pieces ??= (async () => {
+    const min = await minifier()
+    const first = []
+    const second = []
+    const main = inlineSafe(min.js(script('ui/demo.mjs', {}, first)))
+    const pages = script('ui/evidence.mjs', held, second)
+    const twice = second.filter(f => first.includes(f))
+    if (twice.length)
+      throw Error(
+        `Both demo files would hold their own copy of ${twice.join(', ')}. Add it to the modules the second file is given.`,
+      )
+    const saved = { lab: data('lab'), triage: data('triage'), holdout: data('holdout') }
+    const extra = min.js(
+      `globalThis.VALO_DATA=${JSON.stringify(saved)};\nglobalThis.ValoEvidence=given=>{\n${pages}\nreturn ${id('ui/evidence.mjs')}\n};`,
+    )
+    // Both files carry this stamp. The page refuses a second file from another build instead of failing inside it.
+    const pair = createHash('sha256').update(main).update(extra).digest('hex').slice(0, 12)
+    return { min, main, extra, pair }
+  })())
+
+export async function evidence() {
+  const { extra, pair } = await build()
+  return `${extra}\nglobalThis.ValoEvidence.pair='${pair}';\n`
+}
+
 export async function demo() {
-  const min = await minifier()
+  const { min, main, pair } = await build()
   const { landing } = await import(pathToFileURL(join(root, 'ui/landing.mjs')).href)
   // The landing page carries its own pictures. Scripts read them from there, so nothing is embedded twice.
   const embed = html =>
@@ -151,10 +192,8 @@ export async function demo() {
       /srcset="(assets\/[\w-]+\.avif)"/g,
       (_, f) => `srcset="data:image/avif;base64,${b64(f)}"`,
     )
-  const safe = x => JSON.stringify(x).replaceAll('<', '\\u003c')
   const art = `globalThis.VALO_ART={podium:'data:image/avif;base64,${b64('assets/podium.avif')}'};`
-  const saved = { lab: data('lab'), triage: data('triage'), holdout: data('holdout') }
-  const code = `${art}\nglobalThis.VALO_DATA=${safe(saved)};\n${inlineSafe(min.js(script('ui/demo.mjs')))}`
+  const code = `${art}\nglobalThis.VALO_PAIR='${pair}';\n${main}`
   const boot =
     "if(location.hash.startsWith('#/')&&location.hash.length>2)document.documentElement.classList.add('booting')"
   return read('ui/page.html')
@@ -179,5 +218,9 @@ export const local = () =>
     .replace('<!--first-->', '')
     .replace('<!--script-->', '<script src="/app.js"></script>\n<script src="/check.js"></script>')
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  writeFileSync(process.argv[2] || join(root, 'Valo-Demo.html'), await demo())
+// node bundle.mjs [page]   writes the page and, beside it, the second file.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const page = process.argv[2] || join(root, 'Valo-Demo.html')
+  writeFileSync(page, await demo())
+  writeFileSync(join(dirname(page), 'Valo-Evidence.js'), await evidence())
+}

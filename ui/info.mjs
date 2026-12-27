@@ -65,7 +65,7 @@ app.use({
         ],
         [
           'Does anything leave this browser?',
-          'No. Nothing you type or choose is sent anywhere, and the demo fetches nothing on its own. The 3D scene is a second file. The browser reads it from the folder this page came from, and only when you press Load: from your disk if you opened the page as a file, over the network if a web address served it. A link to another site opens only when you press it.',
+          'No. Nothing you type or choose is sent anywhere. The page reads three things from the folder it came from, and nothing from anywhere else: the evidence and research pages when you open one of them, the 3D scene when you press Load, and copies of its pictures if your browser cannot show the ones built into this file. It reads them from your disk if you opened the page as a file, and over the network if a web address served it. A link to another site opens only when you press it.',
         ],
         [
           'What about the local edition?',

@@ -8,7 +8,7 @@ Valo helps a small shop answer one question before it borrows: will the next sto
 
 ## Try it
 
-[Download the project ZIP](https://github.com/obeidpeter/valo-sme-lending/archive/refs/heads/main.zip), extract it and open **Valo-Demo.html**. It is one file and works offline. Keep it next to `Valo-Tour.js` and the `ethereum` folder if you want the 3D scene and the full receipt lab.
+[Download the project ZIP](https://github.com/obeidpeter/valo-sme-lending/archive/refs/heads/main.zip), extract it and open **Valo-Demo.html**. It works offline. Leave it in the extracted folder: the evidence and research pages are in `Valo-Evidence.js`, the 3D scene is in `Valo-Tour.js` and the full receipt lab is in the `ethereum` folder. Without the first two the page still opens and says which file it could not find.
 
 - **Try the demo** opens the owner's workspace with two offers. No form, no account.
 - **Demo login** walks through a sign-in with a fictional profile and a sample code. The code is a prop. It protects nothing, and no page asks for a password, email, identity number, bank login, document or wallet key.
@@ -74,7 +74,8 @@ The affordability rule is not a probability of default. A person makes every dec
 | `engine.mjs` | Every rule and calculation: money, lifecycle, permissions, what each role can see, samples |
 | `ui/` | Screens, one file per area. `demo.mjs` starts the browser demo, `local.mjs` the authenticated edition |
 | `server.mjs`, `schema.sql` | Loopback service, sessions, idempotent requests, journal pairs |
-| `bundle.mjs` | Builds `Valo-Demo.html` and the pages the server sends. No dependencies |
+| `bundle.mjs` | Builds the browser demo and the pages the server sends. No dependencies when the server uses it |
+| `Valo-Demo.html`, `Valo-Evidence.js` | The built browser demo: the page, and the evidence and research pages it reads when one is opened |
 | `portfolio.mjs` | Three isolated sample facilities and their totals |
 | `tour/`, `Valo-Tour.js` | Source and built file of the optional 3D scene |
 | `ethereum/` | Local Ethereum receipt lab with its own 18 checks |
@@ -99,7 +100,7 @@ Then:
     node ethereum/run.mjs
     python3 browser/run.py
 
-`npm run lint` checks formatting, lint rules and types. `node --test` runs the rules and confirms that `Valo-Demo.html` matches the sources. `node bundle.mjs` rebuilds that file. `browser/run.py loading` runs one suite. `CHROME_BIN` names a Chromium to use instead of the one Playwright installs. `VALO_ENGINE=firefox python3 browser/test_engines.py` runs the core journey in Firefox, and `webkit` in the engine behind Safari. Recorded results are in `qa/`.
+`npm run lint` checks formatting, lint rules and types. `node --test` runs the rules and confirms that `Valo-Demo.html` and `Valo-Evidence.js` match the sources. `node bundle.mjs` rebuilds both. `browser/run.py loading` runs one suite. `CHROME_BIN` names a Chromium to use instead of the one Playwright installs. `VALO_ENGINE=firefox python3 browser/test_engines.py` runs the core journey in Firefox, and `webkit` in the engine behind Safari. Recorded results are in `qa/`.
 
 GitHub runs all of this on every pull request: see `.github/workflows/checks.yml`.
 
