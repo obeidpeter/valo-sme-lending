@@ -15,7 +15,7 @@ Use a restricted staging copy with fictional data. Keep its URL, credentials, do
 | ID | Action | Pass condition |
 | --- | --- | --- |
 | A1 | Onboard the new applicant. Switch between the two established owners, then return to the first account. | Each sees only its own businesses, loans and documents. The saved profile survives sign-out. |
-| A2 | Submit a new loan, then try approval before [verification](Pilot-verification.md). Request a correction and replace a document. | Approval is blocked. The latest upload needs a fresh review. The owner sees the requested correction. |
+| A2 | Check a 9% example, switch to 12% and submit a new loan. Try approval before [verification](Pilot-verification.md). Request a correction and replace a document. | Changing the illustration has no effect on the request. Approval is blocked. The latest upload needs a fresh review. The owner sees the requested correction. |
 | A3 | Review all five documents. Preview a failing [credit assessment](Pilot-underwriting.md), then use values supported by the fictional statement. | A failing assessment blocks approval. A current passing assessment from the deciding reviewer permits approval. |
 | A4 | Check the invoice, issue an [offer](Pilot-funding.md), switch to the applicant, accept and sign. Download the agreement. | Supplier, principal, charge, repayments and representative agree with the reviewed evidence and the signed copy. |
 | A5 | Prepare the payment as the issuing lender. Attempt release as that lender. Switch to the checker and release once. | The issuer cannot release. All three accounts see the same simulated reference. Refreshing leaves one payment and one schedule. |

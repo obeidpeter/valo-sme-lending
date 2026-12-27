@@ -30,6 +30,10 @@
   font-weight: 600;
   color: var(--pine);
 }
+/* The fixed-width comparison column only applies to side-by-side cells. */
+.routes-prose .table tbody th[scope='row'] {
+  width: auto;
+}
 .table td,
 .table td.num {
   display: flex;

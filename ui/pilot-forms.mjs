@@ -1,6 +1,9 @@
 // Form values never leave the page until submission. The API independently
 // validates every operation, including amounts and document content.
+import { repaymentTerms } from '../pilot-terms.mjs'
 import { chargeBps, whole } from './credit.mjs'
+import { amount } from './pilot-views.mjs'
+import { pair, pairs } from './widgets.mjs'
 
 export function principal(value) {
   const match = /^₦?\s*(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/.exec(value.trim())
@@ -9,6 +12,26 @@ export function principal(value) {
   if (!Number.isSafeInteger(kobo) || kobo < 1)
     throw Error('Enter an amount from ₦0.01 to ₦90,071,992,547,409.91.')
   return kobo
+}
+
+// Sample rates never form part of a submission, an assessment or an offer.
+export function exampleCosts(value, rate) {
+  if (!rate) return ''
+  if (!value.trim()) return 'Enter an amount above to see an example.'
+  try {
+    const requested = principal(value)
+    const bps = chargeBps(rate)
+    const terms = repaymentTerms(requested, bps)
+    if (!terms) return 'This example is too large to calculate. Try a smaller amount.'
+    return pairs(
+      pair('Amount requested', amount(requested)),
+      pair('Flat charge at ' + bps / 100 + '%', amount(terms.chargeKobo)),
+      pair('Total to repay', '<strong>' + amount(terms.totalKobo) + '</strong>'),
+      terms.instalmentsKobo.map((kobo, i) => pair('Day ' + (i + 1) * 30, amount(kobo))),
+    )
+  } catch {
+    return 'Check the amount and example rate to see the repayments.'
+  }
 }
 
 function problem(field) {

@@ -1,4 +1,5 @@
 import { assess, maxBps } from '../engine.mjs'
+import { repaymentTerms } from '../pilot-terms.mjs'
 import { requireThat } from './validation.mjs'
 
 // The statement combines non-trading credits in one column. The engine subtracts
@@ -34,22 +35,13 @@ function repayments(principalKobo, rateBps) {
     400,
     'Enter a 90-day charge between 1% and 12% in whole basis points.',
   )
-  const principal = BigInt(principalKobo)
-  const charge = (principal * BigInt(rateBps) + 5000n) / 10000n
-  const total = principal + charge
+  const terms = repaymentTerms(principalKobo, rateBps)
   requireThat(
-    total <= BigInt(Number.MAX_SAFE_INTEGER),
+    terms !== null,
     400,
     'The total repayment is too large to represent exactly. Review the principal and charge.',
   )
-  const first = (total + 1n) / 3n
-  const instalmentsKobo = [Number(first), Number(first), Number(total - 2n * first)]
-  return {
-    chargeKobo: Number(charge),
-    totalKobo: Number(total),
-    instalmentsKobo,
-    peakKobo: Math.max(...instalmentsKobo),
-  }
+  return terms
 }
 
 // Affordability for a human reviewer. Reserve other pilot approvals separately

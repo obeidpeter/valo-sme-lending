@@ -91,7 +91,7 @@ In the API shell run `npm run backend:start`. The server listens on `127.0.0.1` 
 ### First browser session
 
 1. Open `PILOT_ORIGIN` and select **Sign in** as the owner. Choose a fictional display name and acknowledge the pilot limits. Check the name before saving. The profile is permanent in this interface.
-2. Select **Add business** and expand **Business ID** to find the UUID for the coordinator. Select **New application**, enter an amount in naira, describe the inventory, confirm sharing and submit.
+2. Select **Add business** and expand **Business ID** to find the UUID for the coordinator. Select **New application** and enter an amount in naira. Open **Estimate repayments before applying** to explore a sample 90-day flat charge, the total and three instalments. The sample rate stays in the browser. The lender sets the charge after reviewing the file. Describe the inventory, confirm sharing and submit. Expand **Application ID** on the saved record to find the full reference.
 3. In the operator shell set `SME_ID` to that UUID. Run `npm run backend:admin -- grant "$REVIEWER_SUBJECT" "$SME_ID"`. This grants the lender access to **the business documents and all current and future applications** for that business.
 4. In another browser profile sign in as the lender using MFA. Save a fictional display name and institution. Select **Refresh** if the business was assigned after sign-in.
 5. Follow the [document review walkthrough](Pilot-verification.md#walk-through-a-review) with the two profiles. Open the application, select **Start review** and complete the [credit assessment](Pilot-underwriting.md) before approving. The owner can refresh to see the outcome and any decline reason.

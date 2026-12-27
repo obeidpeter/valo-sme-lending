@@ -93,7 +93,7 @@ The demo is written for Safari 15.4, Chrome and Edge 105, and Firefox 121. Those
 
 The hosted pilot also runs the complete PostgreSQL browser journey in Chromium, Firefox and WebKit. Use `PILOT_ENGINES=chromium,firefox,webkit npm run test:pilot` after the [pilot test setup](Pilot-backend.md#try-the-tests-first). For one engine, set `PILOT_ENGINES` to just its name.
 
-The labelled rows in `ui/stacked-table.css` are shared by the phone media query and the container query in `bundle.mjs`. The container uses the width available for the current text size. `python3 browser/run.py large_text` doubles the table text at six viewport widths. Keep both the phone fallback and the original unscaled reflow tests.
+The labelled rows in `ui/stacked-table.css` are shared by the phone media query and the container query in `bundle.mjs`. The container uses the width available for the current text size. `python3 browser/run.py large_text` doubles the table text at six viewport widths. The pilot browser journey uses the same `browser/large-table-text.js` measurement in each engine. It checks that the text actually doubles and flags clipped cells. Keep both the phone fallback and the original unscaled reflow tests.
 
 ## Long lines
 

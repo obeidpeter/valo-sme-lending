@@ -4,7 +4,7 @@ import { fundingPage, saveFunding } from './funding.mjs'
 import { controlsPage, filterDesk, operationsPage, saveControls } from './lender-desk.mjs'
 import { caseFields, casePage, collectionsPage, saveCase } from './collections.mjs'
 import { reportPath, reportsPage } from './reports.mjs'
-import { principal, validate } from './pilot-forms.mjs'
+import { exampleCosts, principal, validate } from './pilot-forms.mjs'
 import { prepareOutput } from './pilot-outputs.mjs'
 import { filterPortfolio, portfolioPage, saveServicing, servicingPage } from './servicing.mjs'
 import { checklist, closeScan, preview, saveVerification } from './verification.mjs'
@@ -451,6 +451,7 @@ document.addEventListener('submit', async event => {
     }
   } catch (error) {
     if (version === page && !signedOut(error)) {
+      if (error.status === 404) return lostAccess()
       errorBox.textContent = error.message
       errorBox.hidden = false
       errorBox.tabIndex = -1
@@ -464,12 +465,19 @@ document.addEventListener('submit', async event => {
   }
 })
 
+function showExample(form) {
+  const output = form.querySelector('#example-costs')
+  const { amount, sampleRate } = form.elements
+  output.innerHTML = exampleCosts(amount.value, sampleRate.value)
+}
+
 document.addEventListener('input', event => {
   const input = event.target
   if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
     if (input.form?.dataset.form) validate(input.form, false)
   }
   if (!(input instanceof HTMLInputElement)) return
+  if (input.name === 'amount' && input.form?.dataset.form === 'loan') showExample(input.form)
   if (input.name === 'findApplication') view.filterApplications(root)
   if (input.name === 'deskQuery') filterDesk(root)
   if (input.name === 'findLoan') filterPortfolio(root)
@@ -478,6 +486,7 @@ document.addEventListener('input', event => {
 document.addEventListener('change', event => {
   const target = event.target
   if (!(target instanceof HTMLSelectElement)) return
+  if (target.name === 'sampleRate') showExample(target.form)
   if (target.name === 'caseAction') caseFields(target.form)
   if (target.name === 'category') {
     if (location.hash.startsWith('#/collections'))
@@ -508,7 +517,7 @@ async function exportFile(button, action) {
       const fields = new FormData(panel)
       const changed = fields.get('from') !== from || fields.get('to') !== to
       if (changed || fields.get('reportBusiness') !== (smeId || ''))
-        throw Error('Run report to apply the selected business and dates before downloading.')
+        throw Error('Run report to apply the selected business and dates before exporting.')
     }
     const deliver = await prepareOutput(api, current, action)
     if (page !== version) return
@@ -569,6 +578,7 @@ document.addEventListener('click', async event => {
     try {
       await preview(api, event.target.closest('[data-act]'), current)
     } catch (error) {
+      if (error.status === 404) return lostAccess()
       signedOut(error)
     }
   }

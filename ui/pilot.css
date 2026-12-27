@@ -88,7 +88,7 @@ footer.pilot-width {
   width: min(640px, 100%);
   margin: 0 auto;
 }
-.pilot-picker code {
+main.pilot-width code {
   font: 14px var(--mono);
   user-select: all;
 }

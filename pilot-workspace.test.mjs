@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { chargeBps, whole } from './ui/credit.mjs'
-import { principal } from './ui/pilot-forms.mjs'
+import { exampleCosts, principal } from './ui/pilot-forms.mjs'
 import { applications, detail, repaymentPlan } from './ui/pilot-views.mjs'
 import { filterPortfolio, portfolioPage } from './ui/servicing.mjs'
 import { prepareOutput, statementText } from './ui/pilot-outputs.mjs'
@@ -35,6 +35,21 @@ test('money fields preserve exact kobo and enforce monthly credit limits before 
   assert.equal(chargeBps('12.0'), 1200)
   for (const value of ['0.99', '12.01', '0', '-1', '12.001', '10%'])
     assert.throws(() => chargeBps(value))
+})
+
+test('SME cost examples show all three rounded repayments and clear invalid results', () => {
+  const sample = exampleCosts('250,000.50', '9')
+  assert.match(sample, /Flat charge at 9%.*₦22,500\.05/)
+  assert.match(sample, /Total to repay.*₦272,500\.55/)
+  assert.match(sample, /Day 30.*₦90,833\.52.*Day 60.*₦90,833\.52.*Day 90.*₦90,833\.51/)
+  assert.match(exampleCosts('250000.50', '12'), /₦280,000\.56/)
+  assert.match(exampleCosts('0.50', '1'), /₦0\.51/)
+  assert.equal(exampleCosts('10000', ''), '')
+  assert.match(exampleCosts('', '6'), /Enter an amount/)
+  assert.match(exampleCosts('90,071,992,547,409.91', '1'), /too large/)
+  for (const rate of ['0.01', '13', '<b>9</b>'])
+    assert.doesNotMatch(exampleCosts('5000', rate), /₦|</)
+  assert.doesNotMatch(exampleCosts('1,00', '12'), /₦|</)
 })
 
 test('applications show corrections, pending files and Lagos offer deadlines', () => {

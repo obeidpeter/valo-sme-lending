@@ -16,7 +16,7 @@ mkdir -p "$stage"/{assets,backend/migrations,ui,ops/recovery}
 
 # Only the hosted edition and its locked production dependencies. No development
 # server, test keys, fixtures, .env, migration runner or administrative CLI.
-cp package.json package-lock.json bundle.mjs engine.mjs "$stage/"
+cp package.json package-lock.json bundle.mjs engine.mjs pilot-terms.mjs "$stage/"
 cp backend/{affordability,agreements,analytics,auth,config,db,funding,monitoring,operations}.mjs \
    backend/{provider,repayments,runtime,scans,schema,server,service,servicing,underwriting,validation,verification,web}.mjs "$stage/backend/"
 cp backend/migrations/[0-9][0-9][0-9]_*.sql "$stage/backend/migrations/"

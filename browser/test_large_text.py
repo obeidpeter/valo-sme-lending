@@ -1,35 +1,12 @@
 """Exercise table reflow with enlarged text, separate from viewport resizing and page zoom."""
 
+from pathlib import Path
+
 from common import Suite, chromium, enter, go, open_demo
 
 suite = Suite("large table text")
 
-# Enlarge computed sizes together, so inherited sizes only double once. Measure each
-# visible table against its original content box. Production markup and data stay intact.
-inspect_tables = """async () => {
-  await document.fonts.ready
-  const tables = [...document.querySelectorAll('main .table')].filter(t => t.offsetWidth)
-  const fullWidth = parent => {
-    const style = getComputedStyle(parent)
-    return parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-  }
-  const widths = tables.map(t => fullWidth(t.parentElement))
-  const nodes = new Set(tables.flatMap(t => [t.parentElement, t, ...t.querySelectorAll('*')]))
-  const sizes = [...nodes].map(el => [el, el.style.fontSize, parseFloat(getComputedStyle(el).fontSize)])
-  const spills = []
-  try {
-    for (const [el, , size] of sizes) el.style.fontSize = (size * 2) + 'px'
-    for (const [i, t] of tables.entries()) {
-      const cells = t.querySelectorAll('tbody th, tbody td, tfoot th, tfoot td')
-      const clipped = [...cells].some(cell => cell.scrollWidth > cell.clientWidth + 2)
-      if (t.scrollWidth > widths[i] + 2 || clipped)
-        spills.push([t.caption?.textContent, t.scrollWidth, Math.round(widths[i]), clipped])
-    }
-  } finally {
-    for (const [el, initial] of sizes) el.style.fontSize = initial
-  }
-  return [tables.length, spills]
-}"""
+inspect_tables = Path(__file__).with_name("large-table-text.js").read_text(encoding="utf-8")
 
 
 def measure(page, label):
@@ -60,5 +37,5 @@ with chromium() as browser:
         measure(current, "library/" + route)
         current.context.close()
 
-suite.check("Multiple table views were exercised at all six widths", suite.passed >= 18)
+suite.check("Multiple table views were exercised at all six widths", suite.passed >= 60)
 suite.done()

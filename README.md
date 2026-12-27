@@ -8,7 +8,7 @@ Valo helps a small shop answer one question before it borrows: will the next sto
 
 ## Private pilot with PostgreSQL
 
-The [pilot setup guide](docs/Pilot-backend.md) covers the API and its optional browser workspace. Invited SME owners sign in through an identity provider, set up a profile, add businesses and submit applications. Assigned lenders use multi-factor authentication to review applications and record decisions.
+The [pilot setup guide](docs/Pilot-backend.md) covers the API and its optional browser workspace. Invited SME owners sign in through an identity provider, set up a profile, add businesses, explore example repayment costs and submit applications. Assigned lenders use multi-factor authentication to review applications and record decisions.
 
 The [business verification guide](docs/Pilot-verification.md) covers registration, representative ID, proof of address and each application's supplier invoice and financial statement. Assigned lenders use [credit assessment and underwriting](docs/Pilot-underwriting.md) to review six months of cash flow, earlier commitments and repayment risk. Approval requires all five verified documents and the deciding lender's current assessment passing the 10% sales stress test.
 
@@ -136,7 +136,7 @@ GitHub runs the checks on every pull request. See `.github/workflows/checks.yml`
 - No manual screen reader session and no real phone has been used. Automated checks do not replace them.
 - Loading and frame times come from a throttled desktop browser, not from devices on a Nigerian network.
 - The full demo and local suites run in Chromium. The core demo journey and the PostgreSQL pilot journey run in Chromium, Firefox and WebKit on GitHub's Linux machines. No iPhone, iPad or Mac was used, so support for older iPhones rests on published browser support tables and on tests that switch features off in Chromium. On the Linux machine Firefox had no 3D support, so the 3D scene itself was not exercised there.
-- A Chromium check doubles text on selected financial and research tables at six widths. Check system text scaling and remaining screens on physical devices, including older browsers without container queries.
+- The browser checks double text on selected financial and research tables at six widths. The pilot runs the same table check in all three engines. Check system text scaling and remaining screens on physical devices, including older browsers without container queries.
 - Every decision in `docs/Decision-register.md` is open. A live pilot needs fresh approval and professional legal and regulatory review.
 
 ## Limits of the sandbox

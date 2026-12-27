@@ -16,6 +16,7 @@ STATEMENT = [(385000 + i * 10000, 10000, 220000, 2000) for i in range(6)]
 RATIONALE = "At 9% the order fits the 10% sales stress. A 20% fall still leaves a shortfall."
 PAUSE_REASON = "Pause while we check this fictional commitment limit."
 PROMISE = "Fictional customer agreed to a partial payment."
+LARGE_TEXT = Path("browser/large-table-text.js").read_text(encoding="utf-8")
 
 
 def statement_summary():
@@ -55,8 +56,6 @@ def check_reflow(page, name):
     original = page.viewport_size
     try:
         for width in (320, 390, 640, 768, 1024, 1440):
-            if width == original["width"]:
-                continue
             page.set_viewport_size({"width": width, "height": original["height"]})
             overflow = page.evaluate(
                 """() => {
@@ -68,6 +67,10 @@ def check_reflow(page, name):
                 }"""
             )
             assert not overflow, (name, width, overflow)
+            count, clipped = page.evaluate(LARGE_TEXT)
+            if name in ("financial-reports", "servicing-arrears", "lender-operations"):
+                assert count > 0, (name, width, "Expected a financial table")
+            assert not clipped, (name, width, "200% table text", clipped)
     finally:
         page.set_viewport_size(original)
 
@@ -135,6 +138,21 @@ def application(page, purpose, retry=False):
         check_workspace(page, "application-errors")
     amount.fill("250,000.50")
     expect(amount).to_have_attribute("aria-describedby", "h-amount")
+    if retry:
+        page.get_by_text("Estimate repayments before applying").click()
+        sample = page.get_by_label("Example 90-day charge")
+        estimate = page.locator("#example-costs")
+        sample.select_option("9")
+        expect(estimate).to_contain_text("₦272,500.55")
+        expect(estimate.locator("dd").last).to_have_text("₦90,833.51")
+        amount.fill("25,00")
+        expect(estimate).not_to_contain_text("₦")
+        amount.fill("250,000.50")
+        sample.select_option("12")
+        expect(estimate).to_contain_text("₦280,000.56")
+        page.get_by_text("What happens after submission?").click()
+        expect(page.get_by_text("Add a supplier invoice", exact=False)).to_be_visible()
+        check_workspace(page, "application-cost-example")
     page.get_by_label("What will you buy?").fill(purpose)
     button(page, "Submit application")
     expect(page.get_by_role("checkbox")).not_to_be_checked()
@@ -143,6 +161,11 @@ def application(page, purpose, retry=False):
     page.get_by_role("checkbox").check()
 
     def lose_response(route):
+        assert route.request.post_data_json == {
+            "principalKobo": 25000050,
+            "purpose": purpose,
+            "consent": True,
+        }
         assert route.fetch().status == 201
         route.abort()
 
@@ -157,6 +180,10 @@ def application(page, purpose, retry=False):
     button(page, "Submit application")
     expect(page.locator("h1")).to_have_text("₦250,000.50")
     expect(page.get_by_text(purpose, exact=True)).to_be_visible()
+    if retry:
+        page.get_by_text("Application ID", exact=True).click()
+        expect(page.locator("main code")).to_have_text(page.url.split("/")[-1])
+        check_workspace(page, "application-receipt")
 
 
 def upload(owner, kind, description, *, replace=False):

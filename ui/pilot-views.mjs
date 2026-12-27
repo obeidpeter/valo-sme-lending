@@ -420,6 +420,18 @@ export function applications(account, smes, sme, loans, check, unavailable = fal
   )
 }
 
+function costExample() {
+  const options = [1, 3, 6, 9, 12].map(rate => [String(rate), rate + '%'])
+  return details(
+    'Estimate repayments before applying',
+    '<p>Try a flat charge for the full 90 days. Only a lender can make an offer. ' +
+      'This example stays on your device and has no effect on the application.</p>' +
+      select('Example 90-day charge', 'sampleRate', [['', 'Choose an example'], ...options]) +
+      '<div id="example-costs" role="status" aria-atomic="true"></div>' +
+      '<p class="small">Days are counted from the simulated supplier payment. Check the actual charge and dates in any offer.</p>',
+  )
+}
+
 export function applicationForm(sme) {
   return (
     back(sme) +
@@ -431,10 +443,18 @@ export function applicationForm(sme) {
           hint: 'For example, 250,000.50',
           attrs: 'maxlength="25"',
         }) +
+          costExample() +
           field('What will you buy?', 'purpose', '', {
             hint: 'Use fictional details only.',
             attrs: 'maxlength="240" autocomplete="off"',
           }) +
+          details(
+            'What happens after submission?',
+            '<p>Open Application documents to check your business registration, representative ID and proof of address. ' +
+              'Add a supplier invoice and a six-month financial statement for this order.</p>' +
+              '<p>Use fictional JPEG, PNG or PDF files only, up to 5 MiB and five pages each. ' +
+              'An assigned lender reviews the documents and assesses the application.</p>',
+          ) +
           tick(
             'I agree to share this pilot application with assigned lenders for review.',
             'consent',
@@ -569,7 +589,15 @@ export function detail(account, sme, loan, check, report) {
           notice('This application is closed. No funds will be transferred.')) +
         servicing,
     )}
-    ${card(`<h2>History</h2><ol class="pilot-history">${events}</ol>`, 'mint')}</div>`
+    ${card(
+      details(
+        'Application ID',
+        '<p class="small">Use this ID to find this application in Valo.</p><code>' +
+          esc(loan.id) +
+          '</code>',
+      ) + `<h2>History</h2><ol class="pilot-history">${events}</ol>`,
+      'mint',
+    )}</div>`
   )
 }
 
