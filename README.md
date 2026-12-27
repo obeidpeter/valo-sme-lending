@@ -36,9 +36,9 @@ Open http://127.0.0.1:8765. Windows users can start `Start-Valo.cmd`. No npm ins
 | ops | desk-27 | Operations · 01. Verification, payment queries, the journal, access and scenario resets |
 | ops2 | desk2-27 | Operations · 02. The same pages as `ops`, as the second handler |
 
-One Operations account holds a payment query. Only the other one can record its second review, and the query cannot close without it. Either account can take a ticket over, and then checks the journal again, so nobody reviews their own finding. Every Operations decision is recorded under the handler who made it. To try this, sign in as `ops` in one browser profile and as `ops2` in another.
+One Operations account holds a payment query. It checks the journal and asks for an independent receipt. Only the other account can then record the second review, and the query cannot close without all three. Until that review is recorded, a handler can pass the ticket to the other one or take it over. The journal check does not move with the ticket: the new holder checks again, so nobody reviews their own finding. Every Operations decision is recorded under the handler who made it, and so is each load of a sample. To try this, sign in as `ops` in one browser profile and as `ops2` in another.
 
-Tabs in one browser profile share a session. Use separate browser profiles for simultaneous users. Open pages fetch the latest case when you change page, return to the window, and every 15 seconds. If someone else changed the case first, your action is refused with a prompt to reload. Only Operations can load a sample or move the date. If your session ends while a page is open, sign in to the same account to return to that page. Words typed into a form on the page come back with it. Words typed in a window that was open over the page, such as the statement import, do not.
+Tabs in one browser profile share a session. Use separate browser profiles for simultaneous users. Open pages fetch the latest case when you change page, return to the window, and every 15 seconds. If someone else changed the case first, your decision is not recorded and the page says so. It then shows the latest case. If you had typed something, it turns read-only until you reload, and your words come back. Only Operations can load a sample or move the date. If your session ends while a page is open, sign in to the same account to return to that page. Words typed into a form on the page come back with it. Words typed in a window that was open over the page, such as the statement import, do not.
 
 To try invitation-only account creation, use a fresh database.
 
@@ -51,9 +51,9 @@ In PowerShell
 
 Use invitation **GUDU-2027**, a lower-case ID of at least four characters and a throwaway password of at least ten. The invitation works once, on a database with no owner account. `.env.example` lists the storage and port settings.
 
-A reset replaces the case, journal and audit trail for every account, and lifts any access pause. The other accounts are told when it happens. Accounts, open sessions and the server's request receipts stay. The receipts stop an old request from posting twice after a reset, and they hold the request text. Delete `valo.sqlite` to remove everything.
+A reset replaces the case, journal and audit trail for every account, and lifts any access pause. The new trail starts with a row that names the handler who loaded the sample. The other accounts are told when it happens. Accounts, open sessions and the server's request receipts stay. The receipts stop an old request from posting twice after a reset, and they hold the request text. Delete `valo.sqlite` to remove everything.
 
-A `valo.sqlite` made before the second Operations account gains `ops2` the first time this version starts. The case, the other accounts, their passwords and open sessions stay as they were.
+A `valo.sqlite` made before the second Operations account gains `ops2` the first time this version starts. The case, the other accounts, their passwords and open sessions stay as they were. A payment query that was partly checked before then starts its checks again, because the earlier checks name no handler.
 
 ## Reference figures
 
@@ -91,7 +91,7 @@ The affordability rule is not a probability of default. A person makes every dec
 
 ## Check it
 
-Opening the demo or starting the local edition needs no install. Building and checking them does: Node.js 24 with `npm ci`, and for the browser checks Python 3.10+ with the two commands below.
+Opening the demo or starting the local edition needs no install. Building and checking them does: Node.js 24 with `npm ci`, and Python 3.10+ with the two commands below. Python runs the browser checks, the last step of `npm run lint` and two reruns inside `node --test`.
 
     npm ci
     python3 -m pip install -r requirements-dev.txt

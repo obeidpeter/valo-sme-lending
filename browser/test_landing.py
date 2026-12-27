@@ -592,7 +592,8 @@ with chromium() as b:
         podium,
     )
     p.context.close()
-    # The single file may travel without its folder. The pictures are then missing, and nothing else changes.
+    # The page may travel without its folder. The WebP copies are then missing and the layout must hold.
+    # The evidence pages and the 3D scene are missing too, which test_evidence.py and test_tour.py cover.
     with TemporaryDirectory() as tmp:
         alone = Path(tmp) / "Valo-Demo.html"
         alone.write_bytes(DEMO.read_bytes())

@@ -64,7 +64,7 @@ def engine(name):
 
 
 def open_demo(browser, width=1440, height=1000, path="", context=None, **options):
-    """Opens the single-file demo. page.problems collects script errors, page.sent every non-local request."""
+    """Opens the demo page. page.problems collects script errors, page.sent every non-local request."""
     context = context or browser.new_context(viewport={"width": width, "height": height}, **options)
     page = context.new_page()
     page.set_default_timeout(6000)
