@@ -53,6 +53,16 @@
   --big: 22px;
   --gap: 24px;
   color-scheme: light;
+  /* One hundredth of the window's height. The block below says why this is not written as a unit. */
+  --dvh: 1vh;
+}
+/* On a phone the window grows and shrinks with the address bar, and the dvh unit follows it. Chrome and Edge have
+   that unit from version 108, after the oldest version the demo is written for. So a length is written as
+   calc(100 * var(--dvh)), and only this block names the unit. */
+@supports (height: 1dvh) {
+  :root {
+    --dvh: 1dvh;
+  }
 }
 * {
   box-sizing: border-box;
@@ -809,7 +819,7 @@ input[type='radio'] {
 /* Dialog and toast */
 dialog {
   width: min(560px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100 * var(--dvh) - 32px);
   padding: 28px;
   border: 0;
   border-radius: var(--big);
@@ -977,7 +987,7 @@ a:has(> .brand) {
 }
 /* Workspace frame */
 .work {
-  min-height: 100dvh;
+  min-height: calc(100 * var(--dvh));
 }
 .side {
   display: none;
@@ -1254,7 +1264,7 @@ a:has(> .brand) {
     flex-direction: column;
     position: sticky;
     top: 0;
-    height: 100dvh;
+    height: calc(100 * var(--dvh));
     overflow: auto;
     padding: 24px 16px;
     background: var(--deep);
