@@ -265,7 +265,9 @@ function followUps(loan) {
     ? confirm(
         'follow_up',
         'Save follow-up',
-        select('Action taken', 'kind', Object.entries(kinds), 'contacted') +
+        select('Action taken', 'kind', Object.entries(kinds), 'contacted', {
+          hint: 'These are notes only. Track a payment promise in the collections case.',
+        }) +
           area('Private note', 'note', '', {
             rows: 3,
             attrs: 'maxlength="500" autocomplete="off"',
@@ -448,7 +450,7 @@ export function servicingPage({ account, sme, loan, servicing }, savedAction = '
   const nav = group(
     link(base, 'Back to application', 'back'),
     '<div class="row">' +
-      (reviewer ? link('#/servicing', 'Loan portfolio', 'chart') : '') +
+      (reviewer ? link(base + '/collections', 'Collections case', 'calendar') : '') +
       refresh +
       '</div>',
   )

@@ -59,7 +59,7 @@ POST requires a UUID `Idempotency-Key`, current servicing `version`, `action` an
 | `request_reversal` | `paymentId`, `reason` | Assigned reviewer |
 | `reverse` | `paymentId` | Reconciler other than the requester |
 | `decline_reversal` | `paymentId`, `reason` | Reconciler other than the requester |
-| `follow_up` | `kind` of `contacted`, `promise` or `escalated`, `note`, `followUpOn` | Assigned reviewer on an overdue loan |
+| `follow_up` | `kind` of `contacted`, `promise` or `escalated`, `note`, `followUpOn` | Assigned reviewer on an overdue loan. After a [collection case](Pilot-operations.md#manage-collection-work) is claimed, only its collector can add notes. Track a promise amount and deadline through Collections |
 
 References have 1–60 ASCII characters, start with a letter or digit and may also contain dots, dashes, underscores and slashes. Receipt dates run from disbursement to today inclusive. Follow-up dates start today. Reasons and notes require 1–500 characters.
 

@@ -16,6 +16,7 @@ import { execute } from './service.mjs'
 import { checkUnderwriting } from './underwriting-checks.mjs'
 import { checkFunding } from './funding-checks.mjs'
 import { checkServicing } from './servicing-checks.mjs'
+import { checkOperations } from './operations-checks.mjs'
 import {
   checkVerification,
   prepareApproval,
@@ -112,7 +113,10 @@ test('PostgreSQL backend over HTTP', async t => {
   async function request(auth, path, body = undefined, key = undefined) {
     const write = body !== undefined
     const put =
-      write && /\/(?:onboarding|verification|review|underwriting(?:\/preview)?)$/.test(path)
+      write &&
+      /\/(?:onboarding|verification|review|underwriting(?:\/preview)?|administration|collections)$/.test(
+        path,
+      )
     const response = await fetch(url + path, {
       method: put ? 'PUT' : write ? 'POST' : 'GET',
       headers: {
@@ -351,6 +355,7 @@ test('PostgreSQL backend over HTTP', async t => {
   const funding = { ...pilot, account, prepareApproval, files }
   await checkFunding(t, funding)
   await checkServicing(t, funding)
+  await checkOperations(t, funding)
 
   await t.test(
     'a second shop can be added and reviewed without merging loan histories',

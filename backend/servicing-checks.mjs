@@ -20,8 +20,8 @@ const match = (version, paymentId, details) => step(version, 'reconcile', { paym
 const correction = (version, paymentId) =>
   step(version, 'request_reversal', { paymentId, reason: 'Recorded against the wrong application' })
 
-export async function checkServicing(t, context) {
-  const { pool, expect, account, request, token, admin } = context
+export function servicingFixtures(context) {
+  const { pool, expect, account, admin } = context
   const { start, prepare, action } = fundingFixtures(context)
 
   async function ageLoan(loan, days) {
@@ -64,6 +64,13 @@ export async function checkServicing(t, context) {
     }
     return { ...a, path, read, post, check, checker, grant, asOf, apply }
   }
+
+  return { funded, ageLoan, start, prepare, action, shift, step, line, match, correction }
+}
+
+export async function checkServicing(t, context) {
+  const { pool, expect, account, request, token, admin } = context
+  const { funded, ageLoan, start, prepare } = servicingFixtures(context)
 
   await t.test(
     'servicing starts at disbursement and requires current SME access and reviewer MFA',

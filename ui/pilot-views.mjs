@@ -118,13 +118,36 @@ export function business(account, first) {
   )
 }
 
+function navigation(hash) {
+  const pages = [
+    ['operations', 'Operations', 'chart'],
+    ['', 'Applications', 'note'],
+    ['servicing', 'Loan portfolio', 'store'],
+    ['collections', 'Collections', 'calendar'],
+    ['reports', 'Financial reports', 'down'],
+  ]
+  const area = hash.split('?')[0].split('/').at(-1)
+  const current = pages.some(([path]) => path === area)
+    ? area
+    : area === 'administration'
+      ? 'operations'
+      : ''
+  const links = pages.map(
+    ([path, label, icon]) =>
+      `<a href="#/${path}"${path === current ? ' aria-current="page"' : ''}>${ico(icon, 17)}${label}</a>`,
+  )
+  return (
+    '<nav class="pilot-width lender-nav" aria-label="Lender workspace">' + links.join('') + '</nav>'
+  )
+}
+
 export function workspace(account, html) {
   const { displayName, institution } = account.profile
   return `<header class="pilot-header"><div class="pilot-width">
     <a href="#/" aria-label="Valo home">${logo()}</a>
     <div class="pilot-account"><div><b>${esc(displayName)}</b>
       <p class="small">${role(account)}${institution ? ' · ' + esc(institution) : ''}</p></div>${signOut}</div>
-  </div></header>
+  </div>${isOwner(account) ? '' : navigation(globalThis.location?.hash ?? '')}</header>
   <main class="pilot-width" id="workspace">${html}</main>
   <footer class="pilot-width">${ico('shield')}Private pilot · Fictional data only · No money moves</footer>`
 }
@@ -152,6 +175,7 @@ const statuses = {
 export const badge = status => tag(statuses[status][0], statuses[status][1])
 export const amount = kobo => {
   const value = BigInt(kobo)
+  if (value < 0n) return '−' + amount(-value)
   const whole = (value / 100n).toLocaleString('en-GB')
   return '₦' + whole + (value % 100n ? '.' + String(value % 100n).padStart(2, '0') : '')
 }
@@ -220,7 +244,7 @@ export function applications(account, smes, sme, loans, check) {
       '</div>',
     owner
       ? goto(home(sme) + '/new', 'New application', { icon: 'plus' })
-      : goto('#/servicing', 'Loan portfolio', { icon: 'chart' }),
+      : goto('#/operations', 'View work queue', { icon: 'chart' }),
   )
   const rows = loans
     .map(

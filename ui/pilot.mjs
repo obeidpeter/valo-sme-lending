@@ -1,6 +1,9 @@
 import * as view from './pilot-views.mjs'
 import { creditPage, calculatePreview, recordCredit, updateMonths } from './credit.mjs'
 import { downloadAgreement, fundingPage, printAgreement, saveFunding } from './funding.mjs'
+import { controlsPage, filterDesk, operationsPage, saveControls } from './lender-desk.mjs'
+import { caseFields, casePage, collectionsPage, saveCase } from './collections.mjs'
+import { downloadReport, reportPath, reportsPage } from './reports.mjs'
 import { filterPortfolio, portfolioPage, saveServicing, servicingPage } from './servicing.mjs'
 import { checklist, closeScan, preview, saveVerification } from './verification.mjs'
 
@@ -15,6 +18,8 @@ let busy = false
 function render(html) {
   closeScan()
   root.innerHTML = html
+  const caseForm = root.querySelector('[data-form="case"]')
+  if (caseForm) caseFields(caseForm)
   root.removeAttribute('aria-busy')
   const heading = root.querySelector('h1')
   heading?.focus({ preventScroll: true })
@@ -83,7 +88,14 @@ async function all(path, account, field, version) {
 
 function signedOut(error) {
   if (error.status === 401) clear('expired')
-  else if (error.status === 403) clear('invite')
+  else if (error.status === 403 && location.hash.endsWith('/administration')) {
+    current = null
+    render(
+      view.problem(
+        'You need pilot administration access for this business. Contact your pilot coordinator.',
+      ),
+    )
+  } else if (error.status === 403) clear('invite')
   else if (error.code === 'account_changed') clear('changed')
   else return false
   return true
@@ -119,6 +131,15 @@ async function load(focusKind = '', savedAction = '') {
     }
     if (!account.profile) return show(view.profile(account))
     const owner = account.role === 'owner'
+    if (!owner && ['#/operations', '#/collections'].includes(location.hash)) {
+      const snapshot = await api('operations', account)
+      const display = location.hash === '#/operations' ? operationsPage : collectionsPage
+      return show(view.workspace(account, display(snapshot)))
+    }
+    if (!owner && location.hash.split('?')[0] === '#/reports') {
+      const financial = await api(location.hash.slice(2), account)
+      return show(view.workspace(account, reportsPage(financial)), { financial })
+    }
     if (!owner && location.hash === '#/servicing') {
       const loans = await all('servicing', account, 'loans', version)
       return show(view.workspace(account, portfolioPage(loans)))
@@ -133,9 +154,24 @@ async function load(focusKind = '', savedAction = '') {
     const sme = (kind === 'smes' && smes.find(item => item.id === id)) || smes[0]
     const base = '#/smes/' + sme.id
     const path = 'smes/' + sme.id + '/loans'
+    if (!owner && id === sme.id && action === 'administration') {
+      const resource = 'smes/' + sme.id + '/administration'
+      const controls = await api(resource, account)
+      return show(view.workspace(account, controlsPage(controls, savedAction === 'controls')), {
+        resource,
+        controls,
+      })
+    }
     if (id === sme.id && action === 'new' && owner) return workspace(view.applicationForm(sme), sme)
     if (id === sme.id && action === 'loans' && /^[0-9a-f-]{36}$/.test(loanId)) {
       const resource = path + '/' + loanId
+      if (!owner && section === 'collections') {
+        const item = await api(resource + '/collections', account)
+        return show(view.workspace(account, casePage(item, savedAction === 'case')), {
+          resource: resource + '/collections',
+          item,
+        })
+      }
       if (section === 'servicing') {
         const [loan, servicing] = await Promise.all([
           api(resource, account),
@@ -217,6 +253,13 @@ async function save(form, state) {
     return api(path, account, body, { key })
   }
   const action = form.dataset.form
+  if (action === 'period') return reportPath(text)
+  if (action === 'controls' || action === 'case') {
+    if (!fields.has('confirmed')) throw Error('Confirm this update before saving.')
+    if (action === 'controls') await saveControls(api, state, fields, text, principal)
+    else await saveCase(api, state, text, principal)
+    return location.hash
+  }
   if (action.startsWith('servicing-')) {
     await saveServicing(post, state, form, text, principal)
     return location.hash
@@ -308,6 +351,8 @@ document.addEventListener('submit', async event => {
 })
 
 document.addEventListener('input', event => {
+  if (event.target instanceof HTMLInputElement && event.target.name === 'deskQuery')
+    filterDesk(root)
   if (event.target instanceof HTMLInputElement && event.target.name === 'findLoan')
     filterPortfolio(root)
 })
@@ -315,6 +360,8 @@ document.addEventListener('input', event => {
 document.addEventListener('change', event => {
   const target = event.target
   if (!(target instanceof HTMLSelectElement)) return
+  if (target.name === 'caseAction') caseFields(target.form)
+  if (target.name === 'category') filterDesk(root)
   if (target.name === 'sme') location.hash = '#/smes/' + target.value
   if (target.name === 'portfolio') filterPortfolio(root)
   if (target.name === 'lastMonth') updateMonths(target.value)
@@ -331,7 +378,10 @@ document.addEventListener('click', async event => {
   if (!action) return
   event.preventDefault()
   if (action === 'skip') root.querySelector('h1')?.focus()
+  if (action === 'exposure') document.getElementById('exposure')?.focus()
   if (action === 'refresh') await load()
+  if (action === 'csv-loans' && current?.financial) downloadReport(current.financial, 'loans')
+  if (action === 'csv-entries' && current?.financial) downloadReport(current.financial, 'entries')
   if (action === 'download-agreement' && current?.funding?.agreement)
     downloadAgreement(current.funding)
   if (action === 'print-agreement' && current?.funding?.agreement)

@@ -1,6 +1,6 @@
 import { allocationsFor, balances, servicingSummary } from './repayments.mjs'
 import { lock } from './verification.mjs'
-import { fields, found, label, permitted, Problem, requireThat } from './validation.mjs'
+import { date, fields, found, label, permitted, Problem, requireThat } from './validation.mjs'
 
 const stale = 'The servicing record changed. Refresh before continuing.'
 const paymentStatus = {
@@ -41,14 +41,14 @@ function paymentActions(last, canCheck) {
 
 // Row policies expose only posted credits and confirmed reversals to owners.
 // Build their statement from those entries alone, omitting lender-only annotations.
-function statement(account, events, reviewer, canCheck) {
+function statement(account, events, reviewer, canCheck, canFollowUp) {
   const entries = new Map()
   const followUps = []
   const allocations = allocationsFor(account, events)
   const accountBalances = balances(account)
   const actions = []
   if (reviewer && accountBalances.outstandingKobo > account.pending_kobo) actions.push('record')
-  if (reviewer && accountBalances.overdueKobo) actions.push('follow_up')
+  if (reviewer && canFollowUp && accountBalances.overdueKobo) actions.push('follow_up')
   for (const event of events) {
     const { paymentId, action, at, reason, kind, followUpOn } = event
     if (action === 'follow_up') {
@@ -78,18 +78,6 @@ function statement(account, events, reviewer, canCheck) {
       }
     })
   return { ...accountBalances, payments, followUps: followUps.reverse(), actions }
-}
-
-function date(value) {
-  requireThat(
-    typeof value === 'string' &&
-      /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) &&
-      Number.isFinite(Date.parse(value)) &&
-      new Date(value).toISOString().slice(0, 10) === value,
-    400,
-    'Enter a valid calendar date.',
-  )
-  return value
 }
 
 function receipt(body) {
@@ -196,20 +184,22 @@ export async function servicing(db, actor, request) {
     rows: [file],
   } = await db.query(
     `SELECT to_jsonb(a) AS account, EXISTS(SELECT FROM pilot.reconciliation_grants
-       WHERE account_id=pilot.actor() AND sme_id=$1) AS authorised
+       WHERE account_id=pilot.actor() AND sme_id=$1) AS authorised,
+       pilot.can_follow_up(l.sme_id,l.id) AS "canFollowUp"
        FROM pilot.loans l LEFT JOIN pilot.servicing_accounts a ON l.id=a.loan_id AND l.sme_id=a.sme_id
        WHERE l.sme_id=$1 AND l.id=$2`,
     [smeId, loanId],
   )
-  const { account, authorised } = found(file)
+  const { account, authorised, canFollowUp } = found(file)
   requireThat(account, 409, 'Loan servicing starts after disbursement.')
   if (!body) {
     const { rows: events } = await db.query(
       `SELECT ${eventFields} FROM pilot.servicing_events WHERE sme_id=$1 AND loan_id=$2 ORDER BY version`,
       [smeId, loanId],
     )
-    return statement(account, events, reviewer, authorised)
+    return statement(account, events, reviewer, authorised, canFollowUp)
   }
+  if (body.action === 'follow_up') permitted(canFollowUp)
   const {
     reference = null,
     amount = null,

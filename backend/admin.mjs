@@ -26,6 +26,12 @@ const commands = {
          AND m.sme_id=$3 ON CONFLICT DO NOTHING`,
   'revoke-reconcile': `DELETE FROM pilot.reconciliation_grants g USING pilot.accounts a
        WHERE g.account_id=a.id AND g.sme_id=$3 AND a.issuer=$1 AND a.subject=$2`,
+  'grant-admin': `INSERT INTO pilot.administration_grants(account_id,sme_id)
+       SELECT a.id,m.sme_id FROM pilot.accounts a JOIN pilot.memberships m ON m.account_id=a.id
+       WHERE a.issuer=$1 AND a.subject=$2 AND a.role='reviewer' AND a.disabled_at IS NULL
+         AND m.sme_id=$3 ON CONFLICT DO NOTHING`,
+  'revoke-admin': `DELETE FROM pilot.administration_grants g USING pilot.accounts a
+       WHERE g.account_id=a.id AND g.sme_id=$3 AND a.issuer=$1 AND a.subject=$2`,
 }
 
 async function main() {
@@ -46,7 +52,8 @@ async function main() {
         '  provision <subject> <owner|reviewer>\n  disable <subject>\n' +
         '  grant <subject> <smeId>\n  revoke <subject> <smeId>\n' +
         '  grant-release <subject> <smeId>\n  revoke-release <subject> <smeId>\n' +
-        '  grant-reconcile <subject> <smeId>\n  revoke-reconcile <subject> <smeId>',
+        '  grant-reconcile <subject> <smeId>\n  revoke-reconcile <subject> <smeId>\n' +
+        '  grant-admin <subject> <smeId>\n  revoke-admin <subject> <smeId>',
     )
     process.exitCode = 1
     return

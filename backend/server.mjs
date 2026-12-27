@@ -68,6 +68,30 @@ function route(method, url) {
   )
     return verificationRoute(method, url)
   const [path, query, extra] = url.split('?')
+  if (path === '/v1/operations' || path === '/v1/reports') {
+    requireThat(method === 'GET', 405, 'Method not allowed.')
+    const params = new URLSearchParams(query)
+    const from = params.get('from')
+    const to = params.get('to')
+    requireThat(
+      extra === undefined &&
+        (!query || (path === '/v1/reports' && params.size === 2 && from && to)),
+    )
+    return { operation: path.slice(4), from, to, write: false }
+  }
+  const scoped = /^\/v1\/smes\/([^/]+)\/(?:administration|loans\/([^/]+)\/collections)$/.exec(path)
+  if (scoped) {
+    const smeId = scoped[1].toLowerCase()
+    const loanId = scoped[2]?.toLowerCase()
+    requireThat(query === undefined && uuid.test(smeId) && (!loanId || uuid.test(loanId)))
+    requireThat(method === 'GET' || method === 'PUT', 405, 'Method not allowed.')
+    return {
+      operation: loanId ? 'collections' : 'administration',
+      smeId,
+      loanId,
+      write: method === 'PUT',
+    }
+  }
   const me = path === '/v1/me'
   const portfolio = path === '/v1/servicing'
   const match = routes.exec(path)

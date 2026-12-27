@@ -1,5 +1,6 @@
 """Pilot browser journey. Run with a disposable TEST_DATABASE_URL and npm run test:pilot."""
 
+import csv
 import os
 import re
 import subprocess
@@ -12,6 +13,8 @@ from playwright.sync_api import expect, sync_playwright
 
 STATEMENT = [(385000 + i * 10000, 10000, 220000, 2000) for i in range(6)]
 RATIONALE = "At 9% the order fits the 10% sales stress. A 20% fall still leaves a shortfall."
+PAUSE_REASON = "Pause while we check this fictional commitment limit."
+PROMISE = "Fictional customer agreed to a partial payment."
 
 
 def statement_summary():
@@ -39,6 +42,27 @@ def screenshot(page, name):
 
 def button(page, name):
     page.get_by_role("button", name=name, exact=True).click()
+
+
+def lender_page(page, name):
+    nav = page.get_by_role("navigation", name="Lender workspace")
+    nav.get_by_role("link", name=name, exact=True).click()
+    expect(page.locator("h1")).to_have_text("Lender operations" if name == "Operations" else name)
+
+
+def check_workspace(page, name):
+    screenshot(page, name)
+    # Playwright evaluates the installed test script without changing the pilot's CSP.
+    if not page.evaluate("Boolean(window.axe)"):
+        page.evaluate(Path("node_modules/axe-core/axe.min.js").read_text(encoding="utf-8"))
+    issues = page.evaluate(
+        """async () => {
+            const runOnly = ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']
+            const { violations } = await axe.run(document, {runOnly})
+            return violations.map(v => [v.id, v.nodes[0].target, v.nodes[0].failureSummary])
+        }"""
+    )
+    assert not issues, (name, issues)
 
 
 def login(page, role):
@@ -224,6 +248,49 @@ def underwrite(lender):
     screenshot(lender, "credit-desktop")
     lender.set_viewport_size({"width": 390, "height": 850})
     lender.get_by_role("link", name="Back to application").click()
+
+
+def review_approval(lender):
+    lender.get_by_label("Decision", exact=True).select_option("approved")
+    lender.get_by_role("checkbox").check()
+    button(lender, "Record decision")
+
+
+def pilot_controls(lender, fixture, shop):
+    # An assignment permits review but does not grant authority to change the pilot.
+    lender_page(lender, "Operations")
+    admin = lender.get_by_role("link", name="Pilot administration", exact=True)
+    expect(admin).to_have_count(0)
+    fixture_command(fixture, shop, "grant-admin")
+    button(lender, "Refresh")
+
+    for paused in [True, False]:
+        admin.click()
+        expect(lender.locator("h1")).to_have_text("Pilot administration")
+        form = lender.locator('form[data-form="controls"]')
+        toggle = form.get_by_label("Pause lending")
+        expect(toggle).to_be_checked(checked=not paused)
+        toggle.set_checked(paused)
+        if paused:
+            form.get_by_label("Commitment limit in naira").fill("300,000")
+        reason = PAUSE_REASON if paused else "Trial limit checked. Resume lending."
+        form.get_by_label("Reason for change").fill(reason)
+        form.locator('[name="confirmed"]').check()
+        button(form, "Save controls")
+        expect(lender.get_by_text("Pilot controls saved.")).to_be_visible()
+        expect(toggle).to_be_checked(checked=paused)
+        if paused:
+            check_workspace(lender, "pilot-administration")
+        lender_page(lender, "Operations")
+        if paused:
+            screenshot(lender, "lender-operations-mobile")
+        lender.get_by_role("link", name="Buy cartons").click()
+        expect(lender.locator("h1")).to_have_text("₦250,000.50")
+        if paused:
+            review_approval(lender)
+            expect(lender.get_by_role("alert")).to_contain_text("paused")
+            lender_page(lender, "Operations")
+    review_approval(lender)
 
 
 def funding_form(page, action):
@@ -432,6 +499,69 @@ def portfolio(page, mode, shot):
     expect(page.locator("h1")).to_have_text("Loan servicing")
 
 
+def promise_payment(lender, today, note):
+    lender_page(lender, "Collections")
+    cases = lender.get_by_label("Show cases")
+    cases.select_option("mine")
+    loan = lender.get_by_role("link", name="Buy cartons")
+    expect(loan).to_have_count(0)
+    cases.select_option("unassigned")
+    loan.click()
+    expect(lender.locator("h1")).to_have_text("Collections case")
+    expect(lender.locator("main")).to_contain_text(note)
+    form = lender.locator('form[data-form="case"]')
+    for action in ["claim", "promise"]:
+        form.get_by_label("Case action").select_option(action)
+        if action == "promise":
+            form.get_by_label("Promised amount in naira").fill("40,000.25")
+            form.get_by_label("Follow-up date").fill((today + timedelta(days=3)).isoformat())
+        form.get_by_label("Case note").fill(PROMISE if action == "promise" else "I will follow up.")
+        form.locator('[name="confirmed"]').check()
+        button(form, "Save case update")
+        expect(lender.get_by_text("Case update saved.")).to_be_visible()
+    expect(lender.locator("main")).to_contain_text("Open promise")
+    check_workspace(lender, "collections-case")
+    lender.get_by_role("link", name="Loan servicing", exact=True).click()
+    expect(lender.get_by_text(PROMISE, exact=True)).to_be_visible()
+
+
+def export_rows(page, button_name, filename):
+    with page.expect_download() as saved:
+        button(page, button_name)
+    assert saved.value.suggested_filename == filename
+    with saved.value.path().open(encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.reader(source))
+    assert RATIONALE not in str(rows) and PROMISE not in str(rows)
+    assert PAUSE_REASON not in str(rows)
+    return rows[1:]
+
+
+def financial_report(lender, today, reference):
+    # Capture both the aged disbursement and today's actual reconciled payment.
+    start = (today - timedelta(days=38)).isoformat()
+    end = today.isoformat()
+    lender_page(lender, "Financial reports")
+    lender.get_by_label("From", exact=True).fill(start)
+    lender.get_by_label("To", exact=True).fill(end)
+    with lender.expect_response(lambda r: "/v1/reports?" in r.url) as result:
+        button(lender, "Run report")
+    assert result.value.ok
+    main = lender.locator("main")
+    for value in ["₦250,000.50", "₦40,000.25", "₦32,500.23", "₦7,500.02"]:
+        expect(main).to_contain_text(value)
+    check_workspace(lender, "financial-reports")
+    period = f"{start}-{end}.csv"
+    balances = export_rows(lender, "Download CSV", "valo-loans-" + period)
+    assert len(balances) == 1
+    assert {"250000.50", "40000.25", "32500.23", "7500.02", "217500.27", "15000.03"} <= set(
+        balances[0]
+    )
+    entries = export_rows(lender, "Download entries", "valo-entries-" + period)
+    assert len(entries) == 2
+    assert "250000.50" in entries[0]
+    assert {"40000.25", reference} <= set(entries[1])
+
+
 def service_loan(owner, lender, checker, fixture, shop):
     today = datetime.now(ZoneInfo("Africa/Lagos")).date()
     # A fresh reference for each run, even on a reused disposable database.
@@ -442,6 +572,7 @@ def service_loan(owner, lender, checker, fixture, shop):
     balance(owner, "₦272,500.55")
     expect(owner.get_by_text("Current", exact=True).first).to_be_visible()
     expect(owner.get_by_role("link", name="Loan portfolio")).to_have_count(0)
+    expect(owner.get_by_role("navigation", name="Lender workspace")).to_have_count(0)
 
     # Use the isolated fixture to age the disbursement. Neither browser sets the clock.
     fixture_command(fixture, shop, "age")
@@ -458,6 +589,7 @@ def service_loan(owner, lender, checker, fixture, shop):
     button(follow, "Save follow-up")
     expect(lender.get_by_text(note, exact=True)).to_be_visible()
     screenshot(lender, "servicing-arrears")
+    promise_payment(lender, today, note)
     record_payment(lender, first, "40000.25", today.isoformat())
     balance(lender, "₦272,500.55")
     portfolio(lender, "review", "servicing-portfolio")
@@ -465,10 +597,33 @@ def service_loan(owner, lender, checker, fixture, shop):
     owner.reload()
     balance(owner, "₦272,500.55")
     expect(owner.locator("main")).not_to_contain_text(note)
+    expect(owner.locator("main")).not_to_contain_text(PROMISE)
     expect(owner.locator("main")).not_to_contain_text(first)
     expect(owner.locator('form[data-form^="servicing-"]')).to_have_count(0)
-    checker.get_by_role("link", name="Loan servicing").click()
+    # Pasting a lender's deep link must never expose a collection file to an SME.
+    with owner.context.new_page() as other:
+        other.goto(owner.url.removesuffix("/servicing") + "/collections")
+        expect(other.locator("h1")).to_have_text("₦250,000.50")
+        expect(other.locator("main")).not_to_contain_text(PROMISE)
+    lender_page(checker, "Collections")
+    checker.get_by_role("link", name="Buy cartons").click()
+    expect(checker.locator("h1")).to_have_text("Collections case")
+    expect(checker.locator("main")).to_contain_text("Open promise")
+    expect(checker.locator('form[data-form="case"]')).to_have_count(0)
+    lender_page(checker, "Operations")
+    expect(checker.get_by_role("link", name="Pilot administration")).to_have_count(0)
+    for value in ["₦272,500.55", "₦90,833.52", "₦40,000.25"]:
+        expect(checker.locator("main")).to_contain_text(value)
+    # Pending receipts must leave the month-to-date principal and arrears untouched.
+    period = checker.get_by_role("row").filter(has_text="Month to date")
+    expect(period).to_contain_text("₦250,000.50")
+    expect(period).to_contain_text("₦90,833.52")
+    checker.get_by_label("Stage", exact=True).select_option("reconciliation")
+    check_workspace(checker, "lender-operations")
+    checker.get_by_role("link", name="Buy cartons").click()
     expect(checker.get_by_text("Pending review", exact=True).first).to_be_visible()
+    # The claim also protects the original servicing form from a second collector.
+    expect(servicing_form(checker, "follow_up")).to_have_count(0)
     # Release authority alone does not allow reconciliation.
     expect(servicing_form(checker, "reconcile")).to_have_count(0)
     fixture_command(fixture, shop, "grant-reconcile")
@@ -480,6 +635,18 @@ def service_loan(owner, lender, checker, fixture, shop):
     expect(checker.locator("main")).to_contain_text("₦50,833.27 in arrears")
     screenshot(checker, "servicing-allocation")
 
+    # A reconciled partial payment keeps this promise, but leaves the loan in arrears.
+    financial_report(lender, today, first)
+    lender.set_viewport_size({"width": 390, "height": 850})
+    lender_page(lender, "Collections")
+    lender.get_by_label("Show cases").select_option("mine")
+    expect(lender.locator("main")).to_contain_text("Kept promise")
+    expect(lender.locator("main")).to_contain_text("₦50,833.27")
+    check_workspace(lender, "collections-queue")
+    lender.get_by_role("link", name="Buy cartons").click()
+    lender.get_by_role("link", name="Loan servicing", exact=True).click()
+    balance(lender, "₦232,500.30")
+
     owner.reload()
     balance(owner, "₦232,500.30")
     expect(owner.locator("main")).to_contain_text(first)
@@ -488,12 +655,12 @@ def service_loan(owner, lender, checker, fixture, shop):
     screenshot(owner, "servicing-sme")
 
     # The second receipt clears the first instalment and both future instalments.
-    button(lender, "Refresh")
-    balance(lender, "₦232,500.30")
     record_payment(lender, second, "232500.30", today.isoformat())
     button(checker, "Refresh")
     payoff = match_payment(checker, second, "232500.30", today.isoformat())
     expect(payoff.get_by_role("rowheader")).to_have_count(3)
+    lender_page(checker, "Collections")
+    expect(checker.locator("main")).to_contain_text("No loans in arrears.")
     portfolio(checker, "repaid", "servicing-portfolio-repaid")
     for page in (owner, lender, checker):
         page.reload()
@@ -595,9 +762,7 @@ def journey(browser, fixture, origin):
     button(lender, "Start review")
     verify_documents(owner, lender)
     underwrite(lender)
-    lender.get_by_label("Decision", exact=True).select_option("approved")
-    lender.get_by_role("checkbox").check()
-    button(lender, "Record decision")
+    pilot_controls(lender, fixture, shop)
     expect(lender.get_by_text("Approved").first).to_be_visible()
     lender.get_by_role("link", name="Credit assessment").click()
     expect(lender.locator("main")).to_contain_text(RATIONALE)
@@ -610,6 +775,7 @@ def journey(browser, fixture, origin):
     expect(owner.get_by_role("link", name="Loan servicing")).to_have_count(0)
     expect(owner.get_by_role("link", name="Credit assessment")).to_have_count(0)
     expect(owner.locator("main")).not_to_contain_text(RATIONALE)
+    expect(owner.locator("main")).not_to_contain_text(PAUSE_REASON)
     screenshot(owner, "decision-history")
     owner.get_by_role("link", name="Application documents").click()
     expect(owner.get_by_text("5 of 5 documents verified")).to_be_visible()

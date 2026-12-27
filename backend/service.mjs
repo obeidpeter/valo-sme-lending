@@ -6,6 +6,7 @@ import { underwriting, requireAssessment } from './underwriting.mjs'
 import { funding } from './funding.mjs'
 import { portfolio, servicing } from './servicing.mjs'
 import { servicingSummary } from './repayments.mjs'
+import { operations } from './operations.mjs'
 
 // Scope both the SQL queries and the database's row policies to this request.
 // Never take an actor ID or role from a client or carry it across pool checkouts.
@@ -291,7 +292,13 @@ export function execute(pool, identity, request) {
     if (request.underwriting) return underwriting(db, actor, request)
     if (request.funding && !request.body) return funding(db, actor, request)
     if (request.portfolio) return portfolio(db, actor, request.after)
+    if (request.operation) return operations(db, actor, request)
     if (request.servicing && !request.body) return servicing(db, actor, request)
     return request.body ? write(db, actor, request) : read(db, actor, request)
+  }).catch(error => {
+    if (error.code === 'V0001') throw new Problem(409, 'New lending is paused for this business.')
+    if (error.code === 'V0002')
+      throw new Problem(409, 'The business would exceed its pilot exposure limit.')
+    throw error
   })
 }

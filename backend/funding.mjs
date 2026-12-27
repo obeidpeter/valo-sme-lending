@@ -26,6 +26,7 @@ async function readFile(db, { smeId, loanId }) {
       l.approval_documents=pilot.approval_set(l.sme_id,l.id) AS verified,
       EXISTS(SELECT FROM pilot.release_grants g WHERE g.sme_id=l.sme_id AND g.account_id=pilot.actor()) AS authority,
       pilot.funding_status(l.sme_id,l.id) AS status,
+      pilot.lending_block(l.sme_id) AS hold,
       k.legal_name,k.registration_number,k.representative,
       coalesce(o.lender,p.institution) AS lender,coalesce(o.rate_bps,a.rate_bps) AS rate,
       a.result->'instalmentsKobo'=to_jsonb(pilot.offer_instalments(l.principal_kobo,a.rate_bps)) AS price_matches,
@@ -72,6 +73,8 @@ function block(file) {
   if (file.legacy)
     return 'This approval predates underwriting. Submit a new application for an offer.'
   if (closed.includes(file.status)) return null
+  if (file.hold === 'paused') return 'New lending is paused for this business.'
+  if (file.hold === 'limit') return 'The business would exceed its pilot exposure limit.'
   if (!file.active) return 'An account or assignment changed. Contact the pilot coordinator.'
   if (!file.verified || file.recent === false)
     return 'The approval documents changed or the financial statement is out of date. Start a new application.'

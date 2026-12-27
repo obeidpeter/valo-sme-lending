@@ -18,6 +18,18 @@ export const permitted = ok => requireThat(ok, 403, 'Access denied.')
 export const fields = (body, allowed) =>
   requireThat(Object.keys(body).every(k => allowed.includes(k)))
 
+export function date(value) {
+  requireThat(
+    typeof value === 'string' &&
+      /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) &&
+      Number.isFinite(Date.parse(value)) &&
+      new Date(value).toISOString().slice(0, 10) === value,
+    400,
+    'Enter a valid calendar date.',
+  )
+  return value
+}
+
 export function label(value, limit) {
   requireThat(
     typeof value === 'string' &&

@@ -51,6 +51,8 @@ export function checkRuntime(pool) {
     await db.query('SELECT 1 FROM pilot.credit_assessments LIMIT 0')
     await db.query('SELECT 1 FROM pilot.funding_events LIMIT 0')
     await db.query('SELECT 1 FROM pilot.servicing_accounts LIMIT 0')
+    await db.query('SELECT 1 FROM pilot.pilot_controls LIMIT 0')
+    await db.query('SELECT 1 FROM pilot.latest_promises LIMIT 0')
   })
 }
 

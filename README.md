@@ -16,6 +16,8 @@ After approval, follow [Offers, agreements and simulated supplier payments](docs
 
 The [loan servicing guide](docs/Pilot-servicing.md) covers the lender portfolio, repayment entry, independent statement matching, correction and arrears follow-up. SME owners can see their remaining principal, flat charge, due dates and confirmed payments.
 
+[Lender operations](docs/Pilot-operations.md) brings together the work queue, six months of portfolio performance, arrears and business exposure. Lenders can assign collection work, track payment promises and export dated financial reports. Separately authorised administrators can pause lending or set principal limits for individual businesses.
+
 **Use fictional details and sample documents only.** PostgreSQL saves the scans, agreements and review history. No money moves. The offline demo and local SQLite edition below remain separate. Their sample passwords and invitation do not grant pilot access.
 
 ## Try the offline demo

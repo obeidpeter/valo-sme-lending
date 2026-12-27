@@ -102,6 +102,11 @@ async function fixtureProvider(origin) {
 }
 
 async function commands(admin, origin) {
+  const permissions = new Map([
+    ['grant-release', ['release_grants', checker]],
+    ['grant-reconcile', ['reconciliation_grants', checker]],
+    ['grant-admin', ['administration_grants', reviewer]],
+  ])
   const input = createInterface({ input: process.stdin })
   const stop = () => input.close()
   process.once('SIGINT', stop)
@@ -110,7 +115,7 @@ async function commands(admin, origin) {
   for await (const line of input) {
     if (line === 'stop') break
     const match =
-      /^(grant|grant-release|grant-reconcile|age) ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.exec(
+      /^(grant|grant-release|grant-reconcile|grant-admin|age) ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.exec(
         line,
       )
     assert.ok(match, 'Expected a fixture command with an SME UUID, or stop.')
@@ -129,13 +134,13 @@ async function commands(admin, origin) {
       console.log('ok')
       continue
     }
-    if (command === 'grant-release' || command === 'grant-reconcile') {
-      const table = command === 'grant-release' ? 'release_grants' : 'reconciliation_grants'
+    if (permissions.has(command)) {
+      const [table, subject] = permissions.get(command)
       const grant = await admin.query(
         `INSERT INTO pilot.${table} (account_id, sme_id)
          SELECT a.id, m.sme_id FROM pilot.accounts a JOIN pilot.memberships m ON a.id = m.account_id
          WHERE a.issuer = $1 AND a.subject = $2 AND m.sme_id = $3`,
-        [config.issuer, checker, sme],
+        [config.issuer, subject, sme],
       )
       assert.equal(grant.rowCount, 1)
       console.log('ok')

@@ -86,6 +86,7 @@ In the API shell run `npm run backend:start`. The server listens on `127.0.0.1` 
 5. Follow the [document review walkthrough](Pilot-verification.md#walk-through-a-review) with the two profiles. Open the application, select **Start review** and complete the [credit assessment](Pilot-underwriting.md) before approving. The owner can refresh to see the outcome and any decline reason.
 6. On an approved file, select **Offer and disbursement**. Follow the [funding walkthrough](Pilot-funding.md) to set up a separate release reviewer, issue the offer, sign and simulate a supplier payment.
 7. Open **Loan servicing** to see the schedule. Use [the servicing walkthrough](Pilot-servicing.md) to grant separate reconciliation authority, match sample receipts and confirm the resulting balances.
+8. Select **Operations** for the work queue, ageing, performance trends and business exposure. The [lender operations guide](Pilot-operations.md) covers collection cases, financial exports and scoped administrator grants.
 
 Revoke a business assignment with `npm run backend:admin -- revoke "$REVIEWER_SUBJECT" "$SME_ID"`. Disable an account with `npm run backend:admin -- disable "$REVIEWER_SUBJECT"`. Changes apply on the next request, including retries.
 
@@ -157,6 +158,9 @@ Send UTF-8 JSON objects up to 8 KiB with `Content-Type: application/json` and a 
 | `GET` or `POST /v1/smes/{smeId}/loans/{id}/funding` | Read or advance an approved file through [offer, signature and simulated disbursement](Pilot-funding.md#api). Uses a separate funding version |
 | `GET /v1/servicing` | Reviewers see balances, arrears, review counts and follow-up dates across their assigned disbursed loans |
 | `GET` or `POST /v1/smes/{smeId}/loans/{id}/servicing` | Read the schedule and payments or [record servicing events](Pilot-servicing.md#api). Uses a separate servicing version |
+| `GET /v1/operations` and `GET /v1/reports` | Assigned reviewer dashboard and dated [financial report](Pilot-operations.md#reconcile-the-financial-report) |
+| `GET` or `PUT /v1/smes/{smeId}/loans/{id}/collections` | [Collection history and actions](Pilot-operations.md#api) with case and servicing versions |
+| `GET` or `PUT /v1/smes/{smeId}/administration` | [Lending controls](Pilot-operations.md#administer-one-business) and history for a granted administrator |
 
 Onboarding requires `displayName` up to 80 characters and `acknowledged: true`. Reviewers also provide `institution` up to 120 characters. Owners omit this field. The saved profile includes `completedAt` and a null institution for owners. Repeating the same details returns the original profile. Changes return 409.
 
@@ -185,4 +189,4 @@ Retry the same action with the same key after an uncertain response. Keys are sc
 
 ## Before a real pilot
 
-Keep the pilot isolated until the lender, permissions and data responsibilities are agreed. Validate the provider configuration and user journey. Add versioned consents, independent identity checks, [document safeguards](Pilot-verification.md#storage-and-limits), co-approval, exposure caps and policy checks. Funding, repayments and reconciliation require separate lender-confirmed events. Test backups, incident response, account administration audits and retention. Complete independent review and record the [eight approvals](Decision-register.md) before using real records.
+Keep the pilot isolated until the lender, permissions and data responsibilities are agreed. Validate the provider configuration and user journey. Add versioned consents, independent identity checks, [document safeguards](Pilot-verification.md#storage-and-limits), co-approval and lender-wide limits. Review the simulated per-business limits, funding, repayment and reconciliation controls with the lender. Test backups, incident response, account administration audits and retention. Complete independent review and record the [eight approvals](Decision-register.md) before using real records.
