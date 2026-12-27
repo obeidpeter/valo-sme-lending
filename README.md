@@ -33,7 +33,7 @@ Open http://127.0.0.1:8765. Windows users can start `Start-Valo.cmd`. No npm ins
 | fund | treasury-27 | Capital, arrears, defaults and losses in naira. Figures only. No names or query text |
 | ops | desk-27 | Verification, payment queries, the journal, access and scenario resets |
 
-Tabs in one browser profile share a session. Use separate browser profiles for simultaneous users. Open pages fetch the latest case when you change page, return to the window, and every 15 seconds. If someone else changed the case first, your action is refused with a prompt to reload. Only Operations can load a sample or move the date. If your session ends while a page is open, sign in to the same account to return to that page with the words you typed.
+Tabs in one browser profile share a session. Use separate browser profiles for simultaneous users. Open pages fetch the latest case when you change page, return to the window, and every 15 seconds. If someone else changed the case first, your action is refused with a prompt to reload. Only Operations can load a sample or move the date. If your session ends while a page is open, sign in to the same account to return to that page. Words typed into a form on the page come back with it. Words typed in a window that was open over the page, such as the statement import, do not.
 
 To try invitation-only account creation, use a fresh database.
 

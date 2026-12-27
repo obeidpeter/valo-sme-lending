@@ -793,4 +793,78 @@ with chromium() as b:
         end["frames"] - n,
     )
     p.context.close()
+
+    # ---- A finger on the 3D scene ----
+    # The page scrolls to the stop it opens. A choice made as the finger lifts would hand the click of that same
+    # tap to whatever button had arrived under it, so the scene waits for the click.
+    VIEW = "(()=>{const r=document.querySelector('.tour-view').getBoundingClientRect();return [r.left,r.top,r.width,r.height]})()"
+    STATE = "(()=>[document.querySelector('.tour-stops .on>button span')?.textContent,[...document.querySelectorAll('.tour-pick [aria-pressed=true]')].map(x=>x.dataset.act.slice(9)).join(','),location.hash,document.querySelector('.tour-tools output').textContent])()"
+
+    def finger(width, height, fx, fy, taps, **options):
+        """Taps a point of the scene, given as fractions of its shorter side, and returns what the tour shows."""
+        p = tour(b, width=width, height=height, is_mobile=True, has_touch=True, **options)
+        p.locator('.tour [data-act="tour:load"]').tap()
+        p.locator(".tour[data-mode=live]").wait_for(timeout=25000)
+        p.wait_for_timeout(300)
+        x0, y0, w, h = p.evaluate(VIEW)
+        side = min(w, h)
+        at = {"x": x0 + w / 2 + (fx - 0.5) * side, "y": y0 + h / 2 + (fy - 0.5) * side}
+        cdp = p.context.new_cdp_session(p)
+        for i in range(taps):
+            if i:
+                p.wait_for_timeout(100)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [at]})
+            p.wait_for_timeout(30)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        p.wait_for_timeout(600)
+        seen = p.evaluate(STATE)
+        p.context.close()
+        return seen
+
+    once = [
+        finger(390, 844, 0.78, 0.33, 1, reduced_motion="reduce"),
+        finger(390, 844, 0.45, 0.52, 1, reduced_motion="reduce"),
+    ]
+    s.check(
+        "V17 one tap on the lender or the cartons opens that stop and presses no button",
+        once
+        == [["02", "bank:cedar,accepted:", "#/tour", "1×"], ["03", "missing:", "#/tour", "1×"]],
+        once,
+    )
+    twice = [finger(667, 375, 0.25, 0.2, 2), finger(640, 360, 0.45, 0.55, 2)]
+    s.check(
+        "V17 a double tap on the shop or the cartons opens that stop and no other",
+        twice == [["01", "", "#/tour", "1×"], ["03", "missing:", "#/tour", "1×"]],
+        twice,
+    )
+    # The zoom figure grows from 1× to 1.25×. If that moved the buttons, the second press would miss.
+    zooms = []
+    for width in (1366, 1272, 726):
+        p = tour(b, width=width, height=650 if width > 1000 else 700)
+        load(p)
+        p.wait_for_timeout(300)
+        key = p.locator('[data-act="tour:in"]')
+        key.scroll_into_view_if_needed()
+        q = key.bounding_box()
+        for _ in range(3):
+            p.mouse.click(q["x"] + q["width"] / 2, q["y"] + q["height"] / 2)
+            p.wait_for_timeout(450)
+        zooms.append(text(p, ".tour-tools output"))
+        p.context.close()
+    s.check("V17 three presses on one spot zoom in three times", zooms == ["1.75×"] * 3, zooms)
+    # Full screen changes the layout around the button that keeps focus.
+    hidden = []
+    for width, height in ((568, 320), (546, 307), (320, 480), (1440, 900)):
+        p = tour(b, width=width, height=height, reduced_motion="reduce")
+        for want in ("Exit full screen", "Full screen"):
+            p.locator('[data-act="tour:full"]').focus()
+            p.keyboard.press("Enter")
+            p.wait_for_timeout(400)
+            name, top, bottom = p.evaluate(
+                "(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return [e.textContent.trim(),r.top,r.bottom]})()"
+            )
+            if name != want or top < 0 or bottom > height + 0.5:
+                hidden.append((width, height, name, round(top), round(bottom)))
+        p.context.close()
+    s.check("V17 the full screen button keeps focus and stays on screen", not hidden, hidden)
 s.done()

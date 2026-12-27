@@ -256,6 +256,17 @@ async function screen() {
     await (on ? root.requestFullscreen() : document.exitFullscreen())
   } catch {}
   draw()
+  inSight()
+}
+// The button that was pressed keeps focus through a change of layout, so it must still be on screen after it.
+// Up or down only: a row of buttons keeps its place from side to side.
+const inSight = () => {
+  const el = document.activeElement
+  const root = $('.tour')
+  if (!root?.contains(el)) return
+  const r = el.getBoundingClientRect()
+  const by = r.bottom > innerHeight ? r.bottom - innerHeight : Math.min(0, r.top)
+  if (by) (full() ? root : window).scrollBy(0, by)
 }
 // Closing replaces the tour in the browser history, so Back does not open it again.
 function leave() {
@@ -361,6 +372,7 @@ app.use({
       document.addEventListener('fullscreenchange', () => {
         if (!document.fullscreenElement) $('.tour')?.classList.remove('full')
         draw()
+        inSight()
       })
       document.addEventListener(
         'click',

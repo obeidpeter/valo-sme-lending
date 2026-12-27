@@ -470,7 +470,8 @@ with chromium() as b:
                 "only this tab",
                 "Remember this demo on this device",
                 "What stays",
-                "no network requests",
+                "sent anywhere",
+                "only when you press Load",
                 "past request receipts",
                 "It is in this tab only",
             )

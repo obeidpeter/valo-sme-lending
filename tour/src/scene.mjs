@@ -748,6 +748,7 @@ export async function mount(
   el.append(canvas)
   // ---- Pointer: drag to turn, click to choose. Up and down swipes still scroll the page. ----
   let hold = null
+  let far = 99
   const ray = new Raycaster()
   // What the visitor sees under the pointer. The loose boxes only help with gaps in the small tiles.
   const kin = { spare: 'shop', roof: 'bank', tick: 'receipt' }
@@ -815,14 +816,19 @@ export async function mount(
       turn(-dx * 0.28, ev.pointerType === 'touch' ? 0 : dy * 0.18)
     }
   })
-  on(canvas, 'pointerup', ev => {
-    const h = hold
+  on(canvas, 'pointerup', () => {
+    far = hold ? hold.far : 99
     hold = null
     canvas.style.cursor = 'grab'
-    if (h && h.far <= 6) {
-      const id = under(ev)
-      if (id) onPick(stopOf[id])
-    }
+  })
+  // Choosing waits for the click. The page scrolls to the stop it opens, and a choice made when the finger lifts
+  // would let the click of the same tap land on whatever button had scrolled under it.
+  on(canvas, 'click', ev => {
+    const still = far <= 6
+    far = 99
+    if (!still) return
+    const id = under(ev)
+    if (id) onPick(stopOf[id])
   })
   on(canvas, 'pointercancel', () => {
     hold = null
