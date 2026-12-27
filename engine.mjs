@@ -29,13 +29,13 @@ export function check(ok,msg='Action unavailable',status=400) {
   if(!ok) throw Object.assign(new Error(msg),{status})
 }
 function requireRole(ok){check(ok,'Permission denied',403)}
-// Everything here is invented, so an email address or a phone, bank or identity number has no place in it. Dates are fine.
+// Everything here is invented, so an email address or a phone, bank or identity number has no place in it. Dates and times are fine.
 export const contact=s=>{
-  const t=String(s).normalize('NFKC').replace(/\p{Cf}/gu,'')
+  const t=String(s).normalize('NFKC').replace(/\p{Cf}/gu,'').replace(/(?<![\d:])([01]?\d|2[0-3]):[0-5]\d(?![\d:])/g,'time')
     .replace(/(?<![\d.\/-])((19|20)\d\d([-.\/])(0?[1-9]|1[0-2])\3(0?[1-9]|[12]\d|3[01])|(0?[1-9]|[12]\d|3[01])([-.\/])(0?[1-9]|1[0-2])\7((19|20)?\d\d))(?![.\/-]?\d)/g,'date')
     .replace(/(?<![\d.])[1-9]\d{0,8}\.\d\d(?!\.?\d)|(?<![+\d] ?)[1-9]\d{0,2}( \d{3}){1,2}(?![ \p{Pd}]?\d)/gu,'amount')
   // An address. Then ten digits in a row, eleven in groups, sixteen in fours, a mobile number with any marks between, or an account number that starts with 0.
-  return /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t)||/\d{10}|(\d[\s()_\p{Pd}]*){11}|(\d{4}[.,\/]){3}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01]([\s.,:;()\/_\p{Pd}]*\d){8}|(?<![\p{L}\p{Pd}\d.,])0([\s\p{Pd}]?\d){9}/u.test(t)
+  return /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t)||/\d{10}|(\d[\s()_\p{Pd}]*){11}|[3-6]\d{3}[.,\/](\d{4}[.,\/]){2}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01](([\s.:()\/_\p{Pd}]|,(?!\s))*\d){8}|(?<![\p{L}\p{Pd}\d.,])0(\s?\d){9}/u.test(t)
 }
 function line(s,n=120){
   check(typeof s==='string'&&s.trim().length>1&&s.length<=n&&!/[<>\x00-\x1f]/.test(s),'Enter a short, plain-text description.')
@@ -70,36 +70,29 @@ export function readStatement(text) {
   const count=lines.length
   if(count>40){say(1,'Statement','Found '+count+' rows.','Keep six rows, one for each month from Jul to Dec.');return {rows:null,errors}}
   const word=x=>(x.trim().replace(/^["']/,'').match(/^[a-z]+/i)?.[0]||'').slice(0,3).toLowerCase()
-  const named=lines.map(x=>months.findIndex(m=>word(x)===m.toLowerCase())),empty=lines.map(x=>!x.trim())
-  // Lines the rows up with the six months at the lowest cost. A row in its place costs nothing. Leaving out a row or a month costs 1.
-  // A row stands for another month only when no row names that month, and the row is empty, has no month name or repeats one.
-  const fit=(i,j)=>named[i]===j?0:named.includes(j)?9:named[i]<0?(empty[i]||/\d/.test(lines[i])?1.5:9):named.filter(x=>x===named[i]).length>1?1.5:9
-  const cost=[...lines,''].map((_,i)=>[0,0,0,0,0,0,count-i]),at=[],home=[]
-  cost[count]=[6,5,4,3,2,1,0]
-  for(let i=count-1;i>=0;i--)for(let j=5;j>=0;j--)cost[i][j]=Math.min(fit(i,j)+cost[i+1][j+1],1+cost[i+1][j],1+cost[i][j+1])
-  for(let i=0,j=0;i<count&&j<6;){
-    if(fit(i,j)+cost[i+1][j+1]===cost[i][j]){home[j]=i;at[i++]=j++}else if(1+cost[i+1][j]===cost[i][j])i++;else j++
-  }
-  const placed=[...home] // Rows already in their place
-  // A row with figures may hold a month that no row names, so it is never simply deleted.
-  const lost=months.filter((_,j)=>!named.includes(j))
-  const unless=(fix,first=lost[0])=>{
-    if(!lost.length)return fix
-    const last=fix[0].toLowerCase()+fix.slice(1)
-    if(lost.length>2)return 'Start it with '+first+', or the month it is for, and a comma. If it is not for a missing month, '+last
-    return 'If this row is for '+lost.join(' or ')+', start it with '+(lost[1]?'that month':first)+' and a comma. If not, '+last
-  }
+  const named=lines.map(x=>months.findIndex(m=>word(x)===m.toLowerCase()))
+  const on=months.map((_,j)=>named.flatMap((x,i)=>x===j?[i]:[])),gaps=months.filter((_,j)=>!on[j].length) // The rows that name each month
+  const bare=i=>named[i]<0&&!/\d/.test(lines[i]) // An empty line or a heading
+  // A row can carry the wrong name. Until every row has a month of its own, no month is called missing and no row is condemned.
+  const sure=named.every((x,i)=>x>=0||bare(i))&&on.every(x=>x.length<2)
+  // The longest run of months already in order stays. The other rows move.
+  const seen=named.filter(x=>x>=0);let stay=[]
+  if(sure)for(let s=1;s<1<<seen.length;s++){const run=seen.filter((_,i)=>s>>i&1);if(run.length>stay.length&&run.every((x,i)=>!i||x>run[i-1]))stay=run}
   lines.forEach((full,i)=>{
-    const raw=full.trim(),n=i+1,own=named[i],mine=months[own],month=months[at[i]]??mine,[mo,...cells]=raw.split(',').map(x=>x.trim()),found='“'+mo.slice(0,12)+'”'
-    if(at[i]===undefined){
-      if(!raw)return say(n,'Empty line','This line has no figures.','Delete it.')
-      if(own<0)return /\d/.test(raw)?say(n,'Extra',found+' is not one of the six months.',unless('Delete this row.')):say(n,'Heading','This line has no figures.','Delete it.')
-      if(home[own]!==undefined)return say(n,mine,'This month is listed twice.',unless('Keep the right figures in row '+(home[own]+1)+' and delete this row.'))
-      home[own]=i
-      return say(n,mine,'This row is out of order.',own?own<5?'Move it between '+months[own-1]+' and '+months[own+1]+'.':'Move it to the end, below Nov.':'Move it to the top, above Aug.')
+    const raw=full.trim(),n=i+1,own=named[i],month=months[own],[mo,...cells]=raw.split(',').map(x=>x.trim()),found='“'+mo.slice(0,12)+'”'
+    if(bare(i))return say(n,raw?'Heading':'Empty line','This line has no figures.','Delete it.')
+    if(own<0){
+      const none=/^\d{3,}$|^$/.test(mo),eg='the month it is for, such as '+(gaps[0]||'Jul')
+      return say(n,'Name',none?'This row has no month name.':'Expected a month from Jul to Dec but found '+found+'.',(!none?'Change that to '+eg+'.':mo?'Start it with '+eg+', and a comma.':'Write '+eg+', before the first comma.')+' If it is for none of them, delete the row.')
     }
-    if(!raw)return say(n,month,'This row is empty.','Add '+month+' followed by 7 amounts.')
-    if(own!==at[i])return say(n,month,'Expected '+month+' but found '+found+'.',unless('Delete this row.',month))
+    if(on[own][1]!==undefined){
+      const rest=on[own].slice(0,-1).map(x=>x+1),many=rest.length>1
+      return i<on[own].at(-1)?0:say(n,month,'This month is also on row'+(many?'s '+rest.slice(0,-1).join(', ')+' and ':' ')+rest.at(-1)+(gaps[0]&&gaps.length<3?', and no row starts with '+gaps.join(' or '):'')+'.','If one of them is for another month, change its name. If not, keep the right one and delete the other'+(many?'s.':'.'))
+    }
+    if(sure&&!stay.includes(own)){
+      const above=months[Math.max(-1,...stay.filter(x=>x<own))],below=months[Math.min(6,...stay.filter(x=>x>own))]
+      return say(n,month,'This row is out of order.',!above?'Move it to the top, above '+below+'.':!below?'Move it to the end, below '+above+'.':'Move it between '+above+' and '+below+'.')
+    }
     if(/[\t;"']/.test(raw))return say(n,month,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
     if(mo!==month)return say(n,month,'Expected '+month+' but found '+found+'.','Write the month as '+month+', followed by a comma.')
     if(cells.length!==7)return say(n,month,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
@@ -111,10 +104,10 @@ export function readStatement(text) {
     rows.push(row)
   })
   let end=count
-  months.forEach((month,j)=>{
-    if(home[j]!==undefined)return
-    const k=placed.findIndex((x,i)=>i>j&&x!==undefined)
-    say(k<0?++end:placed[k]+1,month,'This month is missing.','Add '+month+' followed by 7 amounts'+(k<0?'.':', above row '+(placed[k]+1)+'.'))
+  if(sure)months.forEach((month,j)=>{
+    if(on[j].length)return
+    const k=named.findIndex(x=>x>j&&stay.includes(x))
+    say(k<0?++end:k+1,month,'This month is missing.','Add '+month+' followed by 7 amounts'+(k<0?'.':', above row '+(k+1)+'.'))
   })
   return {rows:errors.length?null:rows,errors:errors.sort((x,y)=>x.line-y.line)}
 }

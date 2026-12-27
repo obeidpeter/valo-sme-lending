@@ -167,7 +167,7 @@ function apply(){
   if(!s.org)return blank('Add a sample shop first','An order needs a fictional shop.','profile','Add a sample shop')
   if(stop)return {title:'This statement cannot support a request',sub:'This is a rule applied to sample figures. It is not a lender’s decision.',body:stack(stop,box('How the limit was reached',sums(pair('Median adjusted receipts',ng(c.inflow*100)),steps(c),pair('Your limit',ng(c.max),'bad'))+open('cash','Check the statement')))}
   // A changed or returned order opens with the owner's own figures.
-  const back=returned()?.file,o=last?.reg===s.org.reg&&last||(back?.reg===s.org.reg||back?.shop===s.org.name)&&{...noOrder,...back},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
+  const back=returned()?.file,o=last?.reg===s.org.reg&&last||!!back&&{...noOrder,...back,...(back.reg===s.org.reg||back.shop===s.org.name?{}:{purpose:''})},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
   return {title:'Start your stock order',sub:esc(s.org.name)+' · Use invented figures only.',body:wide(card(form('ownApply',money('Order value','amount',typed(sum),{hint:`From ${ng(minAmount)} to ${ng(c.max)}. You borrow this amount.`})
     +field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{hint:'Use invented details.',attrs:limit(120)})
     +orderFields(o||{sales:part(1.12),costs:part(.04),saleDay:45})

@@ -35,7 +35,12 @@ const host={
     }
     return show()
   },
-  reload(){store.reload();const s=show();if(!s.actor)app.leave();return s},
+  reload(){
+    const made=()=>store.has(visit.slot)?[store.profile(visit.slot)?.stage,store.read(visit.slot).version]:[],was=made()
+    store.reload();const now=made(),s=show()
+    if(now[0]!==was[0]||now[1]<was[1])app.fresh() // Another tab loaded a sample again.
+    if(!s.actor)app.leave();return s
+  },
   data(name){return name==='facilities'?portfolioView(visit.role||'guest'):globalThis.VALO_DATA[name]}
 }
 // Opens a saved or new example as one persona. Access screens call this after their own checks.
@@ -43,6 +48,7 @@ app.enter=async({slot='tour',role='sme',stage='offers',shop=businesses[0],profil
   if(!fresh)store.reload() // Another tab may have saved a newer copy. Starting fresh never replaces one unseen.
   if(fresh||!store.has(slot))store.create(slot,{full:seed(stage,shop),profile:{...profile,stage,shop:shop.name},at:now(),replace:fresh})
   store.opened(slot,role)
+  if(fresh||slot!==visit.slot)app.fresh()
   visit={role,slot};remember();app.stale=false;app.cache={};app.state=show()
   app.go('app/'+(go||menus[role].home))
 }
@@ -80,7 +86,7 @@ app.use({
     controls,
     persona(role){
       if(app.stale&&app.stale!=='cleared'){
-        store.reload();app.stale=false // The next role opens the latest copy.
+        host.reload();app.stale=false // The next role opens the latest copy.
         if(!store.has(visit.slot)){app.leave();app.close(false);app.say('This example is no longer saved on this device');return app.go('login')}
       }
       visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)

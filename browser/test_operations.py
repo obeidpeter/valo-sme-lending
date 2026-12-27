@@ -166,11 +166,12 @@ with chromium() as b:
     s.check('V12 no script errors', not [x for q in pages for x in q.problems], [x for q in pages for x in q.problems])
     s.check('V12 no external requests', not [x for q in pages for x in q.sent])
     # Nothing typed outlives a sign-out, a clear or a new sample.
-    for how in ('sample', 'signout'):
+    for how in ('sample', 'signout', 'fresh start'):
         p = open_demo(b); enter(p, 'ops', 'dispute'); go(p, 'complaints')
         for _ in range(5): p.locator('.now button').first.click(); p.wait_for_timeout(90)
         press(p, 'Write the reply'); p.locator('#modal textarea').fill('Words of the first visitor'); press(p, 'Preview the reply', '#modal'); p.keyboard.press('Escape')
         if how == 'sample': sample(p, 'offers'); sample(p, 'dispute')
+        elif how == 'fresh start': controls(p); p.locator('#modal [data-input="keep"]').check(); p.keyboard.press('Escape'); p.evaluate("location.hash = '#/login'"); p.get_by_role('button', name='Start fresh').first.click(); p.locator('#modal[open]').wait_for(); p.wait_for_timeout(520); p.locator('#modal button', has_text='Start fresh').last.click(); p.locator('.work').wait_for(); s.check('V04 Start fresh opens the same example as Operations', 'Operations' in p.locator('.who').inner_text(), p.locator('.who').inner_text())
         else: p.locator('[data-act="signout"]:visible').first.click(); p.locator('.land-foot').wait_for(); enter(p, 'ops', 'dispute')
         go(p, 'complaints')
         for _ in range(5): p.locator('.now button').first.click(); p.wait_for_timeout(90)

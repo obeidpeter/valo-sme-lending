@@ -168,7 +168,7 @@ app.use({
     if(view==='login'&&/^#.app/.test(location.hash))history.replaceState(null,'','#/login')
     // Opening a workspace clears the code. Signing out also drops the draft.
     if(view==='app'){reset();if(draft)draft.used=true}
-    else if(!app.role&&draft?.used)draft=null
+    else if(!app.role&&draft?.used&&view!=='register')draft=null
     // The safe choice takes focus, once the router has finished.
     if(view==='clear')queueMicrotask(()=>document.querySelector('[data-act="access-stay"]')?.focus({preventScroll:true}))
   }

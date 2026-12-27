@@ -51,7 +51,7 @@ test('V05 while the owner is paused, every role that waits for the owner waits f
 })
 test('S04 Operations sees the account of an owner who joined by invitation',()=>{
  const s=project(edit(seed('offers'),'ops','access',{user:'sme',pause:true}),'ops')
- assert.match(next({...s,owner:'sme'}).text,/^Ada Okoro/);assert.match(next(s).text,/^Ada Okoro/);assert.match(next({...s,owner:'pilot-one'}).text,/^Owner account pilot-one/);assert.match(next({...s,owner:null}).text,/^No owner account yet/)
+ assert.match(next({...s,owner:'sme'}).text,/^Ada Okoro/);assert.match(next(s).text,/^Ada Okoro/);assert.match(next({...s,owner:'pilot-one'}).text,/^Owner account pilot-one/);assert.match(next({...s,owner:null}).text,/^The owner cannot act/)
 })
 test('V12 the first ticket is one that still needs a reply',()=>{
  const t=status=>({status})

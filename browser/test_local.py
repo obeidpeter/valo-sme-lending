@@ -1,6 +1,6 @@
 """The authenticated local edition: five accounts share one case on the server, from an empty shop to a recovery."""
 from tempfile import TemporaryDirectory
-import subprocess, urllib.request
+import re, subprocess, urllib.request
 from common import *
 s = Suite('local')
 PORT = int(getenv('LOCAL_TEST_PORT') or 18768)
@@ -45,7 +45,7 @@ def journey(b):
     sme.locator('#f-file').set_input_files(str(ROOT / 'sample.csv')); sme.locator('#own-file', has_text='File opened').wait_for(); send(sme, 'ownStatement', 'Statement saved')
     s.check('V06 a synthetic CSV gives the worked figures', '₦5,150,000' in main(sme) and '₦956,666.66' in main(sme), main(sme)[:300])
     press(sme, 'ownEdit'); good = sme.input_value('#f-csv'); lines = good.split('\n'); lines.insert(3, lines[2]); lines[5] = lines[5].replace('5700000', '5.7m'); sme.fill('#f-csv', '\n'.join(lines)); send(sme, 'ownStatement'); t = sme.locator('#own-rows').inner_text()
-    s.check('V06 a typed statement names the repeated month and the wrong amount, and saves nothing', 'Row 4 · Sep: This month is listed twice.' in t and 'Row 6 · Nov' in t and '5700000' in t and sme.locator('#modal[open]').count() == 1, t); sme.keyboard.press('Escape')
+    s.check('V06 a typed statement names the repeated month and the wrong amount, and saves nothing', 'Row 4 · Sep: This month is also on row 3.' in t and 'Row 6 · Nov' in t and '5700000' in t and sme.locator('#modal[open]').count() == 1, t); sme.keyboard.press('Escape')
     go(sme, 'apply'); sme.fill('#f-amount', '3,000,000'); send(sme, 'ownApply')
     s.check('an order above the limit is refused beside the field', '₦2,633,027' in sme.locator('.wrong').inner_text() and sme.evaluate('document.activeElement.name') == 'amount')
     sme.fill('#f-amount', '2,000,000'); send(sme, 'ownApply', 'Order shared'); s.check('the owner waits for Operations', 'Your order is being checked' in h1(sme), h1(sme))
@@ -126,6 +126,22 @@ def journey(b):
     p.locator('#f-account').wait_for(); t = body(p); sign(p, 'sme'); s.check('S11 Reload after an ended session says so, and returns to the same page and words', 'session has ended' in t and 'saved on this device' not in t and p.locator('#f-sales').count() == 1 and p.input_value('#f-sales') == '2,111,000', (older, t[-250:], h1(p)))
     press(p, 'ownReview:cedar'); p.locator('#modal[open]').wait_for(); p.keyboard.press('Escape'); press(p, 'signout'); sign(p, 'grove')
     s.check('V07 the page source keeps no dialog of the previous account', '2,180,000' not in p.locator('#modal').inner_html() and not p.problems, p.locator('#modal').inner_html()[:200]); p.close(); fresh(sme, 'order')
+    # Figures an owner entered come back with the rest of the page. A sample loaded meanwhile replaces them, and the page says so.
+    def tell(p, **data): return p.evaluate("async data => { const s = await (await fetch('/api/state')).json(); const r = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Valo': 'local'}, body: JSON.stringify({data, id: crypto.randomUUID(), version: s.version, role: s.actor})}); return r.status }", data)
+    def lose(p): p.context.clear_cookies(); p.evaluate("dispatchEvent(new Event('focus'))"); p.locator('#f-account').wait_for()
+    press(sme, 'signout'); sign(sme, 'sme'); fresh(ops, 'queue'); load(ops, 'review'); fresh(sme, 'loan')
+    codes = [tell(sme, action='estimate', sales=250000000, costs=9000000, saleDay=40), tell(cedar, action='decline', reason='Costs need checking'), tell(grove, action='decline', reason='Costs need checking')]
+    fresh(sme, 'loan'); press(sme, 'ownSure:apply'); send(sme, 'ownSure:apply'); sme.locator('#f-purpose').wait_for(); sme.fill('#f-purpose', 'Rice and oil for December orders'); lose(sme); sign(sme, 'sme')
+    s.check('S11 after an ended session a changed order keeps the owner’s own figures', sme.input_value('#f-sales').replace(',', '') == '2500000' and sme.input_value('#f-saleDay') == '40' and sme.input_value('#f-purpose').startswith('Rice'), (codes, sme.input_value('#f-sales')))
+    fresh(sme, 'support'); sme.select_option('#f-kind', 'other'); sme.fill('#f-text', 'Words from the earlier case'); lose(sme); fresh(cedar, 'triage'); cedar.locator('[data-act^="memo-decide"]').first.click(); cedar.locator('#modal [name=choice]').first.check(); cedar.select_option('#modal [name=reason]', index=1); cedar.wait_for_timeout(520); cedar.locator('#modal [type=submit]').click(); cedar.wait_for_timeout(150); held = main(cedar)
+    fresh(ops, 'queue'); load(ops, 'dispute'); sign(sme, 'sme'); t = body(sme)
+    s.check('S11 signing in again after a new sample says that the earlier case is gone', 'Operations loaded a new sample' in t and 'Words from the earlier case' not in t, t[:400])
+    cedar.evaluate("dispatchEvent(new Event('focus'))"); cedar.locator('.notes', has_text='loaded a new sample').wait_for(); left = lambda x: re.findall(r'(\d+) of (\d+)[^.]{0,20}left|(\d+)[^.]{0,12}left', x)
+    s.check('V13 a new sample leaves memo decisions alone', bool(left(held)) and left(held) == left(main(cedar)), (left(held), left(main(cedar))))
+    fresh(ops, 'complaints')
+    for _ in range(5): ops.locator('.now button').first.click(); ops.wait_for_timeout(250)
+    ops.locator('.now button').first.click(); ops.locator('#modal textarea').fill('My own words for REF-2407'); ops.wait_for_timeout(520); ops.locator('#modal [type=submit]').first.click(); ops.wait_for_timeout(150); ops.keyboard.press('Escape'); lose(ops); sign(ops, 'ops'); ops.locator('.now button').first.click(); ops.wait_for_timeout(100)
+    s.check('S11 a reply not yet sent is still there after an ended session', ops.locator('#modal textarea').input_value() == 'My own words for REF-2407', ops.locator('#modal').inner_text()[:300]); ops.keyboard.press('Escape'); load(ops, 'offers'); fresh(cedar, 'queue')
     # A pause by Operations holds up every role, and each one says so.
     press(ops, 'close') if ops.locator('#modal[open]').count() else None; fresh(ops, 'access'); press(ops, 'ops-access:sme'); press(ops, 'ops-set:sme'); ops.locator('#modal[open]').wait_for(state='detached'); fresh(cedar, 'queue')
     s.check('V05 a lender waiting for a paused owner waits for Operations', 'Waiting for Operations' in main(cedar), main(cedar)[:300]); press(ops, 'ops-access:sme'); press(ops, 'ops-set:sme'); ops.locator('#modal[open]').wait_for(state='detached')

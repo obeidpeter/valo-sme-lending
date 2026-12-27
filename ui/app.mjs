@@ -89,7 +89,7 @@ export const app={
   // moved: the visitor opened another page, so focus goes to its heading.
   async render({moved=false,keep=false}={}){
     if(app.role!==seen){
-      seen=app.role;app.fresh(!seen)
+      seen=app.role;app.fresh(!seen&&!app.host.waiting?.()) // An ended session may still come back to its words.
       if(!$('#modal').open)$('#modal').innerHTML='' // The last dialog held what the previous role could see.
     }
     const root=$('#root'),r=app.route

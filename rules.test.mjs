@@ -78,7 +78,7 @@ test('V06 each statement remedy fixes the row it names',()=>{
  assert.deepEqual(one(['Month,Gross credits,Transfers,Duplicates,Reversals,Loan proceeds,Expenses,Debt',...good]),[[1,'Delete it.']])
  assert.deepEqual(one([...good.slice(0,3),'',...good.slice(3)]),[[4,'Delete it.']])
  assert.deepEqual(one(['',...good]),[[1,'Delete it.']])
- assert.deepEqual(one([...good.slice(0,2),'',...good.slice(3)]),[[3,'Add Sep followed by 7 amounts.']])
+ assert.deepEqual(one([...good.slice(0,2),'',...good.slice(3)]),[[3,'Delete it.'],[4,'Add Sep followed by 7 amounts, above row 4.']])
  assert.deepEqual(one([...good.slice(0,2),...good.slice(3)]),[[3,'Add Sep followed by 7 amounts, above row 3.']])
  assert.deepEqual(one(good.slice(0,5)),[[6,'Add Dec followed by 7 amounts.']])
  const at=(i,f)=>one(good.map((x,n)=>n===i?f(x):x))
@@ -88,7 +88,7 @@ test('V06 each statement remedy fixes the row it names',()=>{
  assert.deepEqual(at(2,x=>x.replace(/,\d+/,',')),[[3,'Enter 0 if there is nothing to record.']])
  for(const f of [x=>x.replaceAll(',','\t'),x=>x.replaceAll(',',';'),x=>x.split(',').map(y=>'"'+y+'"').join()])assert.match(at(0,f)[0][1],/Put one comma between amounts/)
  assert.match(at(0,x=>x.replace('Jul','July'))[0][1],/Write the month as Jul/)
- assert.deepEqual(at(3,x=>x.replace('Oct','Nov')),[[4,'If this row is for Oct, start it with Oct and a comma. If not, delete this row.']])
+ assert.deepEqual(at(3,x=>x.replace('Oct','Nov')),[[5,'If one of them is for another month, change its name. If not, keep the right one and delete the other.']])
  assert.equal(one(Array(500).fill('')
   .concat('x')).length,1)
  assert.deepEqual(readStatement('\uFEFF'+good.join('\r\n')+'\r\n\r\n').rows,sample)
@@ -268,9 +268,9 @@ test('V06 a very long statement is read quickly',()=>{
 test('V06 an extra or repeated row is named once and the other months are still read',()=>{
  const good=sample.map((r,i)=>['Jul','Aug','Sep','Oct','Nov','Dec'][i]+','+r.join(',')),at=(i,...x)=>[...good.slice(0,i),...x,...good.slice(i)]
  const told=l=>{const r=readStatement(l.join('\n'));assert.equal(r.rows,null);return r.errors.map(e=>[e.line,e.month,e.problem])}
- assert.deepEqual(told(at(3,good[2])),[[4,'Sep','This month is listed twice.']])
- assert.deepEqual(told([...good,good[0]]),[[7,'Jul','This month is listed twice.']])
- assert.deepEqual(told(at(2,'Total,1,1,1,1,1,1,1')),[[3,'Extra','“Total” is not one of the six months.']])
+ assert.deepEqual(told(at(3,good[2])),[[4,'Sep','This month is also on row 3.']])
+ assert.deepEqual(told([...good,good[0]]),[[7,'Jul','This month is also on row 1.']])
+ assert.deepEqual(told(at(2,'Total,1,1,1,1,1,1,1')),[[3,'Name','Expected a month from Jul to Dec but found “Total”.']])
  const short=[...good];short[1]='Aug,5.7m,0,0,0,0,1,0'
  assert.match(readStatement(short.join('\n')).errors[0].fix,/such as 5700000/)
 })
@@ -284,40 +284,54 @@ test('V06 rows in the wrong place are moved, never deleted',()=>{
   // Moving only the named rows is enough: the others already follow each other.
   const stay=list.filter((_,i)=>!errors.some(e=>e.line===i+1));assert.deepEqual(stay,sort(stay))
  }
- // A month repeated anywhere: one row to delete, and what is left can be saved.
+ // A month repeated anywhere: either copy can go, and what is left can be put in order.
  for(let m=0;m<6;m++)for(let at=0;at<7;at++){
   const list=[...good.slice(0,at),good[m],...good.slice(at)],{errors}=read(list)
-  assert.deepEqual(errors.map(e=>[e.month,e.problem]),[[names[m],'This month is listed twice.']]);assert.match(errors[0].fix,/^Keep the right figures in row \d and delete this row\.$/)
-  assert.deepEqual(read(list.filter((_,i)=>i!==errors[0].line-1)).rows,sample)
+  const two=list.flatMap((x,i)=>x===good[m]?[i+1]:[]);assert.deepEqual(errors.map(e=>[e.line,e.month,e.problem]),[[two[1],names[m],`This month is also on row ${two[0]}.`]])
+  for(const n of two){const r=read(list.filter((_,i)=>i!==n-1));assert.ok(r.rows||r.errors.every(e=>/^Move it/.test(e.fix)))}
  }
+ assert.equal(read([...good,good[2],good[2]]).errors[0].problem,'This month is also on rows 3 and 7.')
  assert.deepEqual(read(['','Month,Gross',...good]).errors.map(e=>[e.line,e.fix]),[[1,'Delete it.'],[2,'Delete it.']])
  // Dates or bare figures in place of a month name get the name to write.
  for(const f of [(x,i)=>`2026-${String(i+7).padStart(2,'0')},`+x.slice(4),x=>x.slice(4)]){
-  const {errors}=read(good.map(f));assert.deepEqual(errors.map(e=>e.fix),names.map(m=>`Start it with ${m}, or the month it is for, and a comma. If it is not for a missing month, delete this row.`))
+  const {errors}=read(good.map(f));assert.equal(errors.length,6);for(const e of errors)assert.match(e.fix,/^(Change that to|Start it with) the month it is for, such as Jul(\.|, and a comma\.) If it is for none of them, delete the row\.$/)
  }
 })
-test('V06 a row that may hold a missing month is never simply deleted',()=>{
- const names=['Jul','Aug','Sep','Oct','Nov','Dec'],good=sample.map((r,i)=>names[i]+','+r.join(',')),read=l=>readStatement(l.join('\n')).errors
- const row=m=>good[names.indexOf(m)],as=(m,label)=>row(m).replace(m,label),at=(l,n)=>read(l).find(e=>e.line===n).fix
- // Two months swapped, plus one more fault: a month that appears once is never called a repeat.
- const extra=[l=>[...l,'Total,34000000,1200000,600000,300000,900000,18000000,1200000'],l=>['',...l],l=>['Jun,5000000,0,0,0,0,3000000,0',...l],l=>[l[2],...l]]
- for(let a=0;a<6;a++)for(let b=a+1;b<6;b++)for(const add of extra){
-  const l=[...good];[l[a],l[b]]=[l[b],l[a]];const list=add(l),count=i=>list.filter(x=>x.slice(0,3)===list[i].slice(0,3)).length
-  for(const e of read(list)){
-   if(/twice/.test(e.problem))assert.equal(list[e.fix.match(/in row (\d+)/)[1]-1].slice(0,3),list[e.line-1].slice(0,3))
-   if(/delete this row/i.test(e.fix)&&names.includes(list[e.line-1].slice(0,3)))assert.equal(count(e.line-1),2,list.join('\n'))
+test('V06 following the row advice never loses a month or saves wrong figures',()=>{
+ // Each row knows the month it is really for and whether its figures are right. An owner follows every message to the letter.
+ const names=['Jul','Aug','Sep','Oct','Nov','Dec'],starts=y=>names.indexOf(y.t.trim().slice(0,3)),right=m=>({m,ok:true,t:names[m]+','+sample[m].join(',')})
+ let x=7;const rnd=n=>(x=(x*1103515245+12345)%2147483648)%n,label=(y,s)=>({...y,t:s+y.t.slice(y.t.indexOf(',')+(s?0:1))})
+ const faults=[r=>{const a=rnd(r.length),b=rnd(r.length);[r[a],r[b]]=[r[b],r[a]]},r=>r.splice(rnd(r.length),1),r=>r.splice(rnd(r.length+1),0,{t:''}),r=>r.push({t:'Total,34000000,1,1,1,1,18000000,1'}),r=>r.unshift({t:'Jun,5000000,0,0,0,0,3000000,0'}),
+  r=>{const i=rnd(r.length);if(r[i].m>=0)r[i]=label(r[i],names[rnd(6)])},r=>{const i=rnd(r.length);if(r[i].m>=0)r[i]=label(r[i],'2026-'+(r[i].m+7))},r=>{const i=rnd(r.length);if(r[i].m>=0&&starts(r[i])>=0)r[i]=label(r[i],'')},
+  r=>{const y=r[rnd(r.length)];if(y.m>=0)r.splice(rnd(r.length+1),0,{...y,ok:false,t:y.t.replace(/\d+$/,'777')})},r=>{const y=r[rnd(r.length)];if(y.m>=0)r.splice(rnd(r.length+1),0,{...y})}]
+ const name=y=>({...y,t:names[y.m]+','+y.t.replace(/^[^,]*,/,z=>/^\d{5,},$/.test(z)?z:'')})
+ for(let n=0;n<6000;n++){
+  let r=names.map((_,m)=>right(m));for(let k=0;k<1+n%3;k++)faults[rnd(faults.length)](r)
+  // Two months under each other's names cannot be told apart, so such a statement is left out.
+  const known=r.filter(y=>y.m>=0);if(names.some((_,m)=>{const at=known.filter(y=>starts(y)===m);return at.length===1&&(at[0].m!==m||!at[0].ok)}))continue
+  const start=r.map(y=>y.t.slice(0,16)).join(' | '),held=new Set(known.filter(y=>y.ok).map(y=>y.m));let step=0,done
+  for(;step<30&&!done;step++){
+   while(r.length&&!r.at(-1).t)r.pop()
+   const {rows,errors:[e]}=readStatement(r.map(y=>y.t).join('\n'));if(rows){assert.deepEqual(rows,sample,start);done=true;break}
+   const i=e.line-1,y=r[i],m=names.indexOf(e.month)
+   if(/^Delete it/.test(e.fix)){assert.ok(!(y.m>=0));r.splice(i,1)}
+   else if(e.month==='Name'){if(y.m>=0)r[i]=name(y);else r.splice(i,1)}
+   else if(/also on/.test(e.problem)){
+    const same=r.filter(z=>starts(z)===m),other=same.find(z=>z.m!==m)
+    if(other)r[r.indexOf(other)]=name(other);else{const keep=same.find(z=>z.ok)||same[0];r=r.filter(z=>z===keep||!same.includes(z))}
+   }
+   else if(/^Add/.test(e.fix))r.splice(+e.fix.match(/above row (\d+)/)?.[1]-1||(/above row 1\./.test(e.fix)?0:r.length),0,right(m))
+   else if(/^Move/.test(e.fix)){r.splice(i,1);const at=r.findIndex(z=>starts(z)>m);r.splice(at<0?r.length:at,0,y)}
+   else assert.fail(start+' >> '+e.problem+' '+e.fix)
+   for(const z of held)assert.ok(r.some(y=>y.m===z&&y.ok),`${start} >> row ${e.line} ${e.problem} ${e.fix}`)
   }
+  assert.ok(done,start)
  }
- const either=(m,then='delete this row.')=>`If this row is for ${m}, start it with ${m.includes(' or ')?'that month':m} and a comma. If not, ${then}`
- assert.equal(at([...good.slice(0,4),row('Oct'),as('Nov','11/2026'),row('Dec')],6),either('Nov'))
- assert.equal(at([row('Jul'),row('Aug'),row('Aug'),...good.slice(3)],3),either('Sep'))
- assert.equal(at([...good.slice(0,4),row('Dec'),as('Nov','2026-11')],6),either('Nov'))
- assert.equal(at([row('Jul'),row('Aug'),as('Oct','2026-10'),row('Nov'),row('Dec')],3),either('Sep or Oct'))
 })
 test('V01 a typed email address or long number is refused in every free text',()=>{
  const s=seed('review'),no=/Use invented details only/
  for(const reason of ['Write to ada@shop.example','Call 0803 123 4567 today','Account 0123456789','Pay 0803-123-4567','Call (0803) 123 4567','0803.123.4567','0803/123/4567','+234 (0) 803 123 4567','4111.1111.1111.1111','ada @ example.com please','ada(at)example.com','0123 456 789','0803,123,4567','0803:123:4567','0803\u200b123\u200b4567','+234 803 123 4567','4111 1111 1111 1111','０８０３１２３４５６７','0803\u00a0123\u00a04567'])assert.throws(()=>edit(s,'cedar','request',{reason}),no,reason)
- for(const reason of ['Send invoice 2027-014 for ₦2,000,000','Missed on 2027-01-31 2027-03-02','Due 31/01/2027 and 2/3/2027 at 12:30','₦2,000,000 and ₦2,180,000.00','I paid 31.01.2027 - 02.03.2027, both missing','Paid 60000.00 666666.67 on 31/01/2027','2027/01/31 2027/03/02','31/01/27 02/03/27','Sales 5 300 000 - 3 000 000','50 bags @ 12000. Thanks','0, 100,000, 200,000 and 0.50','DEMO-0048 200000','Cartons by month: 12/15/18/20/22/25','Paid 2.000.000 (2027)','2027/01/15 - 100000','Ref 20270115/001'])edit(s,'cedar','request',{reason})
+ for(const reason of ['Send invoice 2027-014 for ₦2,000,000','Missed on 2027-01-31 2027-03-02','Due 31/01/2027 and 2/3/2027 at 12:30','₦2,000,000 and ₦2,180,000.00','I paid 31.01.2027 - 02.03.2027, both missing','Paid 60000.00 666666.67 on 31/01/2027','2027/01/31 2027/03/02','31/01/27 02/03/27','Sales 5 300 000 - 3 000 000','50 bags @ 12000. Thanks','0, 100,000, 200,000 and 0.50','DEMO-0048 200000','Cartons by month: 12/15/18/20/22/25','Paid 2.000.000 (2027)','2027/01/15 - 100000','Ref 20270115/001','Deliveries at 08:00, 11:00, 14:00 and 17:00','Deliver between 08:00-10:00, 14:00-16:00','Shop opens 08:00 - 17:00, 09:00 - 14:00 on Saturday','Open 0800-1700, 0900-1400','Where is invoice 001-2027-015?','LPO 0012-2027-09','Sales by week 1200,1300,1400,1500'])edit(s,'cedar','request',{reason})
  for(const ref of ['REC-20270302-01','REC-101'])edit(seed('active'),'sme','payment',{ref,amount:100})
 })
 test('V02 one lender can still reply while the other lender’s quote is on hold',()=>{

@@ -61,7 +61,7 @@ export function triage(){
 }
 triage.needs=['triage','holdout']
 app.use({
-  leave(){decided.clear();first=null},
+  leave(all){if(!all||!app.role){decided.clear();first=null}}, // A new sample leaves this example alone.
   actions:{
     'memo-start'(){const h=document.getElementById('memos');h.scrollIntoView();h.focus({preventScroll:true})},
     'memo-decide'(ref){

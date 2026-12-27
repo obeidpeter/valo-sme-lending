@@ -46,7 +46,7 @@ const bar=()=>{
 }
 const narrow=matchMedia('(max-width:999px)')
 // The order in the page follows the order on screen: the picture leads on narrow screens.
-const arrange=()=>{const s=$('#tour-steps'),v=$('.tour-stage');if(s&&v)narrow.matches?s.before(v):v.before(s)}
+const arrange=()=>{const s=$('#tour-steps'),v=$('.tour-stage');const el=document.activeElement;if(s&&v)narrow.matches?s.before(v):v.before(s);if(el!==document.activeElement)el.focus({preventScroll:true})}
 narrow.addEventListener('change',arrange)
 // A phone on its side is too short for both rows under the picture, so the view buttons come first there.
 const side=matchMedia('(max-width:999px) and (max-height:500px) and (min-width:600px)')
@@ -67,7 +67,8 @@ function draw(){
   scene?.set(t.stop,shown())
 }
 const tell=(x=line())=>{draw();say(x)}
-function choose(i){
+// keep: the arrow keys leave the scene on screen. Pressing an object shows its stop instead.
+function choose(i,keep){
   if(!names[i])return
   t.stop=i;t.wide=false;tell(`Stop ${i+1} of 4. ${names[i]}. ${line()}`)
   // On phones the picture stays on top, so bring the opened stop out from under it.
@@ -77,7 +78,7 @@ function choose(i){
   // Next moves down the page as stops open. On a phone, focus then goes to the opened stop. On a wide screen, the page follows Next.
   // The scene keeps focus, so the arrow keys go on working.
   const el=document.activeElement,at=el.getBoundingClientRect()
-  if(el===view){if(at.bottom<=0)view.scrollIntoView({block:'nearest'})}
+  if(el===view){if(keep&&at.bottom<=0)view.scrollIntoView({block:'nearest'})}
   else if(at.top<lid||at.bottom>innerHeight)narrow.matches?on.querySelector('button').focus({preventScroll:true}):el.scrollIntoView({block:'nearest'})
 }
 function zoom(d){t.zoom=Math.min(2,Math.max(1,t.zoom+d));scene?.zoom(t.zoom);tell(`Zoom ${t.zoom}×${t.zoom===2?'. Closest view.':t.zoom===1?'. Widest view.':''}`)}
@@ -85,7 +86,7 @@ function zoom(d){t.zoom=Math.min(2,Math.max(1,t.zoom+d));scene?.zoom(t.zoom);tel
 function still(note=''){run++;file?.remove();file=null;scene?.dispose();scene=null;t.mode='still';t.note=note}
 function load(){
   const mine=++run,view=$('.tour-view'),fail=note=>{if(mine===run){still(note);tell(note||'The still tour is shown.')}}
-  const show=()=>mine===run&&ValoTour.mount(view,{stop:t.stop,state:shown(),still:calm(),onPick:choose,onLost:()=>fail('The 3D scene stopped.'+sound)}).then(s=>{
+  const show=()=>mine===run&&ValoTour.mount(view,{stop:t.stop,state:shown(),still:calm(),onPick:i=>{moved=performance.now();choose(i)},onLost:()=>fail('The 3D scene stopped.'+sound)}).then(s=>{
     if(mine!==run||!view.isConnected)return s.dispose()
     scene=s;t.mode='live';s.zoom(t.zoom);tell('3D scene ready. '+describe())
   },()=>{able=false;fail()})
@@ -116,7 +117,7 @@ function keys(ev){
   if(ev.key==='Escape')return full()?screen():leave()
   const side={ArrowRight:1,ArrowLeft:-1}[ev.key],near={'+':.25,'=':.25,'-':-.25}[ev.key]
   if(!scene||ev.target!==$('.tour-view')||!side&&!near)return
-  ev.preventDefault();near?zoom(near):ev.shiftKey?scene.turn(side*10):choose(t.stop+side)
+  ev.preventDefault();near?zoom(near):ev.shiftKey?scene.turn(side*10):choose(t.stop+side,true)
 }
 function article(){
   const c=quote('cedar'),g=quote('grove'),row=(l,k)=>[l,ng(c[k]),ng(g[k])]
@@ -129,16 +130,19 @@ function article(){
 app.use({
   views:{tour:arg=>arg==='text'?{title:'Order tour as text',html:article()}:{title:'Order tour',html:shell()}},
   actions:{tour(arg,_,ev){
-    // The second press of a double click moves one step, not two, and never presses what the first one brought under the pointer.
-    const i=(arg+':').indexOf(':'),k=arg.slice(0,i),now=performance.now()
-    if(ev.detail>1&&now-moved<350)return
-    if(/^(next|back|stop)$/.test(k))moved=now
+    const i=(arg+':').indexOf(':'),k=arg.slice(0,i)
+    moved=/^(in|out)$/.test(k)?0:ev.timeStamp // Quick presses of the zoom buttons all count.
     return acts[k](arg.slice(i+1))
   }},
   after(r){
     if(!wired){
       wired=true;document.addEventListener('keydown',keys);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$('.tour')?.classList.remove('full');draw()})
-      document.addEventListener('click',ev=>{const b=ev.target.closest('a,button');if(b&&app.route.view!=='tour')from={hash:location.hash,is:b.outerHTML,y:scrollY}},true)
+      document.addEventListener('click',ev=>{
+        // The second press of a double click does nothing. The first may have brought another button, or another page, under the pointer.
+        if(ev.detail>1&&ev.timeStamp-moved<350){ev.preventDefault();return ev.stopImmediatePropagation()}
+        const b=ev.target.closest('a,button')
+        if(b&&app.route.view!=='tour'){from={hash:location.hash,is:b.outerHTML,y:scrollY};if(b.hash?.startsWith('#/tour'))moved=ev.timeStamp}
+      },true)
     }
     const live=t.mode==='live',b=back;still()
     if(r.view!=='tour'){

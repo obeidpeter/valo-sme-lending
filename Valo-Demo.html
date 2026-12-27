@@ -160,7 +160,8 @@ dialog.wide{width:min(760px,calc(100vw - 32px))}
 dialog::backdrop{background:#052923b8}
 dialog>.between{align-items:center;margin-bottom:16px}
 dialog h2{font:400 28px/1.2 var(--serif)}
-@media(max-width:760px){dialog.wide .table{font-size:14px}dialog.wide .table :is(th,td):not(:first-child){padding-left:7px}}
+@media(max-width:760px){dialog.wide .table{font-size:14px}}
+@media(min-width:640px) and (max-width:760px){dialog.wide .table :is(th,td):not(:first-child){padding-left:7px}}
 dialog>.error{margin-bottom:16px}
 .controls section>h3{margin-bottom:4px}
 .roles{display:grid;gap:10px;margin-top:10px;grid-template-columns:minmax(0,1fr)}
@@ -672,10 +673,10 @@ if(!ok) throw Object.assign(new Error(msg),{status})
 }
 function requireRole(ok){check(ok,'Permission denied',403)}
 const contact=s=>{
-const t=String(s).normalize('NFKC').replace(/\p{Cf}/gu,'')
+const t=String(s).normalize('NFKC').replace(/\p{Cf}/gu,'').replace(/(?<![\d:])([01]?\d|2[0-3]):[0-5]\d(?![\d:])/g,'time')
 .replace(/(?<![\d.\/-])((19|20)\d\d([-.\/])(0?[1-9]|1[0-2])\3(0?[1-9]|[12]\d|3[01])|(0?[1-9]|[12]\d|3[01])([-.\/])(0?[1-9]|1[0-2])\7((19|20)?\d\d))(?![.\/-]?\d)/g,'date')
 .replace(/(?<![\d.])[1-9]\d{0,8}\.\d\d(?!\.?\d)|(?<![+\d] ?)[1-9]\d{0,2}( \d{3}){1,2}(?![ \p{Pd}]?\d)/gu,'amount')
-return /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t)||/\d{10}|(\d[\s()_\p{Pd}]*){11}|(\d{4}[.,\/]){3}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01]([\s.,:;()\/_\p{Pd}]*\d){8}|(?<![\p{L}\p{Pd}\d.,])0([\s\p{Pd}]?\d){9}/u.test(t)
+return /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t)||/\d{10}|(\d[\s()_\p{Pd}]*){11}|[3-6]\d{3}[.,\/](\d{4}[.,\/]){2}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01](([\s.:()\/_\p{Pd}]|,(?!\s))*\d){8}|(?<![\p{L}\p{Pd}\d.,])0(\s?\d){9}/u.test(t)
 }
 function line(s,n=120){
 check(typeof s==='string'&&s.trim().length>1&&s.length<=n&&!/[<>\x00-\x1f]/.test(s),'Enter a short, plain-text description.')
@@ -707,33 +708,27 @@ const say=(line,month,problem,fix)=>{errors.push({line,month,problem,fix})}
 const count=lines.length
 if(count>40){say(1,'Statement','Found '+count+' rows.','Keep six rows, one for each month from Jul to Dec.');return {rows:null,errors}}
 const word=x=>(x.trim().replace(/^["']/,'').match(/^[a-z]+/i)?.[0]||'').slice(0,3).toLowerCase()
-const named=lines.map(x=>months.findIndex(m=>word(x)===m.toLowerCase())),empty=lines.map(x=>!x.trim())
-const fit=(i,j)=>named[i]===j?0:named.includes(j)?9:named[i]<0?(empty[i]||/\d/.test(lines[i])?1.5:9):named.filter(x=>x===named[i]).length>1?1.5:9
-const cost=[...lines,''].map((_,i)=>[0,0,0,0,0,0,count-i]),at=[],home=[]
-cost[count]=[6,5,4,3,2,1,0]
-for(let i=count-1;i>=0;i--)for(let j=5;j>=0;j--)cost[i][j]=Math.min(fit(i,j)+cost[i+1][j+1],1+cost[i+1][j],1+cost[i][j+1])
-for(let i=0,j=0;i<count&&j<6;){
-if(fit(i,j)+cost[i+1][j+1]===cost[i][j]){home[j]=i;at[i++]=j++}else if(1+cost[i+1][j]===cost[i][j])i++;else j++
-}
-const placed=[...home] // Rows already in their place
-const lost=months.filter((_,j)=>!named.includes(j))
-const unless=(fix,first=lost[0])=>{
-if(!lost.length)return fix
-const last=fix[0].toLowerCase()+fix.slice(1)
-if(lost.length>2)return 'Start it with '+first+', or the month it is for, and a comma. If it is not for a missing month, '+last
-return 'If this row is for '+lost.join(' or ')+', start it with '+(lost[1]?'that month':first)+' and a comma. If not, '+last
-}
+const named=lines.map(x=>months.findIndex(m=>word(x)===m.toLowerCase()))
+const on=months.map((_,j)=>named.flatMap((x,i)=>x===j?[i]:[])),gaps=months.filter((_,j)=>!on[j].length) // The rows that name each month
+const bare=i=>named[i]<0&&!/\d/.test(lines[i]) // An empty line or a heading
+const sure=named.every((x,i)=>x>=0||bare(i))&&on.every(x=>x.length<2)
+const seen=named.filter(x=>x>=0);let stay=[]
+if(sure)for(let s=1;s<1<<seen.length;s++){const run=seen.filter((_,i)=>s>>i&1);if(run.length>stay.length&&run.every((x,i)=>!i||x>run[i-1]))stay=run}
 lines.forEach((full,i)=>{
-const raw=full.trim(),n=i+1,own=named[i],mine=months[own],month=months[at[i]]??mine,[mo,...cells]=raw.split(',').map(x=>x.trim()),found='“'+mo.slice(0,12)+'”'
-if(at[i]===undefined){
-if(!raw)return say(n,'Empty line','This line has no figures.','Delete it.')
-if(own<0)return /\d/.test(raw)?say(n,'Extra',found+' is not one of the six months.',unless('Delete this row.')):say(n,'Heading','This line has no figures.','Delete it.')
-if(home[own]!==undefined)return say(n,mine,'This month is listed twice.',unless('Keep the right figures in row '+(home[own]+1)+' and delete this row.'))
-home[own]=i
-return say(n,mine,'This row is out of order.',own?own<5?'Move it between '+months[own-1]+' and '+months[own+1]+'.':'Move it to the end, below Nov.':'Move it to the top, above Aug.')
+const raw=full.trim(),n=i+1,own=named[i],month=months[own],[mo,...cells]=raw.split(',').map(x=>x.trim()),found='“'+mo.slice(0,12)+'”'
+if(bare(i))return say(n,raw?'Heading':'Empty line','This line has no figures.','Delete it.')
+if(own<0){
+const none=/^\d{3,}$|^$/.test(mo),eg='the month it is for, such as '+(gaps[0]||'Jul')
+return say(n,'Name',none?'This row has no month name.':'Expected a month from Jul to Dec but found '+found+'.',(!none?'Change that to '+eg+'.':mo?'Start it with '+eg+', and a comma.':'Write '+eg+', before the first comma.')+' If it is for none of them, delete the row.')
 }
-if(!raw)return say(n,month,'This row is empty.','Add '+month+' followed by 7 amounts.')
-if(own!==at[i])return say(n,month,'Expected '+month+' but found '+found+'.',unless('Delete this row.',month))
+if(on[own][1]!==undefined){
+const rest=on[own].slice(0,-1).map(x=>x+1),many=rest.length>1
+return i<on[own].at(-1)?0:say(n,month,'This month is also on row'+(many?'s '+rest.slice(0,-1).join(', ')+' and ':' ')+rest.at(-1)+(gaps[0]&&gaps.length<3?', and no row starts with '+gaps.join(' or '):'')+'.','If one of them is for another month, change its name. If not, keep the right one and delete the other'+(many?'s.':'.'))
+}
+if(sure&&!stay.includes(own)){
+const above=months[Math.max(-1,...stay.filter(x=>x<own))],below=months[Math.min(6,...stay.filter(x=>x>own))]
+return say(n,month,'This row is out of order.',!above?'Move it to the top, above '+below+'.':!below?'Move it to the end, below '+above+'.':'Move it between '+above+' and '+below+'.')
+}
 if(/[\t;"']/.test(raw))return say(n,month,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
 if(mo!==month)return say(n,month,'Expected '+month+' but found '+found+'.','Write the month as '+month+', followed by a comma.')
 if(cells.length!==7)return say(n,month,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
@@ -745,10 +740,10 @@ if(row[1]+row[2]+row[3]+row[4]>row[0])return say(n,month,'Excluded receipts are 
 rows.push(row)
 })
 let end=count
-months.forEach((month,j)=>{
-if(home[j]!==undefined)return
-const k=placed.findIndex((x,i)=>i>j&&x!==undefined)
-say(k<0?++end:placed[k]+1,month,'This month is missing.','Add '+month+' followed by 7 amounts'+(k<0?'.':', above row '+(placed[k]+1)+'.'))
+if(sure)months.forEach((month,j)=>{
+if(on[j].length)return
+const k=named.findIndex(x=>x>j&&stay.includes(x))
+say(k<0?++end:k+1,month,'This month is missing.','Add '+month+' followed by 7 amounts'+(k<0?'.':', above row '+(k+1)+'.'))
 })
 return {rows:errors.length?null:rows,errors:errors.sort((x,y)=>x.line-y.line)}
 }
@@ -1095,7 +1090,7 @@ return {users,banks,months,fields,maxBps,minAmount,businesses,stages,reviewers,d
 const $ui_guide_mjs=(()=>{
 const {users,choices,assess,minAmount}=$engine_mjs;
 const name=k=>users[k].name
-const ownerName=({owner='sme'})=>owner==='sme'?name('sme'):owner?'Owner account '+owner:'No owner account yet'
+const ownerName=({owner='sme'})=>owner==='sme'?name('sme'):owner?'Owner account '+owner:'The owner'
 const names=list=>list.map(name).join(' and ')
 const plural=(n,word)=>['No','One','Two','Three'][n]+' '+word+(n===1?'':'s')
 const calendar=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(Date.UTC(2027,0,1+d))
@@ -1467,7 +1462,7 @@ d.querySelector('h2').focus()
 close(back=true){const d=$('#modal');if(d.open){d.close();if(back&&!$('#root').contains(document.activeElement))find(opener)?.focus()}},
 async render({moved=false,keep=false}={}){
 if(app.role!==seen){
-seen=app.role;app.fresh(!seen)
+seen=app.role;app.fresh(!seen&&!app.host.waiting?.()) // An ended session may still come back to its words.
 if(!$('#modal').open)$('#modal').innerHTML='' // The last dialog held what the previous role could see.
 }
 const root=$('#root'),r=app.route
@@ -1703,7 +1698,7 @@ ${card(`<h2>${lab.summary.passed} of ${n} recorded checks passed</h2><p>The lab 
 }
 replay.needs=['lab']
 app.use({
-leave(){altered.clear()},
+leave(all){if(!all||!app.role)altered.clear()},
 actions:{
 async kobo(arg){
 const all=arg==='lead',i=all?1:Number(arg)
@@ -1777,7 +1772,7 @@ ${details('All '+t.holdout_count+' memos and their answers',table('All memos in 
 }
 triage.needs=['triage','holdout']
 app.use({
-leave(){decided.clear();first=null},
+leave(all){if(!all||!app.role){decided.clear();first=null}}, // A new sample leaves this example alone.
 actions:{
 'memo-start'(){const h=document.getElementById('memos');h.scrollIntoView();h.focus({preventScroll:true})},
 'memo-decide'(ref){
@@ -2275,7 +2270,7 @@ after({view}){
 now.shown=now.shown&&view==='login'
 if(view==='login'&&/^#.app/.test(location.hash))history.replaceState(null,'','#/login')
 if(view==='app'){reset();if(draft)draft.used=true}
-else if(!app.role&&draft?.used)draft=null
+else if(!app.role&&draft?.used&&view!=='register')draft=null
 if(view==='clear')queueMicrotask(()=>document.querySelector('[data-act="access-stay"]')?.focus({preventScroll:true}))
 }
 })
@@ -2459,7 +2454,7 @@ const s=app.state,c=assess(s.rows),stop=blocked()
 if(s.case)return blank('Your order is already open','Withdraw it first if you want to change it.','loan','See my order')
 if(!s.org)return blank('Add a sample shop first','An order needs a fictional shop.','profile','Add a sample shop')
 if(stop)return {title:'This statement cannot support a request',sub:'This is a rule applied to sample figures. It is not a lender’s decision.',body:stack(stop,box('How the limit was reached',sums(pair('Median adjusted receipts',ng(c.inflow*100)),steps(c),pair('Your limit',ng(c.max),'bad'))+open('cash','Check the statement')))}
-const back=returned()?.file,o=last?.reg===s.org.reg&&last||(back?.reg===s.org.reg||back?.shop===s.org.name)&&{...noOrder,...back},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
+const back=returned()?.file,o=last?.reg===s.org.reg&&last||!!back&&{...noOrder,...back,...(back.reg===s.org.reg||back.shop===s.org.name?{}:{purpose:''})},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
 return {title:'Start your stock order',sub:esc(s.org.name)+' · Use invented figures only.',body:wide(card(form('ownApply',money('Order value','amount',typed(sum),{hint:`From ${ng(minAmount)} to ${ng(c.max)}. You borrow this amount.`})
 +field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{hint:'Use invented details.',attrs:limit(120)})
 +orderFields(o||{sales:part(1.12),costs:part(.04),saleDay:45})
@@ -2946,7 +2941,7 @@ return off?'The workspace opens again'+(o?` and its quote of ${ng(o.total)} is l
 function access(){
 const s=app.state,demo=app.edition==='demo',log=[...s.audit].reverse()
 return {title:'Access and audit',sub:'Pause or restore a workspace, and see who decided what.',body:`<div class="stack">
-${card(`<h2>Access directory</h2>${table('Access directory',['Workspace','Role','Access','Change'],Object.keys(users).slice(0,4).map(k=>{const off=s.paused.includes(k);return [by(k),users[k].label,off?tag('Paused','bad'):tag('Active'),btn('ops-access:'+k,(off?'Restore':'Pause')+`<span class="sr"> ${by(k)}</span>`,{kind:'light small'})]}),{right:[3]})}`,'ops-mid')}
+${card(`<h2>Access directory</h2>${table('Access directory',['Workspace','Role','Access','Change'],Object.keys(users).slice(0,4).map(k=>{const off=s.paused.includes(k);return [k==='sme'&&s.owner===null?'No owner account yet':by(k),users[k].label,off?tag('Paused','bad'):tag('Active'),btn('ops-access:'+k,(off?'Restore':'Pause')+`<span class="sr"> ${by(k)}</span>`,{kind:'light small'})]}),{right:[3]})}`,'ops-mid')}
 ${card(`<h2>Audit trail</h2>${trail('Latest decisions, newest first',log.slice(0,8))}${log[8]?details('Earlier decisions',trail('Earlier decisions',log.slice(8))):''}`)}
 ${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo?'this example':'the case for all five accounts'}, with its tickets, journal and audit trail. ${demo?'Nothing from it is kept.':'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`,'mint')}</div>`}
 }
@@ -2970,7 +2965,7 @@ const m=app.state.stats
 app.popup('Write off this loan?',form('ops-writeoff',pairs(pair('Loss to book',ng(m.book),'bad'),pair('Book value after','₦0'),pair('Still owed by the buyer',ng(m.claim)))+'<p>The claim stays open and recoveries can still be recorded. This cannot be undone.</p>'+(m.disputes?notice('A payment query is open. Check it first.','bad'):'')+tick('I have checked the default and the balance.'),'Write off '+ng(m.book),{kind:'danger',extra:btn('close','Keep it on the books',{kind:'light'})}))
 },
 'ops-access'(k){
-const off=app.state.paused.includes(k),name=(off?'Restore ':'Pause ')+by(k)
+const off=app.state.paused.includes(k),name=(off?'Restore ':'Pause ')+by(k).replace(/^The/,'the')
 app.popup(name+'?',`<div class="stack"><p>${effect(k,off)} Nothing is deleted.</p><div class="row">${btn('ops-set:'+k,name)}${btn('close','Leave it as it is',{kind:'light'})}</div></div>`)
 },
 'ops-set'(user){
@@ -3047,7 +3042,7 @@ live:`<p id="tour-keys">Drag to turn. Select an object or use the left and right
 return (side.matches?rows.reverse():rows).join('')
 }
 const narrow=matchMedia('(max-width:999px)')
-const arrange=()=>{const s=$('#tour-steps'),v=$('.tour-stage');if(s&&v)narrow.matches?s.before(v):v.before(s)}
+const arrange=()=>{const s=$('#tour-steps'),v=$('.tour-stage');const el=document.activeElement;if(s&&v)narrow.matches?s.before(v):v.before(s);if(el!==document.activeElement)el.focus({preventScroll:true})}
 narrow.addEventListener('change',arrange)
 const side=matchMedia('(max-width:999px) and (max-height:500px) and (min-width:600px)')
 side.addEventListener('change',()=>draw())
@@ -3065,21 +3060,21 @@ if(was&&!root.contains(document.activeElement)){
 scene?.set(t.stop,shown())
 }
 const tell=(x=line())=>{draw();say(x)}
-function choose(i){
+function choose(i,keep){
 if(!names[i])return
 t.stop=i;t.wide=false;tell(`Stop ${i+1} of 4. ${names[i]}. ${line()}`)
 const on=$('.tour-stops .on'),view=$('.tour-view'),lid=getComputedStyle(view).position==='sticky'?view.getBoundingClientRect().bottom:0
 const top=on.getBoundingClientRect().top
 if(top<lid||top>innerHeight-120)on.scrollIntoView({block:'start'})
 const el=document.activeElement,at=el.getBoundingClientRect()
-if(el===view){if(at.bottom<=0)view.scrollIntoView({block:'nearest'})}
+if(el===view){if(keep&&at.bottom<=0)view.scrollIntoView({block:'nearest'})}
 else if(at.top<lid||at.bottom>innerHeight)narrow.matches?on.querySelector('button').focus({preventScroll:true}):el.scrollIntoView({block:'nearest'})
 }
 function zoom(d){t.zoom=Math.min(2,Math.max(1,t.zoom+d));scene?.zoom(t.zoom);tell(`Zoom ${t.zoom}×${t.zoom===2?'. Closest view.':t.zoom===1?'. Widest view.':''}`)}
 function still(note=''){run++;file?.remove();file=null;scene?.dispose();scene=null;t.mode='still';t.note=note}
 function load(){
 const mine=++run,view=$('.tour-view'),fail=note=>{if(mine===run){still(note);tell(note||'The still tour is shown.')}}
-const show=()=>mine===run&&ValoTour.mount(view,{stop:t.stop,state:shown(),still:calm(),onPick:choose,onLost:()=>fail('The 3D scene stopped.'+sound)}).then(s=>{
+const show=()=>mine===run&&ValoTour.mount(view,{stop:t.stop,state:shown(),still:calm(),onPick:i=>{moved=performance.now();choose(i)},onLost:()=>fail('The 3D scene stopped.'+sound)}).then(s=>{
 if(mine!==run||!view.isConnected)return s.dispose()
 scene=s;t.mode='live';s.zoom(t.zoom);tell('3D scene ready. '+describe())
 },()=>{able=false;fail()})
@@ -3108,7 +3103,7 @@ if(app.route.view!=='tour'||$('#modal').open||ev.ctrlKey||ev.metaKey||ev.altKey)
 if(ev.key==='Escape')return full()?screen():leave()
 const side={ArrowRight:1,ArrowLeft:-1}[ev.key],near={'+':.25,'=':.25,'-':-.25}[ev.key]
 if(!scene||ev.target!==$('.tour-view')||!side&&!near)return
-ev.preventDefault();near?zoom(near):ev.shiftKey?scene.turn(side*10):choose(t.stop+side)
+ev.preventDefault();near?zoom(near):ev.shiftKey?scene.turn(side*10):choose(t.stop+side,true)
 }
 function article(){
 const c=quote('cedar'),g=quote('grove'),row=(l,k)=>[l,ng(c[k]),ng(g[k])]
@@ -3121,15 +3116,18 @@ return `<div class="tour-text"><header class="tour-top"><a href="#/" aria-label=
 app.use({
 views:{tour:arg=>arg==='text'?{title:'Order tour as text',html:article()}:{title:'Order tour',html:shell()}},
 actions:{tour(arg,_,ev){
-const i=(arg+':').indexOf(':'),k=arg.slice(0,i),now=performance.now()
-if(ev.detail>1&&now-moved<350)return
-if(/^(next|back|stop)$/.test(k))moved=now
+const i=(arg+':').indexOf(':'),k=arg.slice(0,i)
+moved=/^(in|out)$/.test(k)?0:ev.timeStamp // Quick presses of the zoom buttons all count.
 return acts[k](arg.slice(i+1))
 }},
 after(r){
 if(!wired){
 wired=true;document.addEventListener('keydown',keys);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$('.tour')?.classList.remove('full');draw()})
-document.addEventListener('click',ev=>{const b=ev.target.closest('a,button');if(b&&app.route.view!=='tour')from={hash:location.hash,is:b.outerHTML,y:scrollY}},true)
+document.addEventListener('click',ev=>{
+if(ev.detail>1&&ev.timeStamp-moved<350){ev.preventDefault();return ev.stopImmediatePropagation()}
+const b=ev.target.closest('a,button')
+if(b&&app.route.view!=='tour'){from={hash:location.hash,is:b.outerHTML,y:scrollY};if(b.hash?.startsWith('#/tour'))moved=ev.timeStamp}
+},true)
 }
 const live=t.mode==='live',b=back;still()
 if(r.view!=='tour'){
@@ -3170,13 +3168,19 @@ if(store.changed(visit.slot))throw Object.assign(Error(conflictText),{code:'conf
 }
 return show()
 },
-reload(){store.reload();const s=show();if(!s.actor)app.leave();return s},
+reload(){
+const made=()=>store.has(visit.slot)?[store.profile(visit.slot)?.stage,store.read(visit.slot).version]:[],was=made()
+store.reload();const now=made(),s=show()
+if(now[0]!==was[0]||now[1]<was[1])app.fresh() // Another tab loaded a sample again.
+if(!s.actor)app.leave();return s
+},
 data(name){return name==='facilities'?portfolioView(visit.role||'guest'):globalThis.VALO_DATA[name]}
 }
 app.enter=async({slot='tour',role='sme',stage='offers',shop=businesses[0],profile=null,fresh=false,go=null}={})=>{
 if(!fresh)store.reload() // Another tab may have saved a newer copy. Starting fresh never replaces one unseen.
 if(fresh||!store.has(slot))store.create(slot,{full:seed(stage,shop),profile:{...profile,stage,shop:shop.name},at:now(),replace:fresh})
 store.opened(slot,role)
+if(fresh||slot!==visit.slot)app.fresh()
 visit={role,slot};remember();app.stale=false;app.cache={};app.state=show()
 app.go('app/'+(go||menus[role].home))
 }
@@ -3213,7 +3217,7 @@ actions:{
 controls,
 persona(role){
 if(app.stale&&app.stale!=='cleared'){
-store.reload();app.stale=false // The next role opens the latest copy.
+host.reload();app.stale=false // The next role opens the latest copy.
 if(!store.has(visit.slot)){app.leave();app.close(false);app.say('This example is no longer saved on this device');return app.go('login')}
 }
 visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)

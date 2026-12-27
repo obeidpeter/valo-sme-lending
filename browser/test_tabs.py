@@ -157,6 +157,12 @@ with chromium() as b:
     s.check('V04 an open profile page says where the profile will be saved', 'Saved in this browser' in made.locator('main').inner_text() and made.locator('[name=confirm]').is_checked(), made.locator('main').inner_text()[-300:])
     keep(first); login.wait_for_timeout(200)
     s.check('V04 and follows when another tab stops saving', not login.locator('[name=remember]').is_checked() and 'Open your saved example' not in login.locator('main').inner_text(), login.locator('main').inner_text()[:300]); first.context.close()
+    # Clearing in one tab leaves a half-made profile in another alone.
+    first, second = twins()
+    for place in ('#/register', '#/app/order', '#/register'): second.evaluate('x => { location.hash = x }', place); second.wait_for_timeout(120)
+    second.locator('[name=role]').nth(1).check(); second.locator('form[data-form="access-role"] [type=submit]').click(); second.wait_for_timeout(150); step = h1(second); at = second.evaluate('location.hash')
+    first.evaluate("location.hash = '#/clear'"); first.locator('[data-act="access-clear"]').click(); second.wait_for_timeout(250); second.evaluate("location.hash = '#/register/1'"); second.wait_for_timeout(120)
+    s.check('V04 a half-made profile keeps its choices when another tab clears the demo', at.endswith('/2') and second.locator('[name=role]').nth(1).is_checked(), (at, step, second.locator('main').inner_text()[:200])); first.context.close()
     # Saving is not a decision, so it changes nothing on the page.
     page = open_demo(b); enter(page, stage='draft'); go(page, 'apply'); page.fill('#f-amount', '1,500,000'); page.locator('[name=grove]').uncheck(); keep(page)
     s.check('V14 Remember keeps an unfinished order as it was', page.input_value('#f-amount') == '1,500,000' and not page.locator('[name=grove]').is_checked()); page.context.close()

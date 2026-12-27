@@ -165,11 +165,11 @@ def statement(s, b):
     s.check('V01 the browser demo takes no statement from a visitor', p.get_attribute('#f-csv', 'readonly') is not None)
     # The local edition can type here. This form is the same one.
     p.evaluate("x => { document.querySelector('#f-csv').value = x }", '\n'.join(lines)); submit(p, 'ownStatement'); e = text(p, '#own-rows')
-    s.check('V06 malformed rows name the row, the problem and the fix', 'Row 3 · Sep: Expected Sep but found “Oct”. If this row is for Sep, start it with Sep and a comma.' in e and 'Row 5 · Nov: Found 2 amounts.' in e and 'Row 6 · Dec: Gross credits is not a whole naira amount.' in e, e)
+    s.check('V06 malformed rows name the row, the problem and the fix', 'Row 4 · Oct: This month is also on row 3, and no row starts with Sep. If one of them is for another month, change its name.' in e and 'Row 5 · Nov: Found 2 amounts.' in e and 'Row 6 · Dec: Gross credits is not a whole naira amount.' in e, e)
     s.check('V06 focus moves to the list and nothing is saved', focus(p).endswith('#own-rows') and saved(p)['rows'][2][0] == 5500000, focus(p))
     s.check('V01 the browser demo has no file picker', p.locator('input[type=file]').count() == 0)
     press(p, 'ownFixture:broken'); clean = not p.locator('#own-rows').is_visible(); submit(p, 'ownStatement'); e = text(p, '#own-rows')
-    s.check('V06 a supplied statement shows both kinds of mistake', clean and 'Row 3 · Sep' in e and 'Row 5 · Nov' in e and p.locator('#modal').is_visible(), e)
+    s.check('V06 a supplied statement shows both kinds of mistake', clean and 'Row 4 · Oct' in e and 'Row 5 · Nov' in e and p.locator('#modal').is_visible(), e)
     press(p, 'ownFixture:slow'); s.check('V06 a supplied slower season is ready to save', p.input_value('#f-csv').startswith('Jul,4400000') and 'slower season' in text(p, '#own-file') and not p.locator('#own-rows').is_visible())
     press(p, 'ownSample'); s.check('V06 the sample can be restored', p.input_value('#f-csv') == good)
 

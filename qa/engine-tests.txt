@@ -50,7 +50,7 @@
 ✔ V06 a very long statement is read quickly
 ✔ V06 an extra or repeated row is named once and the other months are still read
 ✔ V06 rows in the wrong place are moved, never deleted
-✔ V06 a row that may hold a missing month is never simply deleted
+✔ V06 following the row advice never loses a month or saves wrong figures
 ✔ V01 a typed email address or long number is refused in every free text
 ✔ V02 one lender can still reply while the other lender’s quote is on hold
 ✔ V02 saving the same figures again never tells a lender that the order changed

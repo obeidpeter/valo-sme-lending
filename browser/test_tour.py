@@ -112,6 +112,25 @@ with chromium() as b:
         p = tour(b, width=w, height=h); p.locator('[data-act="tour:next"]').scroll_into_view_if_needed(); q = p.locator('[data-act="tour:next"]').bounding_box()
         p.mouse.dblclick(q['x'] + min(across, q['width'] - 20), q['y'] + q['height'] / 2, delay=40); p.wait_for_timeout(100); twice.append(said(p) + str(p.locator('[data-act="tour:set:accepted:true"][aria-pressed=true]').count())); p.context.close()
     s.check('V17 a double click on Next moves one stop', all('Choose funding' in x and x[-1] == '0' for x in twice), twice)
+    # The second press does nothing on any other button either, nor on the page that Close brings back.
+    def double(p, name):
+        x = p.locator(f'[data-act="tour:{name}"]').first; x.scroll_into_view_if_needed(); q = x.bounding_box(); p.mouse.dblclick(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2, delay=40); p.wait_for_timeout(250)
+    odd = []; mode = lambda p: p.locator('.tour').get_attribute('data-mode')
+    for w, h in ((568, 320), (640, 360), (667, 375), (390, 844), (1440, 900)):
+        p = tour(b, width=w, height=h); double(p, 'full')
+        if mode(p) != 'still' or p.files or not p.locator('.tour.full').count(): odd.append((w, h, 'full', mode(p), p.files))
+        double(p, 'full'); double(p, 'load'); p.wait_for_timeout(400)
+        if mode(p) == 'still': odd.append((w, h, 'load'))
+        load(p) if mode(p) == 'still' else p.locator('.tour[data-mode=live]').wait_for(); double(p, 'still')
+        if mode(p) != 'still': odd.append((w, h, 'still', mode(p)))
+        p.evaluate("location.hash = ''"); p.locator('.land-foot').wait_for(); p.evaluate("location.hash = '#/tour'"); p.locator('.tour').wait_for(); double(p, 'close')
+        if p.evaluate("location.hash.replace('#/', '')") or p.locator('.land-foot').count() != 1 or p.locator('#modal[open]').count(): odd.append((w, h, 'close', p.url[-20:]))
+        p.evaluate("location.hash = '#/tour/text'"); p.locator('.tour-text').wait_for(); double(p, 'swap:')
+        if not p.locator('.tour').count(): odd.append((w, h, 'text to picture', p.url[-20:]))
+        p.context.close()
+    s.check('V17 a double click on any tour button does what one click does, and never loads 3D unasked', not odd, odd)
+    p = tour(b, width=1024, height=768); p.locator('[data-act="tour:in"]').focus(); p.set_viewport_size({'width': 960, 'height': 480}); p.wait_for_timeout(200)
+    s.check('V10 focus stays on its button when the tour changes to one column', p.evaluate('document.activeElement.dataset.act') == 'tour:in', p.evaluate('document.activeElement.outerHTML')[:120]); p.context.close()
     cut = []
     for w, h, calm in ((600, 340, False), (640, 360, False), (667, 375, False), (780, 360, True), (844, 390, True)):
         p = tour(b, width=w, height=h, reduced_motion='reduce' if calm else 'no-preference'); act(p, 'next'); p.wait_for_timeout(100)

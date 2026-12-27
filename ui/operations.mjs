@@ -111,7 +111,7 @@ function effect(k,off){
 function access(){
   const s=app.state,demo=app.edition==='demo',log=[...s.audit].reverse()
   return {title:'Access and audit',sub:'Pause or restore a workspace, and see who decided what.',body:`<div class="stack">
-  ${card(`<h2>Access directory</h2>${table('Access directory',['Workspace','Role','Access','Change'],Object.keys(users).slice(0,4).map(k=>{const off=s.paused.includes(k);return [by(k),users[k].label,off?tag('Paused','bad'):tag('Active'),btn('ops-access:'+k,(off?'Restore':'Pause')+`<span class="sr"> ${by(k)}</span>`,{kind:'light small'})]}),{right:[3]})}`,'ops-mid')}
+  ${card(`<h2>Access directory</h2>${table('Access directory',['Workspace','Role','Access','Change'],Object.keys(users).slice(0,4).map(k=>{const off=s.paused.includes(k);return [k==='sme'&&s.owner===null?'No owner account yet':by(k),users[k].label,off?tag('Paused','bad'):tag('Active'),btn('ops-access:'+k,(off?'Restore':'Pause')+`<span class="sr"> ${by(k)}</span>`,{kind:'light small'})]}),{right:[3]})}`,'ops-mid')}
   ${card(`<h2>Audit trail</h2>${trail('Latest decisions, newest first',log.slice(0,8))}${log[8]?details('Earlier decisions',trail('Earlier decisions',log.slice(8))):''}`)}
   ${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo?'this example':'the case for all five accounts'}, with its tickets, journal and audit trail. ${demo?'Nothing from it is kept.':'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`,'mint')}</div>`}
 }
@@ -135,7 +135,7 @@ app.use({
       app.popup('Write off this loan?',form('ops-writeoff',pairs(pair('Loss to book',ng(m.book),'bad'),pair('Book value after','₦0'),pair('Still owed by the buyer',ng(m.claim)))+'<p>The claim stays open and recoveries can still be recorded. This cannot be undone.</p>'+(m.disputes?notice('A payment query is open. Check it first.','bad'):'')+tick('I have checked the default and the balance.'),'Write off '+ng(m.book),{kind:'danger',extra:btn('close','Keep it on the books',{kind:'light'})}))
     },
     'ops-access'(k){
-      const off=app.state.paused.includes(k),name=(off?'Restore ':'Pause ')+by(k)
+      const off=app.state.paused.includes(k),name=(off?'Restore ':'Pause ')+by(k).replace(/^The/,'the')
       app.popup(name+'?',`<div class="stack"><p>${effect(k,off)} Nothing is deleted.</p><div class="row">${btn('ops-set:'+k,name)}${btn('close','Leave it as it is',{kind:'light'})}</div></div>`)
     },
     'ops-set'(user){

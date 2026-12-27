@@ -3,7 +3,7 @@ import {users,choices,assess,minAmount} from '../engine.mjs'
 const name=k=>users[k].name
 // Operations sees the account ID of an owner who joined by invitation, not the supplied sample name.
 // The local edition names the account of an owner who joined by invitation. The demo has only Ada.
-export const ownerName=({owner='sme'})=>owner==='sme'?name('sme'):owner?'Owner account '+owner:'No owner account yet'
+export const ownerName=({owner='sme'})=>owner==='sme'?name('sme'):owner?'Owner account '+owner:'The owner'
 const names=list=>list.map(name).join(' and ')
 const plural=(n,word)=>['No','One','Two','Three'][n]+' '+word+(n===1?'':'s')
 export const calendar=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(Date.UTC(2027,0,1+d))

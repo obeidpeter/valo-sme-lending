@@ -22,9 +22,9 @@ async function call(path,body){
 // An ended session returns to the sign-in page instead of leaving the case on screen.
 // The page and any unsent words wait in this tab's memory for the same account. Another account never sees them.
 let left=null
-const endedText=words=>'Your session has ended, or you signed out in another tab. Sign in to the same account to return to your page'+(words?' with the words you typed.':'.')
+const endedText=words=>'Your session has ended, or you signed out in another tab.'+(left.hash.startsWith('#/app/')?' Sign in to the same account to return to your page'+(words?' with the words you typed.':'.'):'')
 async function ended(){
-  const words=app.unsent()
+  const words=app.route.view==='app'?app.unsent():[]
   left={account:app.state.account,reset:app.state.reset,hash:location.hash,words}
   set({enrol:false});app.told=endedText(words.length);app.close(false);history.replaceState(null,'','#/');await app.go('')
   throw Object.assign(Error('Your session has ended.'),{code:'ended'}) // Whatever was under way stops here.
@@ -60,7 +60,7 @@ async function check(){
   if(open&&!app.stale)app.say('The case changed, so that window closed. This page shows the latest.')
 }
 const host={
-  check,
+  check,waiting:()=>!!left,
   async latest(){
     app.told=''
     if(!app.role)return
@@ -94,9 +94,10 @@ const host={
 }
 app.login=async(path,data)=>{
   set(await call(path,data));app.told=''
-  const back=left?.account===app.state.account&&left.hash.startsWith('#/app/')&&left;left=null
-  if(back&&back.reset!==app.state.reset){app.told=replaced;return app.go('app/'+menus[app.role].home)}
-  if(!back)return app.go('app/'+menus[app.role].home)
+  const back=left?.account===app.state.account&&left.hash.startsWith('#/app/')&&left,home='app/'+menus[app.role].home,gone=back&&back.reset!==app.state.reset;left=null
+  if(!back||gone)app.fresh() // Nothing typed before now belongs to this account or this case.
+  if(gone){history.replaceState(null,'','#/'+home);app.told=replaced;return app.go(home)}
+  if(!back)return app.go(home)
   history.replaceState(null,'',back.hash);await app.go(back.hash);app.retype(back.words)
 }
 export const survives='<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account. It also lifts any access pause.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
@@ -117,7 +118,7 @@ app.use({
     advance:days=>app.act({action:'advance',days:Number(days)},{note:'Date moved forward'}),
     async signout(){left=null;set(await call('logout',{}));app.close(false);app.go('');await app.render({moved:true});app.say('Signed out')}
   },
-  forms:{sample:(_,stage)=>app.act({action:'reset',stage,confirm:true},{note:'Loaded: '+samples[stage],go:menus[app.role].home})}
+  forms:{async sample(_,stage){await app.act({action:'reset',stage,confirm:true},{note:'Loaded: '+samples[stage],go:menus[app.role].home});app.fresh()}}
 })
 call('state').then(s=>{set(s);return start({edition:'local',host})}).then(()=>{
   addEventListener('focus',check);setInterval(check,15000)
