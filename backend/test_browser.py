@@ -50,8 +50,35 @@ def lender_page(page, name):
     expect(page.locator("h1")).to_have_text("Lender operations" if name == "Operations" else name)
 
 
+def check_reflow(page, name):
+    original = page.viewport_size
+    try:
+        for width in (320, 390, 640, 768, 1024, 1440):
+            if width == original["width"]:
+                continue
+            page.set_viewport_size({"width": width, "height": original["height"]})
+            overflow = page.evaluate(
+                """() => {
+                    if (document.documentElement.scrollWidth <= window.innerWidth) return []
+                    const visible = e => e.getBoundingClientRect().right > window.innerWidth + 1
+                    return [...document.querySelectorAll('main *, header *')]
+                        .filter(visible).map(e => e.tagName + '.' + e.className).slice(-8)
+                        .concat(document.documentElement.scrollWidth)
+                }"""
+            )
+            assert not overflow, (name, width, overflow)
+    finally:
+        page.set_viewport_size(original)
+
+
+screens = set()
+
+
 def check_workspace(page, name):
     screenshot(page, name)
+    if name not in screens:
+        check_reflow(page, name)
+        screens.add(name)
     # Playwright evaluates the installed test script without changing the pilot's CSP.
     if not page.evaluate("Boolean(window.axe)"):
         page.evaluate(Path("node_modules/axe-core/axe.min.js").read_text(encoding="utf-8"))
@@ -986,7 +1013,8 @@ def journey(browser, fixture, origin):
     assert not errors, errors
 
 
-def main():
+def run_browser(name):
+    screens.clear()
     with subprocess.Popen(
         ["node", "backend/browser-fixture.mjs"],
         text=True,
@@ -997,17 +1025,24 @@ def main():
             origin = fixture.stdout.readline().strip()
             assert origin.startswith("http://127.0.0.1:"), "Pilot fixture did not start"
             with sync_playwright() as pw:
-                browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
-                journey(browser, fixture, origin)
-                browser.close()
+                binary = os.getenv("CHROME_BIN") if name == "chromium" else None
+                browser = getattr(pw, name).launch(executable_path=binary)
+                try:
+                    journey(browser, fixture, origin)
+                finally:
+                    browser.close()
         finally:
             if fixture.poll() is None:
                 fixture.stdin.write("stop\n")
                 fixture.stdin.flush()
                 fixture.wait(timeout=10)
         assert fixture.returncode == 0
-    print("Pilot browser checks passed")
+    print(f"Pilot browser checks passed in {name}, {len(screens)} screen states", flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    for engine in os.getenv("PILOT_ENGINES", "chromium").split(","):
+        if engine not in ("chromium", "firefox", "webkit"):
+            raise ValueError("Choose chromium, firefox or webkit for PILOT_ENGINES.")
+        print(f"Running the pilot journey in {engine}", flush=True)
+        run_browser(engine)

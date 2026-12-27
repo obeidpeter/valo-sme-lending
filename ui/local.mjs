@@ -11,25 +11,36 @@ import './operations.mjs'
 import './library.mjs'
 async function call(path, body) {
   let r
+  let result
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 15000)
   try {
-    r = await fetch(
-      '/api/' + path,
-      body
-        ? {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Valo': 'local' },
-            body: JSON.stringify(body),
-          }
-        : { cache: 'no-store' },
-    )
+    const options = body
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Valo': 'local' },
+          body: JSON.stringify(body),
+        }
+      : {}
+    r = await fetch('/api/' + path, {
+      ...options,
+      cache: 'no-store',
+      signal: controller.signal,
+      redirect: 'error',
+    })
+    result = await r.json()
+    if (!result || typeof result !== 'object') throw Error()
   } catch {
+    result = null
+  } finally {
+    clearTimeout(timer)
+  }
+  // A wrong password is not an ended session, even when the sign-in page opens over a live one.
+  if (r?.status === 401 && app.role && !/^(login|register)$/.test(path)) await ended()
+  if (!result)
     throw Error(
       'No connection to the local server. Reconnect, then try again. A repeated request is recorded once.',
     )
-  }
-  const result = await r.json()
-  // A wrong password is not an ended session, even when the sign-in page opens over a live one.
-  if (r.status === 401 && app.role && !/^(login|register)$/.test(path)) await ended()
   if (!r.ok)
     throw Object.assign(Error(result.error), {
       status: r.status,
@@ -322,6 +333,19 @@ call('state')
   .then(() => {
     // Neither passes an argument: only a late press does.
     addEventListener('focus', () => check())
+    addEventListener('online', () => check())
+    addEventListener('pageshow', event => {
+      if (event.persisted) check()
+    })
     setInterval(() => check(), 15000)
     if (app.role && app.route.view !== 'app') app.go('app/' + menus[app.role].home)
+  })
+  .catch(() => {
+    const root = document.getElementById('root')
+    root.innerHTML =
+      '<main id="workspace" class="plain"><h1 tabindex="-1">Cannot open the local workspace</h1>' +
+      '<p role="alert">Check that the Valo server is still running on this computer, then try again.</p>' +
+      '<button type="button" class="btn">Try again</button></main>'
+    root.querySelector('button').addEventListener('click', () => location.reload())
+    root.querySelector('h1').focus()
   })

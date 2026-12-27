@@ -79,6 +79,36 @@ def sign_in(b, account):
     return p
 
 
+def recovery(b):
+    """A broken initial state response must leave a usable recovery path."""
+    with b.new_context(viewport={"width": 320, "height": 720}) as context:
+        page = context.new_page()
+        page.set_default_timeout(6000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        for interrupted in (True, False):
+
+            def intercept(route, offline=interrupted):
+                if offline:
+                    route.abort()
+                else:
+                    route.fulfill(status=503, content_type="text/html", body="internal detail")
+
+            page.route("**/api/state", intercept, times=1)
+            page.goto(URL)
+            retry = page.get_by_role("button", name="Try again")
+            retry.wait_for()
+            s.check(
+                "Unavailable local state leaves a readable, private retry screen",
+                "Cannot open the local workspace" in h1(page)
+                and "internal detail" not in body(page)
+                and page.evaluate("document.documentElement.scrollWidth <= innerWidth"),
+            )
+            retry.click()
+            page.locator("#f-account").wait_for()
+            s.check("Retry returns to local sign-in without an error", not errors, errors)
+
+
 def journey(b):
     sme, cedar, grove, fund, ops, ops2 = (sign_in(b, a) for a in ACCOUNTS)
     everyone = (sme, cedar, grove, fund, ops, ops2)
@@ -891,6 +921,7 @@ with TemporaryDirectory() as d:
     try:
         proc.stdout.readline()
         with chromium() as b:
+            recovery(b)
             journey(b)
             desk(b)
     finally:
