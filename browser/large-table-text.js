@@ -1,6 +1,6 @@
 // Enlarge computed sizes together so inherited sizes only double once. Measure
 // each visible table against its original space, then restore the inline styles.
-async () => {
+;async () => {
   await document.fonts.ready
   const visible = table => table.offsetWidth > 0
   const tables = [...document.querySelectorAll('main .table')].filter(visible)

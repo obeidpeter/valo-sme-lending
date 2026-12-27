@@ -87,7 +87,6 @@ jobs:
           python-version: '3.12'
       - run: npm ci --no-fund --no-audit
       - run: pip install -r requirements-dev.txt
-      - run: sudo apt-get update && sudo apt-get install -y poppler-utils util-linux
       - name: Format, lint and types
         id: lint
         run: npm run lint
@@ -97,6 +96,7 @@ jobs:
           npm run format > /dev/null
           git diff --stat
           git diff -U1 -- '*.mjs' '*.css' 'browser/*.js' '*.py' | cut -c 1-180 | sed -n '1,200p'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils util-linux
       - name: Rule tests, and the built demo matches its sources
         run: node --test
       - name: Valo-Tour.js matches its sources

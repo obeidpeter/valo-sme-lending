@@ -133,7 +133,10 @@ test('every supported charge balances across kobo boundaries, partial payment an
       assert.equal(quote.chargeKobo, Number(charge))
       assert.equal(quote.totalKobo, total)
       const instalments = quote.instalmentsKobo
-      assert.equal(instalments.reduce((a, b) => a + b, 0), total)
+      assert.equal(
+        instalments.reduce((a, b) => a + b, 0),
+        total,
+      )
       const spread = Math.max(...instalments) - Math.min(...instalments)
       assert.ok(spread <= 1)
       for (const paid_kobo of [0, Math.floor(total / 2), total]) {
