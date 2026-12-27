@@ -100,7 +100,7 @@
   object-fit: cover;
   border-radius: 24px;
 }
-.land-photo > img {
+.land-photo img {
   aspect-ratio: 1.46;
   object-position: 50% 22%;
   background: var(--mint);
@@ -313,7 +313,7 @@
   .land-photo {
     order: 1;
   }
-  .land-photo > img {
+  .land-photo img {
     aspect-ratio: 2.4;
   }
   .land-lead {
@@ -413,7 +413,7 @@
   .land-hero {
     padding-top: 42px;
   }
-  .land-photo > img {
+  .land-photo img {
     aspect-ratio: 1.04;
     object-position: 50% 50%;
     border-radius: 34px;

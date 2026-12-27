@@ -313,9 +313,10 @@ addEventListener('pageshow', ev => {
   if (ev.persisted) location.reload()
 })
 globalThis.VALO_ART ??= {}
-/** @type {NodeListOf<HTMLImageElement>} */
-const pictures = document.querySelectorAll('#root img[data-art]')
-for (const i of pictures) globalThis.VALO_ART[i.dataset.art] = i.src
+/** @type {NodeListOf<HTMLElement>} */
+const pictures = document.querySelectorAll('#root picture[data-art]')
+for (const p of pictures)
+  globalThis.VALO_ART[p.dataset.art] = p.querySelector('source').getAttribute('srcset')
 try {
   const v = JSON.parse(session.getItem(VISIT))
   if (v && Object.hasOwn(users, v.role) && store.has(v.slot)) visit = v

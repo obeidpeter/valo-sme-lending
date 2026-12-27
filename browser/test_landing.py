@@ -2,6 +2,7 @@
 
 from os import getenv
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from common import DEMO, WIDTHS, Suite, chromium, controls, h1, open_demo, overflow, shot
 
@@ -546,4 +547,125 @@ with chromium() as b:
                 )
                 s.check(f"axe-core finds nothing at {w} {name}", not r, r)
             p.context.close()
+
+    # ---- A browser that cannot show AVIF, such as Safari before 16 ----
+    SHOWN = """async () => {
+      const out = []
+      for (const i of document.querySelectorAll('#root picture img')) {
+        i.loading = 'eager'
+        await i.decode().catch(() => {})
+        const r = i.getBoundingClientRect()
+        out.push([i.currentSrc.startsWith('data:image/avif') ? 'inline' : i.currentSrc.split('/').pop(), i.naturalWidth > 0, Math.round(r.width), Math.round(r.height)])
+      }
+      return out
+    }"""
+
+    def pictures(page, path=""):
+        page.context.new_cdp_session(page).send(
+            "Emulation.setDisabledImageTypes", {"imageTypes": ["avif"]}
+        )
+        page.goto(page.url.split("#")[0] + path)
+        page.reload()
+        page.wait_for_function("!document.documentElement.classList.contains('booting')")
+        return page.evaluate(SHOWN)
+
+    p = open_demo(b, 390, 844)
+    usual = p.evaluate(SHOWN)
+    other = pictures(p)
+    s.check(
+        "Without AVIF the first page shows the WebP copies in the same boxes",
+        [x[0] for x in other] == ["hero.webp", "scene.webp"]
+        and all(x[1] for x in other)
+        and [x[2:] for x in other] == [x[2:] for x in usual]
+        and all(x[:2] == ["inline", True] for x in usual)
+        and not p.problems
+        and not p.sent,
+        [usual, other, p.problems, p.sent],
+    )
+    podium = pictures(p, "#/login")
+    s.check(
+        "Without AVIF the sign-in picture is the WebP copy",
+        podium and podium[0][:2] == ["podium.webp", True],
+        podium,
+    )
+    p.context.close()
+    # The single file may travel without its folder. The pictures are then missing, and nothing else changes.
+    with TemporaryDirectory() as tmp:
+        alone = Path(tmp) / "Valo-Demo.html"
+        alone.write_bytes(DEMO.read_bytes())
+        p = b.new_context(viewport={"width": 390, "height": 844}).new_page()
+        p.goto(alone.as_uri())
+        bare = pictures(p)
+        s.check(
+            "Without AVIF and without the folder, the page keeps its layout",
+            [x[1] for x in bare] == [False, False]
+            and [x[2:] for x in bare] == [x[2:] for x in usual]
+            and overflow(p) <= 0
+            and p.locator('[data-act="try"]:visible').count() > 0,
+            [usual, bare, overflow(p)],
+        )
+        p.context.close()
+
+    # ---- A browser that cannot run the script ----
+    STARTED = "[!!window.VALO_STARTED, document.getElementById('old').hidden]"
+    p = open_demo(b)
+    s.check("The script reports that it started", p.evaluate(STARTED) == [True, True])
+    p.context.close()
+    # Each of these arrived with the oldest browsers the demo supports. Without one, the script must not start.
+    missing = {
+        "Object.hasOwn": "delete Object.hasOwn",
+        "findLast": "delete Array.prototype.findLast",
+        "structuredClone": "delete globalThis.structuredClone",
+        "dialog": "delete globalThis.HTMLDialogElement",
+        ":has()": "CSS.supports=()=>false",
+    }
+    wrong = []
+    for name, script in missing.items():
+        c = b.new_context(viewport={"width": 390, "height": 844})
+        c.add_init_script(script)
+        p = open_demo(b, context=c)
+        words = p.locator("#old").inner_text() if p.locator("#old").is_visible() else ""
+        p.locator('[data-act="try"]:visible').first.click()
+        p.wait_for_timeout(150)
+        box = p.locator("#old").bounding_box()
+        if (
+            "Safari 15.4" not in words
+            or "buttons on this page do nothing" not in words
+            or p.evaluate(STARTED) != [False, False]
+            or p.problems
+            or p.locator(".work").count()
+            or not box
+            or box["y"] > 60
+            or overflow(p) > 0
+        ):
+            wrong.append((name, words[:60], p.evaluate(STARTED), p.problems, box))
+        c.close()
+    s.check(
+        "A browser that lacks a needed part gets a plain message and no half-working page",
+        not wrong,
+        wrong,
+    )
+    # A page opened at an inner address hides its first view until the script has drawn. It must not stay hidden.
+    c = b.new_context(viewport={"width": 390, "height": 844})
+    c.add_init_script(missing["Object.hasOwn"])
+    p = open_demo(b, path="#/tour", context=c)
+    s.check(
+        "The same browser still sees the first page at an inner address",
+        p.locator("#old").is_visible() and p.locator("#root h1").is_visible(),
+    )
+    c.close()
+    # A browser that cannot even read the script: Safari before 16.4 met that with one pattern in the old code.
+    with TemporaryDirectory() as tmp:
+        broken = Path(tmp) / "Valo-Demo.html"
+        html = DEMO.read_text(encoding="utf-8")
+        cut = html.rindex("globalThis.VALO_STARTED=1")
+        broken.write_text(html[:cut] + "/(?<!a)b/v;;)(" + html[cut:], encoding="utf-8")
+        p = b.new_context(viewport={"width": 390, "height": 844}).new_page()
+        p.goto(broken.as_uri())
+        p.wait_for_timeout(200)
+        s.check(
+            "A browser that cannot read the script gets the same message",
+            p.locator("#old").is_visible() and p.locator("#root h1").is_visible(),
+        )
+        p.context.close()
 s.done()

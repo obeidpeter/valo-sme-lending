@@ -34,6 +34,8 @@ with TemporaryDirectory() as tmp:
     if (root / "Valo-Tour.js").exists():
         (Path(tmp) / "Valo-Tour.js").write_bytes((root / "Valo-Tour.js").read_bytes())
     (Path(tmp) / "ethereum").symlink_to(root / "ethereum")
+    # So do the WebP copies of the pictures, which only a browser without AVIF asks for.
+    (Path(tmp) / "assets").symlink_to(root / "assets")
 
     def run(name, **extra):
         began = time.time()

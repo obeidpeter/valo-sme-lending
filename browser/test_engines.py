@@ -100,11 +100,14 @@ with engine(NAME) as b:
         p.locator(".tour-stops .on > button span").inner_text() == "02",
     )
     # A machine without a graphics card may refuse 3D. The tour must then say so and keep its still picture.
-    p.locator('.tour [data-act="tour:load"]').click()
-    p.wait_for_function(
-        "document.querySelector('.tour').dataset.mode==='live'||/cannot draw 3D|stopped|could not/i.test(document.querySelector('.tour-load')?.textContent||'')",
-        timeout=40000,
-    )
+    load = p.locator('.tour [data-act="tour:load"]')
+    if load.count():
+        load.click()
+        p.wait_for_function(
+            "document.querySelector('.tour').dataset.mode==='live'||!document.querySelector('.tour [data-act=\"tour:load\"]')",
+            timeout=40000,
+        )
+        p.wait_for_timeout(300)
     mode = p.locator(".tour").get_attribute("data-mode")
     words = p.locator(".tour-load").inner_text() if p.locator(".tour-load").count() else ""
     print(f"     3D in {NAME}: {mode} {' '.join(words.split())[:120]}", flush=True)

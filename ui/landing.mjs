@@ -21,7 +21,7 @@ import {
   act,
   eyebrow,
   simulation,
-  art,
+  picture,
   ng,
   kobo,
   pct,
@@ -229,7 +229,7 @@ export const landing = () => {
   <p class="land-lead">Compare two sample loans. See what you’ll repay in naira and how much profit your stock could leave you.</p>
   <div class="land-do">${btn('try', 'Try the demo', { icon: 'arrow' })}${goto('#costs', 'Check costs', { kind: 'light' })}</div>
   <p class="land-note"><span>Simulation only. No real loans or personal details.</span><span>Demo only. No real loans or sign-up needed.</span></p></div>
-<div class="land-photo"><img data-art="hero" src="${art('hero')}" width="900" height="900" fetchpriority="high" decoding="async" alt="Illustrative picture of a woman checking her phone beside shelves of stock. Behind her, two people carry boxes.">
+<div class="land-photo">${picture('hero', 'width="900" height="900" fetchpriority="high" decoding="async" alt="Illustrative picture of a woman checking her phone beside shelves of stock. Behind her, two people carry boxes."')}
   <div class="card pine">${eyebrow('Sample order')}<p class="figure">${ng(start.amount)}</p><p>Two offers to compare</p></div></div></section>
 ${steps('land-strip', 'Choose a sample order', 'Compare the total cost', 'Check your profit')}
 <section id="costs" class="stack land-part">${eyebrow('Sample calculator', 'Fictional offers')}<h2>Check what the stock could earn.</h2>${calculator()}</section></div>
@@ -237,7 +237,7 @@ ${steps('land-strip', 'Choose a sample order', 'Compare the total cost', 'Check 
   <p class="land-lead">Follow a fictional stock order. See what the lender checks and what you would owe after delivery.</p>
   ${steps('land-steps', 'Read the supplier’s invoice', 'Compare the funding options', 'Check what arrived', 'Match the repayments')}
   <div class="row">${goto('#/tour', 'Explore the order', { kind: 'leaf' })}${link('#/tour/text', 'Read as text')}</div></div>
-<img data-art="scene" src="${art('scene')}" width="820" height="820" loading="lazy" decoding="async" alt="Illustration of a small shop joined by lit paths to stock, a bank and a receipt."></div></section>
+${picture('scene', 'width="820" height="820" loading="lazy" decoding="async" alt="Illustration of a small shop joined by lit paths to stock, a bank and a receipt."')}</div></section>
 <div class="land-in"><section class="stack land-part"><div class="even land-choose"><div>${eyebrow('Choose a view')}<h2>What would you check?</h2></div>
   <div class="land-tabs" role="tablist" aria-label="Choose a view">${all.map(([k], i) => `<button type="button" class="chip" role="tab" id="tab-${k}" aria-controls="view-${k}" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-act="landtab:${k}">${k}</button>`).join('')}</div></div>
   ${all.map(([k, day, title, figure, text, ...rows], i) => `<div class="card even land-view" role="tabpanel" id="view-${k}" aria-labelledby="tab-${k}" tabindex="0" ${i ? 'hidden' : ''}><div class="card pine">${eyebrow(k, date(day))}<h3>${title}</h3><p class="figure">${ng(figure)}</p><p>${text}</p></div>${pairs(rows.map(r => pair(...r)))}</div>`).join('')}

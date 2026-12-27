@@ -15,6 +15,8 @@ Valo helps a small shop answer one question before it borrows: will the next sto
 - **Demo controls** changes the persona, loads a sample stage and moves the date. Changing persona changes the view in your browser. It is not a permission.
 - **Explore the order** opens the order tour. It starts as text with a still picture. The 3D scene loads only when you ask for it.
 
+The demo needs Safari 15.4 or later (on an iPhone or iPad, iOS 15.4 or later), Chrome or Edge 105 or later, or Firefox 121 or later. An older browser shows a plain message instead of a page whose buttons do nothing. The pictures are AVIF. A browser that cannot show AVIF, such as Safari before 16, reads WebP copies from the `assets` folder, so keep that folder next to the file too.
+
 By default the demo lives in the open tab and disappears with it. You can choose to keep it on the device. If two tabs hold the same saved example, the older tab becomes read-only instead of overwriting a newer decision.
 
 ## Authenticated local edition
@@ -106,7 +108,8 @@ GitHub runs all of this on every pull request: see `.github/workflows/checks.yml
 - No first-time user has been observed. The kit is ready in `docs/First-user-study.md`. No results are claimed.
 - No manual screen reader session and no real phone has been used. Automated checks do not replace them.
 - Loading and frame times come from a throttled desktop browser, not from devices on a Nigerian network.
-- Only Chromium was tested. Enlarging text alone to 200%, without zooming the page, still crowds some tables on wide screens and on phones.
+- The full checks run in Chromium only. A short core journey also runs in Firefox and in WebKit, the engine behind Safari, on GitHub's Linux machines. No iPhone, iPad or Mac was used, so support for older iPhones rests on published browser support tables and on tests that switch features off in Chromium. On the Linux machine Firefox had no 3D support, so the 3D scene itself was not exercised there.
+- Enlarging text alone to 200%, without zooming the page, still crowds some tables on wide screens and on phones.
 - Every decision in `docs/Decision-register.md` is open. A live pilot needs fresh approval and professional legal and regulatory review.
 
 ## Limits of the sandbox

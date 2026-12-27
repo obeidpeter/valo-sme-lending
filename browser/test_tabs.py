@@ -1,5 +1,6 @@
 """V14: two tabs on one saved example. The older tab must never replace a newer decision."""
 
+import contextlib
 import json
 
 from common import Suite, chromium, controls, enter, go, h1, open_demo, role, sample
@@ -468,6 +469,9 @@ with chromium() as b:
     page.locator("#modal[open]").wait_for()
     page.keyboard.press("Escape")
     role(page, "grove")
+    # The window is emptied when the new role's page is drawn, one step after it closes.
+    with contextlib.suppress(Exception):
+        page.wait_for_function("!document.querySelector('#modal').innerHTML", timeout=3000)
     s.check(
         "V07 the page source keeps no dialog of the previous role",
         "2,180,000" not in page.locator("#modal").inner_html()

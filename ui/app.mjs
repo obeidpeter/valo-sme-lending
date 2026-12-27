@@ -385,7 +385,9 @@ const mark = el =>
         href: el.getAttribute?.('href'),
       }
     : null
-const inView = q => [...document.querySelectorAll('#root ' + q)].find(x => x.checkVisibility())
+// checkVisibility arrived in Safari 17.4. Before that, an element that has no box counts as hidden.
+const hasBox = el => (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0)
+const inView = q => [...document.querySelectorAll('#root ' + q)].find(hasBox)
 const find = m =>
   m &&
   ((m.id && document.getElementById(m.id)) ||

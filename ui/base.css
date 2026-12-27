@@ -119,6 +119,10 @@ img {
   height: auto;
   display: block;
 }
+/* The wrapper that offers a picture in two formats takes no part in the layout. */
+picture {
+  display: contents;
+}
 button,
 input,
 select,
@@ -1200,6 +1204,18 @@ a:has(> .brand) {
 .mark.grove {
   background: #f0ecd6;
   color: #5a4a12;
+}
+/* Shown when the script could not start. Plain values only: the browser that needs this may know little CSS. */
+.old {
+  margin: 0;
+  padding: 16px 20px;
+  background: #fff4d6;
+  color: #1c1c1c;
+  border-bottom: 2px solid #8a5a00;
+  font: 16px/1.5 sans-serif;
+}
+.old[hidden] {
+  display: none;
 }
 .plain {
   max-width: 640px;

@@ -17,7 +17,11 @@ export const ng = (k, full = false) =>
   })
 export const kobo = x => Math.round(Number(String(x).replace(/[₦,\s]/g, '')) * 100)
 // Artwork. The single-file demo swaps these paths for embedded copies.
-export const art = name => globalThis.VALO_ART?.[name] || 'assets/' + name + '.avif'
+const art = name => globalThis.VALO_ART?.[name] || 'assets/' + name + '.avif'
+// A picture in AVIF, with a WebP copy for a browser that cannot show AVIF, such as Safari before 16.
+// The copy stays a separate file beside the page, also for the single-file demo, so no visitor carries both.
+export const picture = (name, attrs) =>
+  `<picture data-art="${name}"><source type="image/avif" srcset="${art(name)}"><img src="assets/${name}.webp" ${attrs}></picture>`
 export const pct = (x, n = 2) => (x * 100).toFixed(n) + '%'
 export const date = calendar
 // Naira as people type it: digits, commas, spaces and at most two decimals.

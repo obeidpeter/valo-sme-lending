@@ -8,7 +8,7 @@ import {
   esc,
   ico,
   logo,
-  art,
+  picture,
   btn,
   goto,
   link,
@@ -78,7 +78,7 @@ const row = (x, more = '') =>
 const made = () => app.store.list().filter(x => x.id !== 'tour')
 const screen = (title, sub, body, back = '') => ({
   title,
-  html: `<div class="access"><aside class="access-art" aria-label="About this demo"><img data-art="podium" src="${art('podium')}" width="720" height="900" alt=""><a href="#/" aria-label="Valo home">${logo(true)}</a><div class="dark">${eyebrow('Demonstration', 'Fictional data')}<p class="access-line">One order, four perspectives.</p><p>No real application. No transfers. No wallet.</p></div></aside>
+  html: `<div class="access"><aside class="access-art" aria-label="About this demo">${picture('podium', 'width="720" height="900" alt=""')}<a href="#/" aria-label="Valo home">${logo(true)}</a><div class="dark">${eyebrow('Demonstration', 'Fictional data')}<p class="access-line">One order, four perspectives.</p><p>No real application. No transfers. No wallet.</p></div></aside>
 <div class="access-side"><header><a class="link" href="#/${back}">${ico('back', 17)}<span>Back${back ? '' : '<span class="access-wide"> to Valo</span>'}</span></a><span class="access-wide">${act('try', 'Try the demo', 'out')}</span><a class="access-narrow" href="#/" aria-label="Valo home">${logo()}</a></header>
 <main id="workspace">${eyebrow('Simulation only', 'No money moves')}<h1 tabindex="-1">${title}</h1><p class="sub">${sub}</p>${body}</main></div></div>`,
 })

@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { change, project, seed, check, stages } from './engine.mjs'
 import { portfolioView } from './portfolio.mjs'
-import { script, styles, local, data } from './bundle.mjs'
+import { script, styles, local, data, wrap, startCheck } from './bundle.mjs'
 const file = n => fileURLToPath(new URL(n, import.meta.url))
 const db = new DatabaseSync(process.env.VALO_DB || file('valo.sqlite'))
 db.exec(readFileSync(file('schema.sql'), 'utf8'))
@@ -116,15 +116,15 @@ const allowed = new Set(['127.0.0.1:' + port, 'localhost:' + port])
 // Built once at start. Only these paths are served. The browser demo and its sample codes are not among them.
 const files = new Map([
   ['/', [local(), 'text/html']],
-  ['/app.js', ['(()=>{\n' + script('ui/local.mjs') + '\n})()', 'text/javascript']],
+  ['/app.js', [wrap(script('ui/local.mjs')), 'text/javascript']],
+  ['/check.js', [startCheck, 'text/javascript']],
   ['/style.css', [styles('local'), 'text/css']],
 ])
-for (const name of readdirSync(file('assets')))
-  if (/\.(woff2|avif)$/.test(name))
-    files.set('/assets/' + name, [
-      readFileSync(file('assets/' + name)),
-      name.endsWith('avif') ? 'image/avif' : 'font/woff2',
-    ])
+const kinds = { woff2: 'font/woff2', avif: 'image/avif', webp: 'image/webp' }
+for (const name of readdirSync(file('assets'))) {
+  const kind = kinds[name.split('.').pop()]
+  if (kind) files.set('/assets/' + name, [readFileSync(file('assets/' + name)), kind])
+}
 // The replay lab is one self-contained page. It carries its own stricter policy and makes no requests.
 files.set('/ethereum/Valo-Ethereum-Lab.html', [
   readFileSync(file('ethereum/Valo-Ethereum-Lab.html')),

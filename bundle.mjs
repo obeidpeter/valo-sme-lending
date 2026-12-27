@@ -124,6 +124,18 @@ async function minifier() {
   }
 }
 
+// What the scripts need from a browser, which Safari 15.4, Chrome and Edge 105 and Firefox 121 all have.
+// A browser without one of these would start and then fail at some later press, so the script does not start.
+const needs =
+  "Object.hasOwn&&[].findLast&&globalThis.structuredClone&&globalThis.HTMLDialogElement&&CSS.supports('selector(:has(a))')"
+// Wraps an edition's script. VALO_STARTED tells the check below that the script ran to its end.
+export const wrap = code =>
+  `(()=>{\nif(!(${needs}))return\n${code}\nglobalThis.VALO_STARTED=1\n})()`
+// Runs after the script and shows the message that the page keeps for a browser that could not run it.
+// Any browser must be able to read this line, however old, so it uses the oldest JavaScript.
+export const startCheck =
+  "if(!window.VALO_STARTED){document.documentElement.className='';document.getElementById('old').removeAttribute('hidden')}"
+
 // Text that would end or confuse an inline script element.
 const inlineSafe = code => {
   if (/<!--|<script/i.test(code)) throw Error('The demo script must not contain <!-- or <script')
@@ -134,10 +146,10 @@ export async function demo() {
   const min = await minifier()
   const { landing } = await import(pathToFileURL(join(root, 'ui/landing.mjs')).href)
   // The landing page carries its own pictures. Scripts read them from there, so nothing is embedded twice.
-  const picture = html =>
+  const embed = html =>
     html.replace(
-      /src="(assets\/[\w-]+\.avif)"/g,
-      (_, f) => `src="data:image/avif;base64,${b64(f)}"`,
+      /srcset="(assets\/[\w-]+\.avif)"/g,
+      (_, f) => `srcset="data:image/avif;base64,${b64(f)}"`,
     )
   const safe = x => JSON.stringify(x).replaceAll('<', '\\u003c')
   const art = `globalThis.VALO_ART={podium:'data:image/avif;base64,${b64('assets/podium.avif')}'};`
@@ -150,8 +162,11 @@ export async function demo() {
       '<!--styles-->',
       () => `<style>${min.css(styles('demo', true))}</style>\n<script>${boot}</script>`,
     )
-    .replace('<!--first-->', () => picture(landing()))
-    .replace('<!--script-->', () => `<script>(()=>{\n${code}\n})()</script>`)
+    .replace('<!--first-->', () => embed(landing()))
+    .replace(
+      '<!--script-->',
+      () => `<script>${wrap(code)}</script>\n<script>${startCheck}</script>`,
+    )
 }
 
 export const local = () =>
@@ -162,7 +177,7 @@ export const local = () =>
     )
     .replace('<!--styles-->', '<link rel="stylesheet" href="/style.css">')
     .replace('<!--first-->', '')
-    .replace('<!--script-->', '<script src="/app.js"></script>')
+    .replace('<!--script-->', '<script src="/app.js"></script>\n<script src="/check.js"></script>')
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   writeFileSync(process.argv[2] || join(root, 'Valo-Demo.html'), await demo())

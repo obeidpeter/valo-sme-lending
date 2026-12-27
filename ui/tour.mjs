@@ -2,7 +2,7 @@
 // The 3D scene is a separate file, requested only when the visitor asks for it. It draws the same state.
 import { users, seed, economics } from '../engine.mjs'
 import { app } from './app.mjs'
-import { ng, date, logo, eyebrow, art, btn, act, facts, table, tag } from './kit.mjs'
+import { ng, date, logo, eyebrow, picture, btn, act, facts, table, tag } from './kit.mjs'
 const FILE = 'Valo-Tour.js'
 const SIZE = '1 MB' // Size on disk. Servers that compress send less.
 const names = ['Read the invoice', 'Choose funding', 'Check delivery', 'Reconcile repayments']
@@ -131,7 +131,7 @@ narrow.addEventListener('change', arrange)
 const side = matchMedia('(max-width:999px) and (max-height:500px) and (min-width:600px)')
 side.addEventListener('change', () => draw())
 const shell = () =>
-  `<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close', 'Close tour', 'x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Simulation only', 'No money moves')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p></div><div id="tour-steps"></div><div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic"><img src="${art('scene')}" width="900" height="900" alt=""></div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div><p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
+  `<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close', 'Close tour', 'x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Simulation only', 'No money moves')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p></div><div id="tour-steps"></div><div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic">${picture('scene', 'width="900" height="900" alt=""')}</div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div><p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
 const say = x => {
   const p = $('#tour-say')
   if (p) p.textContent = x
