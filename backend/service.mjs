@@ -2,14 +2,15 @@ import { createHash } from 'node:crypto'
 import { transaction } from './db.mjs'
 
 export class Problem extends Error {
-  constructor(status, message) {
+  constructor(status, message, code = undefined) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
-export function requireThat(valid, status = 400, message = 'Invalid request.') {
-  if (!valid) throw new Problem(status, message)
+export function requireThat(valid, status = 400, message = 'Invalid request.', code = undefined) {
+  if (!valid) throw new Problem(status, message, code)
 }
 
 const found = row => {
@@ -31,7 +32,7 @@ function label(value, limit) {
 
 // Scope both the SQL queries and the database's row policies to this request.
 // Never take an actor ID or role from a client or carry it across pool checkouts.
-async function identify(db, identity, smeId) {
+async function identify(db, identity, { smeId, expectedAccount }) {
   await db.query('SET LOCAL ROLE valo_api')
   await db.query(
     "SELECT set_config('pilot.issuer', $1, true), set_config('pilot.subject', $2, true)",
@@ -43,7 +44,20 @@ async function identify(db, identity, smeId) {
     'SELECT id, role FROM pilot.accounts WHERE issuer = $1 AND subject = $2 AND disabled_at IS NULL',
     [identity.issuer, identity.subject],
   )
-  permitted(actor && (actor.role === 'owner' || identity.mfa))
+  requireThat(actor, 403, 'Invitation required or account disabled.')
+  requireThat(
+    actor.role === 'owner' || identity.mfa,
+    403,
+    'Lenders must sign in with multi-factor authentication.',
+    'mfa_required',
+  )
+  if (expectedAccount !== undefined)
+    requireThat(
+      expectedAccount === actor.id,
+      409,
+      'The signed-in account changed. Reload the page.',
+      'account_changed',
+    )
   await db.query("SELECT set_config('pilot.actor', $1, true), set_config('pilot.role', $2, true)", [
     actor.id,
     actor.role,
@@ -67,8 +81,46 @@ function page(key, rows) {
   return { [key]: items, next: rows.length > items.length ? items.at(-1).id : null }
 }
 
+async function currentAccount(db, actor) {
+  const { rows } = await db.query(
+    `SELECT display_name AS "displayName", institution, completed_at AS "completedAt"
+     FROM pilot.profiles WHERE account_id = $1`,
+    [actor.id],
+  )
+  return { ...actor, profile: rows[0] ?? null }
+}
+
+function profileLabel(value, limit) {
+  requireThat(typeof value === 'string')
+  return label(value.normalize('NFC'), limit)
+}
+
+async function onboard(db, actor, body) {
+  const reviewer = actor.role === 'reviewer'
+  const allowed = ['displayName', 'acknowledged']
+  if (reviewer) allowed.push('institution')
+  fields(body, allowed)
+  requireThat(body.acknowledged === true)
+  const displayName = profileLabel(body.displayName, 80)
+  const institution = reviewer ? profileLabel(body.institution, 120) : null
+  // The primary key serialises concurrent first saves. A separate read sees the winner
+  // even when its row was still uncommitted at the start of our insert.
+  await db.query(
+    `INSERT INTO pilot.profiles (account_id, display_name, institution)
+     VALUES ($1, $2, $3) ON CONFLICT (account_id) DO NOTHING`,
+    [actor.id, displayName, institution],
+  )
+  const account = await currentAccount(db, actor)
+  requireThat(
+    account.profile.displayName === displayName && account.profile.institution === institution,
+    409,
+    'This account already has a different profile. Reload the page.',
+  )
+  return account
+}
+
 async function read(db, actor, { me, smeId, loanId, after }) {
-  if (me) return actor
+  if (me) return currentAccount(db, actor)
   if (!smeId) {
     const { rows } = await db.query(
       `SELECT s.id, s.name FROM pilot.smes s JOIN pilot.memberships m ON m.sme_id = s.id
@@ -214,7 +266,12 @@ async function write(db, actor, request) {
 
 export function execute(pool, identity, request) {
   return transaction(pool, async db => {
-    const actor = await identify(db, identity, request.smeId)
+    const actor = await identify(db, identity, request)
+    if (request.onboarding) return onboard(db, actor, request.body)
+    if (request.expectedAccount !== undefined) {
+      const { profile } = await currentAccount(db, actor)
+      requireThat(profile, 409, 'Complete your profile first.')
+    }
     return request.body ? write(db, actor, request) : read(db, actor, request)
   })
 }

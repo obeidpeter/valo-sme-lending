@@ -1,12 +1,15 @@
 import http from 'node:http'
 import { createAuthenticator, IdentityUnavailable } from './auth.mjs'
 import { checkRuntime, openPool } from './db.mjs'
+import { createProvider } from './provider.mjs'
+import { createWeb } from './web.mjs'
 import { execute, Problem, requireThat } from './service.mjs'
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const routes = /^\/v1\/smes(?:\/([^/]+)\/loans(?:\/([^/]+)(\/transitions)?)?)?$/
 
 function route(method, url) {
+  if (method === 'PUT' && url === '/v1/onboarding') return { onboarding: true, write: true }
   const [path, query, extra] = url.split('?')
   const me = path === '/v1/me'
   const match = routes.exec(path)
@@ -30,7 +33,8 @@ function route(method, url) {
 
 async function parseBody(req) {
   const key = req.headers['idempotency-key']
-  requireThat(typeof key === 'string' && uuid.test(key), 400, 'Provide a UUID Idempotency-Key.')
+  if (req.method === 'POST')
+    requireThat(typeof key === 'string' && uuid.test(key), 400, 'Provide a UUID Idempotency-Key.')
   requireThat(
     /^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] || ''),
     415,
@@ -59,37 +63,45 @@ async function parseBody(req) {
     throw new Problem(400, 'Invalid JSON.')
   }
   requireThat(body && typeof body === 'object' && !Array.isArray(body))
-  return { key: key.toLowerCase(), body }
+  return { key: req.method === 'POST' ? key.toLowerCase() : undefined, body }
 }
 
-export function createServer({ pool, authenticate }) {
+export function createServer({ pool, authenticate, web = null }) {
+  const browser = web && createWeb(web, pool, authenticate)
   const options = { requestTimeout: 15000, headersTimeout: 10000, maxHeaderSize: 16384 }
   return http.createServer(options, async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     try {
+      if (browser && (await browser.handle(req, res))) return
       const request = route(req.method, req.url)
       let identity
-      try {
-        identity = await authenticate(req.headers.authorization)
-      } catch (err) {
-        if (err instanceof IdentityUnavailable)
-          throw new Problem(503, 'Identity provider unavailable.')
-        res.setHeader('WWW-Authenticate', 'Bearer')
-        throw new Problem(401, 'Valid access token required.')
+      if (browser && req.headers.authorization === undefined) {
+        identity = await browser.session(req, res, request)
+      } else {
+        try {
+          identity = await authenticate(req.headers.authorization)
+        } catch (err) {
+          if (err instanceof IdentityUnavailable)
+            throw new Problem(503, 'Identity provider unavailable.')
+          res.setHeader('WWW-Authenticate', 'Bearer')
+          throw new Problem(401, 'Valid access token required.')
+        }
       }
       if (request.write) Object.assign(request, await parseBody(req))
       const result = await execute(pool, identity, request)
-      res.statusCode = request.write && !request.loanId ? 201 : 200
+      res.statusCode = req.method === 'POST' && !request.loanId ? 201 : 200
       res.end(JSON.stringify(result))
     } catch (error) {
       if (!(error instanceof Problem))
         console.error('Pilot API request failed.', error.code ?? 'internal')
       res.statusCode = error instanceof Problem ? error.status : 500
-      res.end(
-        JSON.stringify({ error: error instanceof Problem ? error.message : 'Request failed.' }),
-      )
+      const body =
+        error instanceof Problem
+          ? { error: error.message, code: error.code }
+          : { error: 'Request failed.' }
+      res.end(JSON.stringify(body))
     }
   })
 }
@@ -97,13 +109,29 @@ export function createServer({ pool, authenticate }) {
 if (import.meta.main) {
   const port = Number(process.env.PILOT_PORT || 8766)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PILOT_PORT.')
-  const authenticate = createAuthenticator({
+  const identity = {
     issuer: process.env.OIDC_ISSUER,
     audience: process.env.OIDC_AUDIENCE,
     jwksUrl: process.env.OIDC_JWKS_URL,
-  })
+  }
+  const authenticate = createAuthenticator(identity)
+  const origin = process.env.PILOT_ORIGIN
+  const web = origin
+    ? {
+        origin,
+        provider: createProvider({
+          ...identity,
+          origin,
+          clientId: process.env.OIDC_CLIENT_ID,
+          clientSecret: process.env.OIDC_CLIENT_SECRET,
+          authorizationUrl: process.env.OIDC_AUTHORIZATION_URL,
+          tokenUrl: process.env.OIDC_TOKEN_URL,
+          scope: process.env.OIDC_SCOPE,
+        }),
+      }
+    : null
   const pool = openPool(process.env.DATABASE_URL)
-  const server = createServer({ pool, authenticate })
+  const server = createServer({ pool, authenticate, web })
   try {
     await checkRuntime(pool)
   } catch {

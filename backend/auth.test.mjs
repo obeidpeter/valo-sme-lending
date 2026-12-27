@@ -42,11 +42,12 @@ test('requires explicit HTTPS identity configuration and a dedicated API audienc
     assert.throws(() => createAuthenticator({ ...config, ...invalid }))
 })
 
-test('only the verified identity and MFA signal are returned', async () => {
-  const who = { issuer: config.issuer, subject: 'shop-17', mfa: false }
-  assert.deepEqual(await authenticate(await bearer({ role: 'staff', mfa: true })), who)
-  assert.deepEqual(await authenticate(await bearer({ amr: ['pwd'] })), who)
-  const staff = await bearer({ aud: [config.audience], amr: ['pwd', 'mfa'] })
+test('only the verified identity, expiry and MFA signal are returned', async () => {
+  const exp = Math.floor(Date.now() / 1000) + 300
+  const who = { issuer: config.issuer, subject: 'shop-17', mfa: false, expiresAt: exp }
+  assert.deepEqual(await authenticate(await bearer({ exp, role: 'staff', mfa: true })), who)
+  assert.deepEqual(await authenticate(await bearer({ exp, amr: ['pwd'] })), who)
+  const staff = await bearer({ exp, aud: [config.audience], amr: ['pwd', 'mfa'] })
   assert.deepEqual(await authenticate(staff), { ...who, mfa: true })
 })
 

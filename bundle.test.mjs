@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
-import { script, slim, styles, demo, evidence, held } from './bundle.mjs'
+import { script, slim, styles, demo, evidence, held, pilot } from './bundle.mjs'
 
 // A test that needs a development tool is skipped on a machine without it. On GitHub nothing may be skipped,
 // so there the test runs and fails.
@@ -40,7 +40,7 @@ test('The bundler removes comments on their own lines and keeps one that shares 
 })
 
 // The demo's second file is given three modules of the first instead of joining its own copies.
-const entries = [['ui/demo.mjs'], ['ui/local.mjs'], ['ui/evidence.mjs', held]]
+const entries = [['ui/demo.mjs'], ['ui/local.mjs'], ['ui/pilot.mjs'], ['ui/evidence.mjs', held]]
 const source = name => readFileSync(new URL('./' + name, import.meta.url), 'utf8')
 // What each joined module hands on: file → the names in the last line of its part of the script.
 const handed = (code, files) => {
@@ -215,7 +215,7 @@ test('V04 the local edition joins these modules and no other', () => {
   script('ui/local.mjs', {}, local)
   const screens =
     'owner lender treasury operations facilities routes decisions library replay triage'
-  const frame = 'app kit guide signin local'
+  const frame = 'app kit widgets guide signin local'
   const expected = ['engine.mjs', ...`${frame} ${screens}`.split(' ').map(n => `ui/${n}.mjs`)]
   assert.deepEqual([...local].sort(), expected.sort())
   // The sample facilities stay on the server, which gives each account only its own.
@@ -233,10 +233,44 @@ test('V04 the local edition joins these modules and no other', () => {
   for (const f of ['ui/demo.mjs', 'ui/access.mjs']) assert.ok(first.includes(f), f)
 })
 
+test('The shared widgets are independent of the demo and available through the original kit', async () => {
+  const files = []
+  script('ui/widgets.mjs', {}, files)
+  assert.deepEqual(files, ['ui/widgets.mjs'])
+  const kit = await import('./ui/kit.mjs')
+  const widgets = await import('./ui/widgets.mjs')
+  for (const [name, helper] of Object.entries(widgets)) assert.equal(kit[name], helper, name)
+  const html = widgets.accessLayout('<h1>Sign in</h1>', {
+    edition: 'Valo',
+    label: 'Owners & lenders',
+    line: 'Inventory finance',
+    note: 'Review <one> application.',
+  })
+  assert.match(html, /<main id="workspace"><h1>Sign in<\/h1><\/main>/)
+  assert.match(html, /Owners &amp; lenders/)
+  assert.match(html, /Review &lt;one&gt; application\./)
+})
+
+test('The pilot shell uses the shared access styles and external scripts', () => {
+  const html = pilot()
+  assert.match(html, /<title>Valo · SME applications<\/title>/)
+  assert.match(html, /href="#workspace"/)
+  assert.match(html, /href="\/style\.css"/)
+  assert.match(html, /src="\/app\.js".*src="\/check\.js"/s)
+  assert.doesNotMatch(html, /demo|sample|simulation|<script>/i)
+  assert.match(styles('pilot'), /\.access-art \{/)
+})
+
+test('The pilot shares the widgets without bundling demo accounts or simulated loans', () => {
+  const files = []
+  script('ui/pilot.mjs', {}, files)
+  assert.deepEqual(files.sort(), ['ui/pilot-views.mjs', 'ui/pilot.mjs', 'ui/widgets.mjs'])
+})
+
 // Chrome and Edge 105 to 107 do not know the dvh unit. A length that used it would be dropped there: the tour's
 // picture was 0 pixels high. ui/base.css keeps the unit in one variable, which is 1vh in those browsers.
 test('Only one line of the styles names the dvh unit, and it sits behind a check for that unit', () => {
-  for (const edition of ['demo', 'local']) {
+  for (const edition of ['demo', 'local', 'pilot']) {
     const css = styles(edition)
     assert.deepEqual(css.match(/[\d.]+dvh\b/g), ['1dvh', '1dvh'], edition)
     assert.match(

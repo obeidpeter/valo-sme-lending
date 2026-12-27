@@ -45,6 +45,8 @@ export function checkRuntime(pool) {
     )
     if (rowCount) throw Error('Use an unprivileged database login for the API.')
     await db.query('SELECT 1 FROM pilot.loans LIMIT 0')
+    await db.query('SELECT 1 FROM pilot.profiles LIMIT 0')
+    await db.query('SELECT 1 FROM pilot.browser_sessions LIMIT 0')
   })
 }
 

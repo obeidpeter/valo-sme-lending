@@ -114,6 +114,7 @@ const work = [
 const sheets = {
   demo: ['base', 'landing', 'access', ...work, 'tour'],
   local: ['base', 'access', ...work],
+  pilot: ['base', 'access', 'pilot'],
 }
 
 export function styles(edition, inline = false) {
@@ -239,15 +240,29 @@ export async function demo() {
     )
 }
 
-export const local = () =>
+const hosted = title =>
   read('ui/page.html')
-    .replace(
-      '<title>Valo · Will the next stock order pay off?</title>',
-      '<title>Valo · Local edition</title>',
-    )
+    .replace(/<title>.*?<\/title>/, `<title>Valo · ${title}</title>`)
     .replace('<!--styles-->', '<link rel="stylesheet" href="/style.css">')
     .replace('<!--first-->', '')
     .replace('<!--script-->', '<script src="/app.js"></script>\n<script src="/check.js"></script>')
+
+export const local = () => hosted('Local edition')
+
+export const pilot = () =>
+  hosted('SME applications')
+    .replace(
+      /<meta name="description" [^>]*>/,
+      '<meta name="description" content="Submit and review fictional SME applications in the private Valo pilot. No money moves.">',
+    )
+    .replace(
+      /The demo cannot run[^<]*/,
+      'Valo could not start. Reload the page or try a recent version of Chrome, Edge, Firefox or Safari.',
+    )
+    .replace(
+      /<noscript>.*?<\/noscript>/,
+      '<noscript><p class="plain">Enable JavaScript to use Valo.</p></noscript>',
+    )
 
 // node bundle.mjs [page]   writes the page and, beside it, the second file.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

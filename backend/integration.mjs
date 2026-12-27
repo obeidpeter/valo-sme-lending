@@ -1,7 +1,7 @@
 // Use a disposable PostgreSQL cluster. Setup creates the application role and needs CREATEROLE.
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +11,8 @@ import { createAuthenticator } from './auth.mjs'
 import { checkRuntime, openPool } from './db.mjs'
 import { migrate } from './migrate.mjs'
 import { createServer } from './server.mjs'
+import { checkSessions } from './session-checks.mjs'
+import { execute } from './service.mjs'
 
 const config = {
   issuer: 'https://issuer.example.test',
@@ -100,12 +102,13 @@ test('PostgreSQL backend over HTTP', async t => {
 
   async function request(auth, path, body = undefined, key = undefined) {
     const write = body !== undefined
+    const onboarding = path === '/v1/onboarding'
     const response = await fetch(url + path, {
-      method: write ? 'POST' : 'GET',
+      method: onboarding ? 'PUT' : write ? 'POST' : 'GET',
       headers: {
         ...(auth && { Authorization: 'Bearer ' + auth }),
         ...(write && { 'Content-Type': 'application/json' }),
-        ...(write && key !== '' && { 'Idempotency-Key': key ?? randomUUID() }),
+        ...(write && !onboarding && key !== '' && { 'Idempotency-Key': key ?? randomUUID() }),
       },
       body: JSON.stringify(body),
     })
@@ -122,6 +125,11 @@ test('PostgreSQL backend over HTTP', async t => {
   const loans = sme => smes + '/' + sme.id + '/loans'
   const order = { principalKobo: 200000000, purpose: 'Buy stock', consent: true }
   const review = { version: 1, status: 'in_review' }
+
+  await t.test('browser sign-in, session rotation, origin and expiry', async () => {
+    const owner = await account('owner')
+    await checkSessions(runtime, { issuer: config.issuer, subject: owner.subject, mfa: false })
+  })
 
   async function fixture() {
     const owner = await account('owner')
@@ -141,11 +149,18 @@ test('PostgreSQL backend over HTTP', async t => {
       await expect('invalid', smes, 401)
       const subject = randomUUID()
       const auth = await token(subject)
-      await expect(auth, smes, 403)
+      assert.equal(
+        (await expect(auth, smes, 403)).error,
+        'Invitation required or account disabled.',
+      )
       await admin('provision', subject, 'owner')
       assert.deepEqual((await expect(auth, smes, 200)).smes, [])
       const { owner, reviewer, path, shop } = await fixture()
-      assert.deepEqual(await expect(owner.auth, '/v1/me', 200), { id: owner.id, role: 'owner' })
+      assert.deepEqual(await expect(owner.auth, '/v1/me', 200), {
+        id: owner.id,
+        role: 'owner',
+        profile: null,
+      })
       await expect(await token(reviewer.subject), path, 403)
       await expect(reviewer.auth, path, 200)
       await expect(reviewer.auth, smes, 403, { name: 'Another shop' })
@@ -160,6 +175,76 @@ test('PostgreSQL backend over HTTP', async t => {
       await expect(reviewer.auth, changes, 404, review, key)
       await admin('disable', owner.subject)
       await expect(owner.auth, path, 403)
+    },
+  )
+
+  await t.test('switching accounts blocks stale profile and SME writes', async () => {
+    const owner = await account('owner')
+    const identity = { issuer: config.issuer, subject: owner.subject, mfa: false }
+    const expectedAccount = randomUUID()
+    const body = { displayName: 'Sample owner', acknowledged: true }
+    await assert.rejects(execute(runtime, identity, { onboarding: true, expectedAccount, body }), {
+      status: 409,
+    })
+    const write = { expectedAccount, key: randomUUID(), body: { name: 'Sample shop' } }
+    await assert.rejects(execute(runtime, identity, write), { status: 409 })
+    assert.equal((await expect(owner.auth, '/v1/me', 200)).profile, null)
+    assert.deepEqual((await expect(owner.auth, smes, 200)).smes, [])
+    await execute(runtime, identity, { onboarding: true, expectedAccount: owner.id, body })
+    assert.equal((await expect(owner.auth, '/v1/me', 200)).profile.displayName, body.displayName)
+  })
+
+  await t.test(
+    'profiles belong to the signed-in account and survive concurrent retries',
+    async () => {
+      const { owner, reviewer } = await fixture()
+      const path = '/v1/onboarding'
+      const body = { displayName: 'Sample owner', acknowledged: true }
+      await expect(null, path, 401, body)
+      for (const invalid of [
+        { displayName: 'Sample owner' },
+        { ...body, acknowledged: 'true' },
+        { ...body, displayName: ' ' },
+        { ...body, displayName: 'x'.repeat(81) },
+        { ...body, role: 'reviewer' },
+        { ...body, institution: 'Sample lender' },
+        { ...body, accountId: reviewer.id },
+      ])
+        await expect(owner.auth, path, 400, invalid)
+      assert.equal((await expect(owner.auth, '/v1/me', 200)).profile, null)
+      const [saved, retry] = await Promise.all([
+        expect(owner.auth, path, 200, body),
+        expect(owner.auth, path, 200, { ...body, displayName: ' Sample owner ' }),
+      ])
+      assert.deepEqual(retry, saved)
+      assert.equal(saved.profile.displayName, body.displayName)
+      assert.equal(saved.profile.institution, null)
+      assert.ok(Date.parse(saved.profile.completedAt))
+      await expect(owner.auth, path, 409, { ...body, displayName: 'Different owner' })
+      assert.deepEqual(await expect(await token(owner.subject), '/v1/me', 200), saved)
+      assert.equal((await expect(reviewer.auth, '/v1/me', 200)).profile, null)
+    },
+  )
+
+  await t.test(
+    'reviewer onboarding requires MFA and an institution and grants no access',
+    async () => {
+      const reviewer = await account('reviewer')
+      const path = '/v1/onboarding'
+      const details = { displayName: 'Sample reviewer', acknowledged: true }
+      const body = { ...details, institution: 'Example finance' }
+      const denied = await expect(await token(reviewer.subject), path, 403, body)
+      assert.equal(denied.error, 'Lenders must sign in with multi-factor authentication.')
+      await expect(reviewer.auth, path, 400, details)
+      await expect(reviewer.auth, path, 400, { ...body, acknowledged: false })
+      await expect(reviewer.auth, path, 400, { ...body, institution: 'x'.repeat(121) })
+      const saved = await expect(reviewer.auth, path, 200, body)
+      assert.equal(saved.role, 'reviewer')
+      assert.equal(saved.profile.institution, body.institution)
+      assert.deepEqual(await expect(reviewer.auth, path, 200, body), saved)
+      await expect(reviewer.auth, path, 409, { ...body, institution: 'Another lender' })
+      assert.deepEqual(await expect(reviewer.auth, '/v1/me', 200), saved)
+      assert.deepEqual((await expect(reviewer.auth, smes, 200)).smes, [])
     },
   )
 
@@ -351,6 +436,47 @@ test('PostgreSQL backend over HTTP', async t => {
     await expect(owner.auth, path + '?after=invalid', 400)
   })
 
+  await t.test(
+    'browser sessions are digest-scoped and cleanup removes only expired rows',
+    async () => {
+      const db = await pool.connect()
+      const mine = randomBytes(32)
+      const other = randomBytes(32)
+      const expired = randomBytes(32)
+      try {
+        await db.query('BEGIN')
+        await db.query(
+          `INSERT INTO pilot.browser_sessions (digest, kind, data, expires_at)
+         VALUES ($1, 'session', '{}', now() + interval '5 minutes'), ($2, 'pending', '{}', now())`,
+          [other, expired],
+        )
+        await db.query('SET LOCAL ROLE valo_api')
+        const visible = 'SELECT digest FROM pilot.browser_sessions'
+        assert.equal((await db.query(visible)).rowCount, 0)
+        await db.query("SELECT set_config('pilot.browser', $1, true)", [mine.toString('hex')])
+        await db.query(
+          `INSERT INTO pilot.browser_sessions (digest, kind, data, expires_at)
+         VALUES ($1, 'pending', '{}', now() + interval '1 minute')`,
+          [mine],
+        )
+        assert.deepEqual((await db.query(visible)).rows, [{ digest: mine }])
+        await db.query('SELECT pilot.purge_expired_browser_sessions()')
+        const removed = await db.query('DELETE FROM pilot.browser_sessions RETURNING digest')
+        assert.deepEqual(removed.rows, [{ digest: mine }])
+        await db.query('RESET ROLE')
+        const remaining = await db.query(visible + ' WHERE digest IN ($1, $2, $3)', [
+          mine,
+          other,
+          expired,
+        ])
+        assert.deepEqual(remaining.rows, [{ digest: other }])
+      } finally {
+        await db.query('ROLLBACK')
+        db.release()
+      }
+    },
+  )
+
   await t.test('the API role cannot see unscoped loans or modify historical events', async () => {
     const { owner, path } = await fixture()
     const loan = await expect(owner.auth, path, 201, order)
@@ -358,6 +484,7 @@ test('PostgreSQL backend over HTTP', async t => {
     try {
       await db.query('BEGIN')
       await db.query('SET LOCAL ROLE valo_api')
+      assert.equal((await db.query('SELECT account_id FROM pilot.profiles')).rowCount, 0)
       assert.equal((await db.query('SELECT id FROM pilot.loans')).rowCount, 0)
       assert.equal((await db.query('SELECT loan_id FROM pilot.loan_events')).rowCount, 0)
       await assert.rejects(

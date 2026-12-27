@@ -67,6 +67,6 @@ export function createAuthenticator({ issuer, audience, jwksUrl }, resolveKey) {
       throw Error('Invalid authentication methods.')
 
     // Authorisation is resolved from current database memberships, never from a claimed role.
-    return { issuer, subject: sub, mfa: Array.isArray(amr) && amr.includes('mfa') }
+    return { issuer, subject: sub, mfa: Array.isArray(amr) && amr.includes('mfa'), expiresAt: exp }
   }
 }
