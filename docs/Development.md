@@ -1,6 +1,7 @@
 # Working on the code
 
 How to change Valo without breaking either edition. `README.md` says what the project is and how to run it.
+For the separate PostgreSQL service see [Pilot backend](Pilot-backend.md). Its integration tests need a disposable database.
 
 ## Set up
 
@@ -15,6 +16,7 @@ Node.js 24, and Python 3.10 or later. Python runs the browser checks, Ruff as th
 | You changed | Run | Why |
 | --- | --- | --- |
 | Anything | `npm run lint` and `node --test` | Layout, lint rules, types and the rules of the case. The tests also fail when the built demo no longer matches its sources |
+| `backend/` | `npm run test:backend` | Real PostgreSQL policies, transactions, account administration and authenticated loan workflows |
 | `ui/`, `engine.mjs`, `portfolio.mjs`, `assets/`, or saved results in `analytics/` and `ethereum/evidence.json` | `node bundle.mjs` | Rebuilds `Valo-Demo.html` and `Valo-Evidence.js` |
 | `engine.mjs` | In `ethereum/`: `npm ci`, `node build.mjs`, `node run.mjs` | The lab carries its own copy of the engine inside `Valo-Ethereum-Lab.html` and `run.mjs` |
 | The lab in `ethereum/src/`, on purpose | In `ethereum/`, after the build: `node run.mjs --json > evidence.json` | `evidence.json` is the lab's saved output. A test compares a new run with it, value for value, so it changes only when the lab's results are meant to |

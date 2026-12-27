@@ -1,0 +1,372 @@
+// Use a disposable PostgreSQL cluster. Setup creates the application role and needs CREATEROLE.
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
+import { createAuthenticator } from './auth.mjs'
+import { checkRuntime, openPool } from './db.mjs'
+import { migrate } from './migrate.mjs'
+import { createServer } from './server.mjs'
+
+const config = {
+  issuer: 'https://issuer.example.test',
+  audience: 'valo-integration',
+  jwksUrl: 'https://issuer.example.test/keys',
+}
+
+async function identityProvider() {
+  const { privateKey, publicKey } = await generateKeyPair('RS256')
+  const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), kid: 'test' }] })
+  return {
+    authenticate: createAuthenticator(config, jwks),
+    token: (subject, mfa = false) =>
+      new SignJWT({ amr: mfa ? ['pwd', 'mfa'] : ['pwd'] })
+        .setProtectedHeader({ alg: 'RS256', typ: 'at+jwt', kid: 'test' })
+        .setSubject(subject)
+        .setIssuer(config.issuer)
+        .setAudience(config.audience)
+        .setIssuedAt()
+        .setExpirationTime('5m')
+        .sign(privateKey),
+  }
+}
+
+test('PostgreSQL backend over HTTP', async t => {
+  const connectionString = process.env.TEST_DATABASE_URL
+  assert.ok(connectionString, 'Set TEST_DATABASE_URL to a disposable PostgreSQL cluster.')
+  const pool = openPool(connectionString)
+  await pool.query(`DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'valo_api') THEN
+        CREATE ROLE valo_api NOLOGIN;
+      END IF;
+    END $$`)
+  await migrate(pool)
+  await migrate(pool)
+
+  // Give the server its own non-owner login, as in deployment. Only fixtures use the admin pool.
+  await assert.rejects(checkRuntime(pool), /unprivileged/)
+  const accountName = 'test_' + randomUUID().replaceAll('-', '')
+  const runtimeUrl = new URL(connectionString)
+  runtimeUrl.username = accountName
+  runtimeUrl.password = randomUUID()
+  await pool.query(`CREATE ROLE ${accountName} LOGIN NOINHERIT PASSWORD '${runtimeUrl.password}'`)
+  const runtime = openPool(runtimeUrl.href)
+  t.after(async () => {
+    await runtime.end()
+    await pool.query(`DROP ROLE ${accountName}`)
+    await pool.end()
+  })
+  await pool.query(`GRANT valo_api TO ${accountName}`)
+  await checkRuntime(runtime)
+  const { authenticate, token } = await identityProvider()
+  const server = createServer({ pool: runtime, authenticate })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(async () => {
+    server.close()
+    await once(server, 'close')
+  })
+  const address = server.address()
+  assert.ok(address && typeof address === 'object')
+  const url = 'http://127.0.0.1:' + address.port
+  const admin = (...args) =>
+    promisify(execFile)(
+      process.execPath,
+      [fileURLToPath(new URL('./admin.mjs', import.meta.url)), ...args],
+      {
+        env: {
+          ...process.env,
+          MIGRATION_DATABASE_URL: connectionString,
+          OIDC_ISSUER: config.issuer,
+        },
+      },
+    )
+
+  async function account(role) {
+    const subject = randomUUID()
+    const {
+      rows: [row],
+    } = await pool.query(
+      'INSERT INTO pilot.accounts (issuer, subject, role) VALUES ($1, $2, $3) RETURNING id',
+      [config.issuer, subject, role],
+    )
+    return { id: row.id, subject, auth: await token(subject, role === 'reviewer') }
+  }
+
+  async function request(auth, path, body = undefined, key = undefined) {
+    const write = body !== undefined
+    const response = await fetch(url + path, {
+      method: write ? 'POST' : 'GET',
+      headers: {
+        ...(auth && { Authorization: 'Bearer ' + auth }),
+        ...(write && { 'Content-Type': 'application/json' }),
+        ...(write && key !== '' && { 'Idempotency-Key': key ?? randomUUID() }),
+      },
+      body: JSON.stringify(body),
+    })
+    return { status: response.status, data: await response.json() }
+  }
+
+  async function expect(auth, path, status, body = undefined, key = undefined) {
+    const response = await request(auth, path, body, key)
+    assert.equal(response.status, status, path + ' ' + JSON.stringify(response.data))
+    return response.data
+  }
+
+  const smes = '/v1/smes'
+  const loans = sme => smes + '/' + sme.id + '/loans'
+  const order = { principalKobo: 200000000, purpose: 'Buy stock', consent: true }
+  const review = { version: 1, status: 'in_review' }
+
+  async function fixture() {
+    const owner = await account('owner')
+    const reviewer = await account('reviewer')
+    const shop = await expect(owner.auth, smes, 201, { name: 'Sample shop' })
+    await pool.query('INSERT INTO pilot.memberships (account_id, sme_id) VALUES ($1, $2)', [
+      reviewer.id,
+      shop.id,
+    ])
+    return { owner, reviewer, path: loans(shop), shop }
+  }
+
+  await t.test(
+    'valid identity, active account, membership and reviewer MFA are all required',
+    async () => {
+      await expect(null, smes, 401)
+      await expect('invalid', smes, 401)
+      const subject = randomUUID()
+      const auth = await token(subject)
+      await expect(auth, smes, 403)
+      await admin('provision', subject, 'owner')
+      assert.deepEqual((await expect(auth, smes, 200)).smes, [])
+      const { owner, reviewer, path, shop } = await fixture()
+      assert.deepEqual(await expect(owner.auth, '/v1/me', 200), { id: owner.id, role: 'owner' })
+      await expect(await token(reviewer.subject), path, 403)
+      await expect(reviewer.auth, path, 200)
+      await expect(reviewer.auth, smes, 403, { name: 'Another shop' })
+      await expect(reviewer.auth, path, 403, order)
+      const loan = await expect(owner.auth, path, 201, order)
+      const changes = path + '/' + loan.id + '/transitions'
+      const key = randomUUID()
+      const first = await expect(reviewer.auth, changes, 200, review, key)
+      assert.deepEqual(await expect(reviewer.auth, changes, 200, review, key), first)
+      await admin('revoke', reviewer.subject, shop.id)
+      await expect(reviewer.auth, path, 404)
+      await expect(reviewer.auth, changes, 404, review, key)
+      await admin('disable', owner.subject)
+      await expect(owner.auth, path, 403)
+    },
+  )
+
+  await t.test(
+    'two businesses submit concurrently with isolated lists, reads and writes',
+    async () => {
+      const [a, b] = await Promise.all([fixture(), fixture()])
+      const key = randomUUID()
+      const [one, two] = await Promise.all(
+        [a, b].map(x => expect(x.owner.auth, x.path, 201, order, key)),
+      )
+      assert.notEqual(one.id, two.id)
+      assert.equal(one.smeId, a.shop.id)
+      assert.equal(two.smeId, b.shop.id)
+      for (const actor of [a.owner, a.reviewer]) {
+        const visible = await expect(actor.auth, smes, 200)
+        assert.deepEqual(
+          visible.smes.map(s => s.id),
+          [a.shop.id],
+        )
+        const list = await expect(actor.auth, a.path, 200)
+        assert.deepEqual(
+          list.loans.map(loan => loan.id),
+          [one.id],
+        )
+        await expect(actor.auth, b.path, 404)
+        await expect(actor.auth, b.path + '/' + two.id, 404)
+        await expect(actor.auth, a.path + '/' + two.id, 404)
+      }
+      await expect(a.owner.auth, b.path, 404, order)
+      await expect(a.reviewer.auth, b.path + '/' + two.id + '/transitions', 404, review)
+      await expect(a.reviewer.auth, a.path + '/' + two.id + '/transitions', 404, review)
+      const untouched = await expect(b.owner.auth, b.path + '/' + two.id, 200)
+      assert.equal(untouched.version, 1)
+    },
+  )
+
+  await t.test(
+    'a retry creates one record, while a new request preserves previous loans',
+    async () => {
+      const { owner, reviewer, path } = await fixture()
+      const key = randomUUID()
+      const submit = () => expect(owner.auth, path, 201, order, key)
+      const [first, replay] = await Promise.all([submit(), submit()])
+      assert.deepEqual(replay, first)
+      const reordered = {
+        purpose: order.purpose,
+        consent: true,
+        principalKobo: order.principalKobo,
+      }
+      assert.deepEqual(await expect(owner.auth, path, 201, reordered, key), first)
+      assert.equal(first.status, 'submitted')
+      assert.equal(first.principalKobo, order.principalKobo)
+      await expect(owner.auth, path, 409, { ...order, principalKobo: 90000000 }, key)
+      const resource = path + '/' + first.id
+      const changes = resource + '/transitions'
+      await expect(owner.auth, changes, 403, review)
+      const next = await expect(reviewer.auth, changes, 200, review)
+      assert.equal(next.version, 2)
+      assert.equal(next.status, 'in_review')
+      await expect(reviewer.auth, changes, 409, { version: 1, status: 'approved' })
+      await expect(reviewer.auth, changes, 400, { version: 2, status: 'declined' })
+      await expect(reviewer.auth, changes, 200, {
+        version: 2,
+        status: 'declined',
+        reason: 'Invoice missing',
+      })
+      await expect(owner.auth, changes, 409, { version: 3, status: 'withdrawn' })
+      assert.deepEqual(await submit(), first)
+
+      const second = await expect(owner.auth, path, 201, { ...order, purpose: 'Restock shelves' })
+      assert.notEqual(second.id, first.id)
+      const result = await expect(owner.auth, path, 200)
+      assert.deepEqual(result.loans.map(loan => loan.id).sort(), [first.id, second.id].sort())
+      const history = await expect(owner.auth, resource, 200)
+      assert.equal(history.status, 'declined')
+      assert.equal(history.events.length, 3)
+      assert.equal(history.events.at(-1).reason, 'Invoice missing')
+      const { rows } = await pool.query(
+        'SELECT actor_id, version, status FROM pilot.loan_events WHERE loan_id = $1 ORDER BY version',
+        [first.id],
+      )
+      assert.deepEqual(rows, [
+        { actor_id: owner.id, version: 1, status: 'submitted' },
+        { actor_id: reviewer.id, version: 2, status: 'in_review' },
+        { actor_id: reviewer.id, version: 3, status: 'declined' },
+      ])
+    },
+  )
+
+  await t.test(
+    'a second shop can be added and reviewed without merging loan histories',
+    async () => {
+      const { owner, reviewer, path } = await fixture()
+      const other = await expect(owner.auth, smes, 201, { name: 'Second shop' })
+      const loan = await expect(owner.auth, loans(other), 201, order)
+      assert.equal((await expect(owner.auth, smes, 200)).smes.length, 2)
+      assert.deepEqual((await expect(owner.auth, path, 200)).loans, [])
+      const changes = loans(other) + '/' + loan.id + '/transitions'
+      await expect(reviewer.auth, changes, 404, review)
+      await admin('grant', reviewer.subject, other.id)
+      await expect(reviewer.auth, changes, 200, review)
+      const approved = await expect(reviewer.auth, changes, 200, { version: 2, status: 'approved' })
+      assert.equal(approved.status, 'approved')
+      assert.equal(approved.version, 3)
+    },
+  )
+
+  await t.test(
+    'two decisions on the same version commit one transition and one audit event',
+    async () => {
+      const { owner, reviewer, path } = await fixture()
+      const loan = await expect(owner.auth, path, 201, order)
+      const resource = path + '/' + loan.id
+      const changes = resource + '/transitions'
+      const results = await Promise.all([
+        request(reviewer.auth, changes, review),
+        request(owner.auth, changes, { version: 1, status: 'withdrawn' }),
+      ])
+      assert.deepEqual(results.map(r => r.status).sort(), [200, 409])
+      const current = await expect(owner.auth, resource, 200)
+      assert.equal(current.version, 2)
+      assert.equal(current.status, results.find(r => r.status === 200).data.status)
+      assert.equal(current.events.length, 2)
+      const receipts = await pool.query(
+        'SELECT version FROM pilot.receipts WHERE loan_id = $1 ORDER BY version',
+        [loan.id],
+      )
+      assert.deepEqual(receipts.rows, [{ version: 1 }, { version: 2 }])
+    },
+  )
+
+  await t.test('invalid submissions leave no loan and do not consume the retry key', async () => {
+    const { owner, path } = await fixture()
+    const key = randomUUID()
+    await expect(owner.auth, path, 400, order, '')
+    for (const input of [
+      { consent: false },
+      { principalKobo: 1.5 },
+      { principalKobo: 0 },
+      { principalKobo: Number.MAX_SAFE_INTEGER + 1 },
+      { purpose: '   ' },
+      { status: 'approved' },
+    ]) {
+      await expect(owner.auth, path, 400, { ...order, ...input }, key)
+    }
+    assert.deepEqual((await expect(owner.auth, path, 200)).loans, [])
+    await expect(owner.auth, path, 201, order, key)
+  })
+
+  await t.test(
+    'kobo amounts survive a round trip exactly or are rejected before insert',
+    async () => {
+      const { owner, path } = await fixture()
+      const headers = {
+        Authorization: 'Bearer ' + owner.auth,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': randomUUID(),
+      }
+      for (const amount of [
+        '9007199254740992',
+        '9007199254740990.1',
+        '1.00000000000000001',
+        '2e8',
+      ]) {
+        const body = `{"consent":true,"principalKobo":${amount},"purpose":"Buy stock"}`
+        const response = await fetch(url + path, { method: 'POST', headers, body })
+        assert.equal(response.status, 400)
+        await response.json()
+      }
+      const input = { ...order, principalKobo: Number.MAX_SAFE_INTEGER }
+      const created = await expect(owner.auth, path, 201, input)
+      assert.equal(created.principalKobo, input.principalKobo)
+      assert.equal((await expect(owner.auth, path, 200)).loans.length, 1)
+    },
+  )
+
+  await t.test('loan pages retain all open applications for one shop', async () => {
+    const { owner, path } = await fixture()
+    assert.equal((await expect(owner.auth, '/v1/me', 200)).id, owner.id)
+    const ids = new Set()
+    for (let i = 0; i < 51; i++) ids.add((await expect(owner.auth, path, 201, order)).id)
+    const first = await expect(owner.auth, path, 200)
+    assert.equal(first.loans.length, 50)
+    const last = await expect(owner.auth, path + '?after=' + first.next, 200)
+    assert.equal(last.next, null)
+    assert.equal(last.loans.length, 1)
+    assert.deepEqual(new Set([...first.loans, ...last.loans].map(item => item.id)), ids)
+    await expect(owner.auth, path + '?after=invalid', 400)
+  })
+
+  await t.test('the API role cannot see unscoped loans or modify historical events', async () => {
+    const { owner, path } = await fixture()
+    const loan = await expect(owner.auth, path, 201, order)
+    const db = await pool.connect()
+    try {
+      await db.query('BEGIN')
+      await db.query('SET LOCAL ROLE valo_api')
+      assert.equal((await db.query('SELECT id FROM pilot.loans')).rowCount, 0)
+      assert.equal((await db.query('SELECT loan_id FROM pilot.loan_events')).rowCount, 0)
+      await assert.rejects(
+        db.query('UPDATE pilot.loan_events SET status = status WHERE loan_id = $1', [loan.id]),
+        { code: '42501' },
+      )
+    } finally {
+      await db.query('ROLLBACK')
+      db.release()
+    }
+  })
+})

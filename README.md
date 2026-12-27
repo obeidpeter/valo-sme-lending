@@ -6,6 +6,13 @@ Valo helps a small shop answer one question before it borrows: will the next sto
 
 ![The Valo landing page: Will the next stock order pay off?](qa/screenshots/landing-desktop.webp)
 
+## PostgreSQL pilot API (in development)
+
+The [separate pilot backend](docs/Pilot-backend.md) supports invited accounts, multiple businesses,
+loan applications and assigned reviewers. It verifies short-lived identity provider access tokens.
+The API stops at a recorded review decision. Use fictional data only. No money moves.
+Neither the demo nor the local SQLite interface calls this API. Their start commands still work as before.
+
 ## Try it
 
 [Download the project ZIP](https://github.com/obeidpeter/valo-sme-lending/archive/refs/heads/main.zip), extract it and open **Valo-Demo.html**. It works offline. Leave it in the extracted folder: the evidence and research pages are in `Valo-Evidence.js`, the 3D scene is in `Valo-Tour.js` and the full receipt lab is in the `ethereum` folder. Without the first two the page still opens and says which file it could not find.
@@ -79,6 +86,7 @@ The affordability rule is not a probability of default. A person makes every dec
 | `engine.mjs` | Every rule and calculation: money, lifecycle, permissions, what each role can see, samples |
 | `ui/` | Screens, one file per area. `demo.mjs` starts the browser demo, `local.mjs` the authenticated edition |
 | `server.mjs`, `schema.sql` | Loopback service, sessions, idempotent requests, journal pairs |
+| `backend/` | Separate PostgreSQL API, migrations, account CLI, access token checks and loan history |
 | `bundle.mjs` | Builds the browser demo and the pages the server sends. No dependencies when the server uses it |
 | `Valo-Demo.html`, `Valo-Evidence.js` | The built browser demo: the page, and the evidence and research pages it reads when one is opened |
 | `portfolio.mjs` | Three isolated sample facilities and their totals |

@@ -1,0 +1,220 @@
+import { createHash } from 'node:crypto'
+import { transaction } from './db.mjs'
+
+export class Problem extends Error {
+  constructor(status, message) {
+    super(message)
+    this.status = status
+  }
+}
+
+export function requireThat(valid, status = 400, message = 'Invalid request.') {
+  if (!valid) throw new Problem(status, message)
+}
+
+const found = row => {
+  requireThat(row, 404, 'Not found.')
+  return row
+}
+const permitted = ok => requireThat(ok, 403, 'Access denied.')
+const fields = (body, allowed) => requireThat(Object.keys(body).every(k => allowed.includes(k)))
+
+function label(value, limit) {
+  requireThat(
+    typeof value === 'string' &&
+      value.trim() &&
+      value.length <= limit &&
+      !/[\x00-\x1f\x7f-\x9f\uD800-\uDFFF]/u.test(value),
+  )
+  return value.trim()
+}
+
+// Scope both the SQL queries and the database's row policies to this request.
+// Never take an actor ID or role from a client or carry it across pool checkouts.
+async function identify(db, identity, smeId) {
+  await db.query('SET LOCAL ROLE valo_api')
+  await db.query(
+    "SELECT set_config('pilot.issuer', $1, true), set_config('pilot.subject', $2, true)",
+    [identity.issuer, identity.subject],
+  )
+  const {
+    rows: [actor],
+  } = await db.query(
+    'SELECT id, role FROM pilot.accounts WHERE issuer = $1 AND subject = $2 AND disabled_at IS NULL',
+    [identity.issuer, identity.subject],
+  )
+  permitted(actor && (actor.role === 'owner' || identity.mfa))
+  await db.query("SELECT set_config('pilot.actor', $1, true), set_config('pilot.role', $2, true)", [
+    actor.id,
+    actor.role,
+  ])
+  if (smeId) {
+    const membership = await db.query(
+      'SELECT 1 FROM pilot.memberships WHERE account_id = $1 AND sme_id = $2',
+      [actor.id, smeId],
+    )
+    found(membership.rowCount)
+  }
+  return actor
+}
+
+const loanFields = `l.id, l.sme_id AS "smeId", l.principal_kobo AS "principalKobo",
+  l.purpose, l.consented_at AS "consentedAt"`
+const loan = row => ({ ...found(row), principalKobo: Number(row.principalKobo) })
+
+function page(key, rows) {
+  const items = rows.slice(0, 50)
+  return { [key]: items, next: rows.length > items.length ? items.at(-1).id : null }
+}
+
+async function read(db, actor, { me, smeId, loanId, after }) {
+  if (me) return actor
+  if (!smeId) {
+    const { rows } = await db.query(
+      `SELECT s.id, s.name FROM pilot.smes s JOIN pilot.memberships m ON m.sme_id = s.id
+       WHERE m.account_id = $1 AND ($2::uuid IS NULL OR s.id > $2) ORDER BY s.id LIMIT 51`,
+      [actor.id, after],
+    )
+    return page('smes', rows)
+  }
+  if (!loanId) {
+    const { rows } = await db.query(
+      `SELECT ${loanFields}, l.status, l.version FROM pilot.loans l
+       WHERE l.sme_id = $1 AND ($2::uuid IS NULL OR l.id > $2) ORDER BY l.id LIMIT 51`,
+      [smeId, after],
+    )
+    return page('loans', rows.map(loan))
+  }
+  // Read the current version and the timeline in one statement so they share a snapshot.
+  const { rows } = await db.query(
+    `SELECT ${loanFields}, l.status, l.version,
+      (SELECT json_agg(json_build_object('version', e.version, 'status', e.status,
+                'reason', e.reason, 'at', e.recorded_at) ORDER BY e.version)
+       FROM pilot.loan_events e WHERE e.sme_id = l.sme_id AND e.loan_id = l.id) AS events
+     FROM pilot.loans l WHERE l.sme_id = $1 AND l.id = $2`,
+    [smeId, loanId],
+  )
+  return loan(rows[0])
+}
+
+async function createSme(db, actor, body) {
+  permitted(actor.role === 'owner')
+  fields(body, ['name'])
+  const {
+    rows: [sme],
+  } = await db.query('INSERT INTO pilot.smes(name, created_by) VALUES ($1,$2) RETURNING id, name', [
+    label(body.name, 120),
+    actor.id,
+  ])
+  await db.query('INSERT INTO pilot.memberships(account_id,sme_id) VALUES ($1,$2)', [
+    actor.id,
+    sme.id,
+  ])
+  return sme
+}
+
+async function submit(db, actor, smeId, body) {
+  permitted(actor.role === 'owner')
+  fields(body, ['principalKobo', 'purpose', 'consent'])
+  requireThat(
+    body.consent === true && Number.isSafeInteger(body.principalKobo) && body.principalKobo > 0,
+  )
+  const { rows } = await db.query(
+    `INSERT INTO pilot.loans AS l(sme_id,submitted_by,principal_kobo,purpose)
+     VALUES ($1,$2,$3,$4) RETURNING ${loanFields}, l.status, l.version`,
+    [smeId, actor.id, body.principalKobo, label(body.purpose, 240)],
+  )
+  return loan(rows[0])
+}
+
+async function transition(db, actor, { smeId, loanId }, body) {
+  const { status, version } = body
+  fields(body, status === 'declined' ? ['status', 'version', 'reason'] : ['status', 'version'])
+  requireThat(Number.isInteger(version) && version > 0 && version <= 2147483647)
+  requireThat(['withdrawn', 'in_review', 'approved', 'declined'].includes(status))
+  permitted(status === 'withdrawn' ? actor.role === 'owner' : actor.role === 'reviewer')
+  const reason = status === 'declined' ? label(body.reason, 500) : null
+  const from =
+    status === 'withdrawn'
+      ? ['submitted', 'in_review']
+      : [status === 'in_review' ? 'submitted' : 'in_review']
+  // A competing update rechecks this predicate after acquiring the row lock.
+  const { rows } = await db.query(
+    `UPDATE pilot.loans AS l SET status = $1, reason = $2, version = version + 1
+     WHERE sme_id = $3 AND id = $4 AND version = $5 AND status = ANY($6::pilot.loan_status[])
+     RETURNING ${loanFields}, l.status, l.version`,
+    [status, reason, smeId, loanId, version, from],
+  )
+  if (!rows.length) {
+    found(
+      (await db.query('SELECT 1 FROM pilot.loans WHERE sme_id = $1 AND id = $2', [smeId, loanId]))
+        .rowCount,
+    )
+    throw new Problem(409, 'Loan changed or transition unavailable. Reload the loan.')
+  }
+  return loan(rows[0])
+}
+
+async function replay(db, receipt) {
+  if (!receipt.loan_id)
+    return found(
+      (await db.query('SELECT id,name FROM pilot.smes WHERE id = $1', [receipt.sme_id])).rows[0],
+    )
+  // Principal, purpose and consent time are immutable. Status comes from the original event.
+  const { rows } = await db.query(
+    `SELECT ${loanFields}, e.status, e.version FROM pilot.loans l
+     JOIN pilot.loan_events e ON e.sme_id = l.sme_id AND e.loan_id = l.id
+     WHERE l.sme_id = $1 AND l.id = $2 AND e.version = $3`,
+    [receipt.sme_id, receipt.loan_id, receipt.version],
+  )
+  return loan(rows[0])
+}
+
+async function write(db, actor, request) {
+  const { smeId, loanId, key, body } = request
+  // All accepted request bodies are flat. Property order is immaterial on retry.
+  const entries = Object.keys(body)
+    .sort()
+    .map(name => [name, body[name]])
+  const fingerprint = createHash('sha256')
+    .update(JSON.stringify([smeId, loanId, entries]))
+    .digest()
+  // Serialise retries for this identity and key, including across API processes.
+  await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [actor.id + '/' + key])
+  const {
+    rows: [prior],
+  } = await db.query('SELECT * FROM pilot.receipts WHERE account_id=$1 AND request_id=$2', [
+    actor.id,
+    key,
+  ])
+  if (prior) {
+    requireThat(prior.fingerprint.equals(fingerprint), 409, 'Idempotency key already used.')
+    return replay(db, prior)
+  }
+  const result = !smeId
+    ? await createSme(db, actor, body)
+    : !loanId
+      ? await submit(db, actor, smeId, body)
+      : await transition(db, actor, request, body)
+  const receipt = await db.query(
+    `INSERT INTO pilot.receipts(account_id,request_id,fingerprint,sme_id,loan_id,version)
+     VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+    [
+      actor.id,
+      key,
+      fingerprint,
+      smeId || result.id,
+      smeId ? result.id : null,
+      result.version ?? null,
+    ],
+  )
+  requireThat(receipt.rowCount, 409, 'Idempotency key already used.')
+  return result
+}
+
+export function execute(pool, identity, request) {
+  return transaction(pool, async db => {
+    const actor = await identify(db, identity, request.smeId)
+    return request.body ? write(db, actor, request) : read(db, actor, request)
+  })
+}

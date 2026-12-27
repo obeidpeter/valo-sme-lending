@@ -13,16 +13,25 @@
     "test": "node --test",
     "test:browser": "python3 browser/run.py",
     "format": "prettier --write . && ruff format .",
-    "lint": "prettier --check . && eslint . && tsc -p . && ruff format --check . && ruff check ."
+    "lint": "prettier --check . && eslint . && tsc -p . && ruff format --check . && ruff check .",
+    "backend:start": "node backend/server.mjs",
+    "backend:migrate": "node backend/migrate.mjs",
+    "backend:admin": "node backend/admin.mjs",
+    "test:backend": "node --test backend/integration.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
     "axe-core": "4.10.3",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "globals": "17.15.1",
     "prettier": "3.10.3",
     "typescript": "7.1.2"
+  },
+  "dependencies": {
+    "jose": "6.3.1",
+    "pg": "8.23.1"
   }
 }
