@@ -2,13 +2,14 @@
 // The local server calls script() and styles() when it starts, so nothing here may need an install.
 // Building Valo-Demo.html also removes spaces and comments with esbuild, a development tool: run npm ci first.
 //
-// Supported syntax: named imports and `import * as name` from relative .mjs files, and
-// `export const|let|function|async function` declarations with one name each. Imports, exports and comments
-// are found by line, so no line inside a template string may start with import, export, // or /*.
-// ESLint checks all of this (eslint.config.mjs).
+// Supported syntax: named imports and `import * as name` from relative .mjs files, above the other code, and
+// `export const|function|async function` declarations with one name each. Comments go first. Imports and exports
+// are then found by line, so no line of a string may start with import, export, // or /*, and a comment of more
+// than one line needs its lines to itself. ESLint checks each of these (eslint.config.mjs), and bundle.test.mjs
+// compares the names found here with the names each module really exports.
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -28,7 +29,10 @@ export const slim = code =>
 
 const id = file => '$' + file.replace(/\W+/g, '_')
 
-const exportLine = /^export\s+(const|let|function|async function)\s+([\w$]+)/gm
+// An exported variable is not supported: the importing module would keep the value it had when the script started.
+const exportLine = /^export\s+(const|function|async function)\s+([\w$]+)/gm
+// A comment may follow a name in an import list.
+const bare = list => list.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 
 // Each module becomes `const $path=(()=>{ … return {its exports} })();`, after the modules it imports.
 // given names modules that another script already holds: file → the expression that stands for its exports.
@@ -37,9 +41,16 @@ const exportLine = /^export\s+(const|let|function|async function)\s+([\w$]+)/gm
 export function script(entry, given = {}, joined = [], source = read) {
   const done = new Map()
   const out = []
+  const ids = new Map()
+  // A module is read without its comments, so an import or export line that a comment holds is never taken for code.
+  const texts = new Map()
+  const text = file => {
+    if (!texts.has(file)) texts.set(file, slim(source(file)))
+    return texts.get(file)
+  }
   // A name that the other module does not export would be undefined in the page, and fail only when used.
   function known(file, list, target) {
-    const has = [...source(target).matchAll(exportLine)].map(m => m[2])
+    const has = [...text(target).matchAll(exportLine)].map(m => m[2])
     for (const part of list.split(',')) {
       const name = part.trim().split(/\s+as\s+/)[0]
       if (name && !has.includes(name))
@@ -53,10 +64,15 @@ export function script(entry, given = {}, joined = [], source = read) {
       return id(file)
     }
     done.set(file, '')
-    const from = path => relative(root, join(root, dirname(file), path))
+    const twin = ids.get(id(file))
+    if (twin) throw Error(`${file} and ${twin} would share one name in the script. Rename one.`)
+    ids.set(id(file), file)
+    // A module is named by its path from this folder, with forward slashes on every system.
+    const from = path => posix.join(posix.dirname(file), path)
     const names = []
-    let code = source(file)
-      .replace(/^import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"][ \t]*;?/gm, (_, list, path) => {
+    let code = text(file)
+      .replace(/^import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"][ \t]*;?/gm, (_, all, path) => {
+        const list = bare(all)
         known(file, list, from(path))
         return `const {${list.replace(/\s+as\s+/g, ':')}}=${add(from(path))};`
       })
@@ -163,8 +179,13 @@ const inlineSafe = code => {
 
 // The demo is two files. Valo-Demo.html is the page. Valo-Evidence.js holds the evidence and research pages with
 // their saved results, and the page reads it when one of them is first opened, so the first view stays small.
-// The second file uses these modules of the first instead of bringing its own copies.
-const held = { 'engine.mjs': 'given.engine', 'ui/app.mjs': 'given.app', 'ui/kit.mjs': 'given.kit' }
+// The second file uses these modules of the first instead of bringing its own copies. The page hands them over
+// under the names used here: make({ engine, app, kit }) in ui/demo.mjs. bundle.test.mjs checks that the two agree.
+export const held = {
+  'engine.mjs': 'given.engine',
+  'ui/app.mjs': 'given.app',
+  'ui/kit.mjs': 'given.kit',
+}
 let pieces
 const build = () =>
   (pieces ??= (async () => {
@@ -176,7 +197,8 @@ const build = () =>
     const twice = second.filter(f => first.includes(f))
     if (twice.length)
       throw Error(
-        `Both demo files would hold their own copy of ${twice.join(', ')}. Add it to the modules the second file is given.`,
+        `Both demo files would hold their own copy of ${twice.join(', ')}. ` +
+          'Give it to the second file instead: docs/Development.md lists the three places to change.',
       )
     const saved = { lab: data('lab'), triage: data('triage'), holdout: data('holdout') }
     const extra = min.js(

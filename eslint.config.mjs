@@ -2,10 +2,68 @@
 import js from '@eslint/js'
 import globals from 'globals'
 
-// bundle.mjs finds imports, exports and comments by line. These rules keep what it assumes true,
-// so a module that passes here also builds.
+// bundle.mjs removes comments and then finds imports and exports by line. These rules keep true what it assumes
+// about one module. What only the build can see, it refuses by name: a missing export, an import cycle, and two
+// files whose names differ only in punctuation.
+const inFunction = node => {
+  for (let n = node.parent; n; n = n.parent) if (/Function/.test(n.type)) return true
+  return false
+}
 const bundler = {
   rules: {
+    'comment-lines': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {
+          own:
+            'A comment of more than one line needs its lines to itself. The bundler removes only such a comment, ' +
+            'and would read an import or export line inside any other as code.',
+        },
+      },
+      create(context) {
+        const code = context.sourceCode
+        return {
+          Program() {
+            for (const c of code.getAllComments()) {
+              if (c.type !== 'Block' || c.loc.start.line === c.loc.end.line) continue
+              const before = code.lines[c.loc.start.line - 1].slice(0, c.loc.start.column)
+              const after = code.lines[c.loc.end.line - 1].slice(c.loc.end.column)
+              if (before.trim() || after.trim()) context.report({ loc: c.loc, messageId: 'own' })
+            }
+          },
+        }
+      },
+    },
+    'module-shape': {
+      meta: {
+        type: 'problem',
+        schema: [],
+        messages: {
+          first:
+            'Put every import above the other code. The bundler leaves an import where it stands, ' +
+            'so code above it would run before the name exists.',
+          wait: 'No await outside a function. The bundler wraps each module in a plain function.',
+        },
+      },
+      create(context) {
+        return {
+          Program(node) {
+            let other = false
+            for (const part of node.body) {
+              if (part.type !== 'ImportDeclaration') other = true
+              else if (other) context.report({ node: part, messageId: 'first' })
+            }
+          },
+          AwaitExpression(node) {
+            if (!inFunction(node)) context.report({ node, messageId: 'wait' })
+          },
+          ForOfStatement(node) {
+            if (node.await && !inFunction(node)) context.report({ node, messageId: 'wait' })
+          },
+        }
+      },
+    },
     'template-lines': {
       meta: {
         type: 'problem',
@@ -77,7 +135,18 @@ const unbundled = [
     'Export one name per declaration.',
   ],
   ['ExportNamedDeclaration > ClassDeclaration', 'Export a function or a constant.'],
+  [
+    'ExportNamedDeclaration > VariableDeclaration[kind="let"]',
+    'Export a constant or a function. Another module would never see a later value.',
+  ],
+  [
+    'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[id.type!="Identifier"]',
+    'Export one name per declaration.',
+  ],
+  ['ExportNamedDeclaration > FunctionDeclaration[generator=true]', 'Export a plain function.'],
   ['ImportDefaultSpecifier', 'Use a named import.'],
+  ['ImportSpecifier[imported.name="default"]', 'Use a named import.'],
+  ['ImportDeclaration[source.value=/^[^.]/]', 'Import from a relative path.'],
   ['ImportExpression', 'Use a static import.'],
 ].map(([selector, fix]) => ({ selector, message: 'The bundler does not support this. ' + fix }))
 
@@ -132,6 +201,10 @@ export default [
     plugins: { bundler },
     rules: {
       'bundler/template-lines': 'error',
+      'bundler/comment-lines': 'error',
+      'bundler/module-shape': 'error',
+      // A string that runs on after a backslash could start its next line with import or export.
+      'no-multi-str': 'error',
       'no-restricted-syntax': ['error', ...unbundled, lookbehind, staticBlock],
     },
   },

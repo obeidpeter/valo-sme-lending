@@ -2,13 +2,21 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Script } from 'node:vm'
-import { script, slim, demo, evidence } from './bundle.mjs'
+import { script, slim, styles, demo, evidence, held } from './bundle.mjs'
 
-const hasEsbuild = await import('esbuild').then(
-  () => true,
-  () => false,
-)
-const needsEsbuild = hasEsbuild ? {} : { skip: 'esbuild is not installed. Run npm ci first.' }
+// A test that needs a development tool is skipped on a machine without it. On GitHub nothing may be skipped,
+// so there the test runs and fails.
+const installed = name =>
+  import(name).then(
+    () => true,
+    () => false,
+  )
+const needs = async name =>
+  process.env.CI || (await installed(name))
+    ? {}
+    : { skip: name + ' is not installed. Run npm ci first.' }
+const needsEsbuild = await needs('esbuild')
+const needsEslint = await needs('eslint')
 
 test('The bundler removes comments on their own lines and keeps one that shares a line with code', () => {
   const code = [
@@ -32,8 +40,18 @@ test('The bundler removes comments on their own lines and keeps one that shares 
 })
 
 // The demo's second file is given three modules of the first instead of joining its own copies.
-const held = { 'engine.mjs': 'given.engine', 'ui/app.mjs': 'given.app', 'ui/kit.mjs': 'given.kit' }
 const entries = [['ui/demo.mjs'], ['ui/local.mjs'], ['ui/evidence.mjs', held]]
+const source = name => readFileSync(new URL('./' + name, import.meta.url), 'utf8')
+// What each joined module hands on: file → the names in the last line of its part of the script.
+const handed = (code, files) => {
+  const parts = code.split(/^(?=const \$[\w$]+=\(\(\)=>\{$)/m)
+  assert.equal(parts.length, files.length)
+  return files.map((file, i) => {
+    const list = parts[i].match(/\nreturn \{([^}]*)\}\n\}\)\(\);\s*$/)
+    assert.ok(list, file)
+    return [file, list[1].split(',').filter(Boolean).sort()]
+  })
+}
 
 for (const [entry, given] of entries)
   test(`The joined script of ${entry} is valid JavaScript`, () => {
@@ -67,6 +85,97 @@ test('The bundler refuses a name that the other module does not export', () => {
   assert.match(build({ 'b.mjs': 'given.b' }), /^const \{ one, two:other \}=given\.b;$/m)
 })
 
+test('A comment never adds an import or an export, wherever its lines stand', () => {
+  const kept = '/* Kept for the next edition:\nexport const two = 2\n*/\n'
+  const files = {
+    'a.mjs': "import { one } from './b.mjs'\nexport const three = one + 2\n",
+    'b.mjs': 'export const one = 1\n' + kept,
+    'c.mjs': 'export const four = 4\nconsole.log("c.mjs ran")\n',
+  }
+  const build = () => script('a.mjs', {}, [], f => files[f])
+  const run = () => new Script(build() + '\n$a_mjs').runInNewContext({ console })
+  assert.deepEqual({ ...run() }, { three: 3 })
+  assert.doesNotMatch(build(), /two/)
+  // The same lines indented, as inside a function.
+  files['b.mjs'] = 'export const one = 1\n' + kept.replace(/^/gm, '    ')
+  assert.deepEqual({ ...run() }, { three: 3 })
+  // A name that only a comment declares is not there to import.
+  files['a.mjs'] = "import { one, two } from './b.mjs'\nexport const three = one + two\n"
+  assert.throws(build, { message: 'a.mjs imports two, which b.mjs does not export' })
+  // An import that a comment holds joins nothing, so a module left out of an edition stays out.
+  files['a.mjs'] =
+    "/* Once used:\nimport { four } from './c.mjs'\n*/\n// import './c.mjs'\nexport const three = 3\n"
+  const joined = []
+  script('a.mjs', {}, joined, f => files[f])
+  assert.deepEqual(joined, ['a.mjs'])
+  // A comment may follow a name in a list of imports.
+  files['a.mjs'] =
+    "import {\n  one, // the first\n  one as first /* again */,\n} from './b.mjs'\nexport const three = one + first + 1\n"
+  assert.deepEqual({ ...run() }, { three: 3 })
+})
+
+test('The bundler refuses what it cannot join, and says which file', () => {
+  const build = files => () => script('a.mjs', {}, [], f => files[f])
+  const b = 'export const one = 1\n'
+  for (const [line, message] of [
+    ['export let count = 0', 'Unsupported export in a.mjs'],
+    ['export const { x, y } = { x: 1, y: 2 }', 'Unsupported export in a.mjs'],
+    ['export function* each() {}', 'Unsupported export in a.mjs'],
+    ['export default 1', 'Unsupported export in a.mjs'],
+    ["import fs from 'node:fs'", 'Unsupported import in a.mjs'],
+    [
+      "import { default as b } from './b.mjs'",
+      'a.mjs imports default, which b.mjs does not export',
+    ],
+  ])
+    assert.throws(build({ 'a.mjs': line + '\n', 'b.mjs': b }), { message }, line)
+  // Each module is named after its path. Two paths that differ only in punctuation would get one name.
+  const twins = {
+    'a.mjs':
+      "import { one } from './x-y.mjs'\nimport { two } from './x_y.mjs'\nexport const three = one + two\n",
+    'x-y.mjs': b,
+    'x_y.mjs': 'export const two = 2\n',
+  }
+  assert.throws(build(twins), {
+    message: 'x_y.mjs and x-y.mjs would share one name in the script. Rename one.',
+  })
+  assert.throws(
+    build({ 'a.mjs': "import { one } from './b.mjs'\n", 'b.mjs': "import './a.mjs'\n" + b }),
+    {
+      message: 'Import cycle at a.mjs',
+    },
+  )
+})
+
+// The bundler reads exports by line. esbuild parses the module, so it knows what is really exported.
+test('The bundler finds exactly the names each module exports', needsEsbuild, async () => {
+  const { buildSync } = await import('esbuild')
+  const real = file => {
+    const options = { bundle: false, write: false, metafile: true, logLevel: 'silent' }
+    const built = buildSync({ ...options, format: 'esm', stdin: { contents: source(file) } })
+    return Object.values(built.metafile.outputs)[0].exports.sort()
+  }
+  let count = 0
+  for (const [entry, given] of entries) {
+    const files = []
+    for (const [file, names] of handed(script(entry, given, files), files)) {
+      assert.deepEqual(names, real(file), file)
+      count++
+    }
+  }
+  // Every module of every script was compared, not an empty list.
+  assert.ok(count > 30, String(count))
+  // The check itself: a line that only looks like an export is found by the bundler and not by the parser.
+  const fake = { 'a.mjs': "export const one = 'A list:\\\nexport const fake = 1'\n" }
+  assert.deepEqual(
+    handed(
+      script('a.mjs', {}, [], f => fake[f]),
+      ['a.mjs'],
+    )[0][1],
+    ['fake', 'one'],
+  )
+})
+
 test('The two demo files share the engine and the page frame instead of each holding a copy', () => {
   const first = []
   const second = []
@@ -85,11 +194,32 @@ test('The two demo files share the engine and the page frame instead of each hol
   assert.doesNotMatch(code, /\$engine_mjs|\$ui_app_mjs|\$ui_kit_mjs/)
 })
 
+// A module that the second file is given and the page does not hand over would be undefined there, and every
+// page of the second file would fail to open.
+test('The page hands the second file every module that the bundler says it is given', () => {
+  const call = source('ui/demo.mjs').match(/\bmake\(\{([^}]*)\}\)/)
+  assert.ok(call, 'ui/demo.mjs calls make({ … })')
+  const passed = call[1].split(',').map(part => part.split(':')[0].trim())
+  const wanted = Object.values(held).map(name => name.replace(/^given\./, ''))
+  assert.deepEqual(passed.filter(Boolean).sort(), wanted.sort())
+  // And the second file reads nothing else from what it is given.
+  const used = script('ui/evidence.mjs', held).match(/\bgiven\.[\w$]+/g)
+  assert.deepEqual([...new Set(used)].sort(), Object.values(held).sort())
+})
+
 // The server test also searches the served script for demo words. That search cannot see a phrase that the
 // source builds from two strings, so the list of joined modules is checked as well.
-test('V04 the local edition joins none of the modules that belong to the demo alone', () => {
+// A new module reaches the authenticated edition only when it is added to this list, so it is added on purpose.
+test('V04 the local edition joins these modules and no other', () => {
   const local = []
   script('ui/local.mjs', {}, local)
+  const screens =
+    'owner lender treasury operations facilities routes decisions library replay triage'
+  const frame = 'app kit guide signin local'
+  const expected = ['engine.mjs', ...`${frame} ${screens}`.split(' ').map(n => `ui/${n}.mjs`)]
+  assert.deepEqual([...local].sort(), expected.sort())
+  // The sample facilities stay on the server, which gives each account only its own.
+  assert.ok(!local.includes('portfolio.mjs'))
   const own = ['demo', 'access', 'store', 'landing', 'info', 'tour', 'evidence'].map(
     n => `ui/${n}.mjs`,
   )
@@ -103,8 +233,46 @@ test('V04 the local edition joins none of the modules that belong to the demo al
   for (const f of ['ui/demo.mjs', 'ui/access.mjs']) assert.ok(first.includes(f), f)
 })
 
+// Chrome and Edge 105 to 107 do not know the dvh unit. A length that used it would be dropped there: the tour's
+// picture was 0 pixels high. ui/base.css keeps the unit in one variable, which is 1vh in those browsers.
+test('Only one line of the styles names the dvh unit, and it sits behind a check for that unit', () => {
+  for (const edition of ['demo', 'local']) {
+    const css = styles(edition)
+    assert.deepEqual(css.match(/[\d.]+dvh\b/g), ['1dvh', '1dvh'], edition)
+    assert.match(
+      css,
+      /--dvh: 1vh;[^}]*\}\n@supports \(height: 1dvh\) \{\n:root \{\n--dvh: 1dvh;\n\}\n\}/,
+      edition,
+    )
+    assert.ok(css.match(/var\(--dvh\)/g).length > 3, edition)
+  }
+})
+
+// The rules that keep the bundler's assumptions true are set for a list of paths (eslint.config.mjs).
+test(
+  'Every module that reaches a browser is checked by the bundler’s lint rules',
+  needsEslint,
+  async () => {
+    const { ESLint } = await import('eslint')
+    const eslint = new ESLint({ cwd: new URL('.', import.meta.url).pathname })
+    const all = new Set()
+    for (const [entry, given] of entries) {
+      const files = []
+      script(entry, given, files)
+      for (const f of [...files, ...Object.keys(given || {})]) all.add(f)
+    }
+    const rules = ['template-lines', 'comment-lines', 'module-shape'].map(r => 'bundler/' + r)
+    for (const file of all) {
+      const set = (await eslint.calculateConfigForFile(file)).rules
+      for (const rule of [...rules, 'no-multi-str', 'no-restricted-syntax'])
+        assert.equal(set[rule]?.[0], 2, `${rule} is off for ${file}`)
+    }
+    assert.ok(all.size > 20, String(all.size))
+  },
+)
+
 test('Valo-Demo.html and Valo-Evidence.js are what the sources build', needsEsbuild, async () => {
-  const saved = name => readFileSync(new URL('./' + name, import.meta.url), 'utf8')
+  const saved = source
   const page = await demo()
   const pages = await evidence()
   assert.ok(page === saved('Valo-Demo.html'), 'Run node bundle.mjs and commit Valo-Demo.html')
