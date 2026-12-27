@@ -423,7 +423,9 @@ app.use({
     // The safe choice takes focus, once the router has finished.
     if (view === 'clear')
       queueMicrotask(() =>
-        document.querySelector('[data-act="access-stay"]')?.focus({ preventScroll: true }),
+        /** @type {HTMLElement} */ (document.querySelector('[data-act="access-stay"]'))?.focus({
+          preventScroll: true,
+        }),
       )
   },
 })

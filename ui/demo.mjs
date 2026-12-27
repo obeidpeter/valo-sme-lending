@@ -56,6 +56,7 @@ const show = () =>
     ? project(store.read(visit.slot), visit.role)
     : { actor: null }
 const host = {
+  /** @param {object} data @param {{as?: string}} [options] */
   async act(data, { as } = {}) {
     const full = change(store.read(visit.slot), as || visit.role, data, now())
     store.commit(visit.slot, full, now())
@@ -312,8 +313,9 @@ addEventListener('pageshow', ev => {
   if (ev.persisted) location.reload()
 })
 globalThis.VALO_ART ??= {}
-for (const i of document.querySelectorAll('#root img[data-art]'))
-  globalThis.VALO_ART[i.dataset.art] = i.src
+/** @type {NodeListOf<HTMLImageElement>} */
+const pictures = document.querySelectorAll('#root img[data-art]')
+for (const i of pictures) globalThis.VALO_ART[i.dataset.art] = i.src
 try {
   const v = JSON.parse(session.getItem(VISIT))
   if (v && Object.hasOwn(users, v.role) && store.has(v.slot)) visit = v

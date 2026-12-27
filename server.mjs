@@ -11,6 +11,8 @@ import { script, styles, local, data } from './bundle.mjs'
 const file = n => fileURLToPath(new URL(n, import.meta.url))
 const db = new DatabaseSync(process.env.VALO_DB || file('valo.sqlite'))
 db.exec(readFileSync(file('schema.sql'), 'utf8'))
+// A row comes back with whatever columns the query names.
+/** @type {(sql: string, ...values: any[]) => any} */
 const get = (sql, ...p) => db.prepare(sql).get(...p)
 const run = (sql, ...p) => db.prepare(sql).run(...p)
 const token = () => randomBytes(32).toString('hex')

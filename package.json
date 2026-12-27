@@ -11,7 +11,9 @@
     "start": "node server.mjs",
     "build": "node bundle.mjs",
     "test": "node --test",
-    "test:browser": "python3 browser/run.py"
+    "test:browser": "python3 browser/run.py",
+    "format": "prettier --write . && ruff format .",
+    "lint": "prettier --check . && eslint . && tsc -p . && ruff format --check . && ruff check ."
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

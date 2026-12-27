@@ -58,6 +58,8 @@ const inputs = {}
 const after = []
 const leave = []
 const helps = {}
+// Page elements are found by selector, so the type checker cannot know their kind.
+/** @type {(selector: string) => any} */
 const $ = s => document.querySelector(s)
 let busy = false
 let timer
@@ -71,10 +73,10 @@ let sent = []
 export const app = {
   edition: 'demo',
   host: null,
-  state: { actor: null },
+  state: /** @type {any} */ ({ actor: null }),
   route: { view: 'home', page: '', arg: '' },
   cache: {},
-  stale: false,
+  stale: /** @type {boolean | 'cleared'} */ (false),
   saving: '',
   told: '',
   // {pages:{sme:{order(){…}},common:{…}}, views:{login(){…}}, actions, forms, inputs, help:{'sme.order':'…'}, after(route){…}}
@@ -572,8 +574,9 @@ export async function start({ edition, host, prerendered = false }) {
     true,
   )
   document.addEventListener('click', ev => {
-    if (ev.target.closest('dialog a')) app.close(false)
-    const b = ev.target.closest('[data-act]')
+    const at = /** @type {any} */ (ev.target)
+    if (at.closest('dialog a')) app.close(false)
+    const b = at.closest('[data-act]')
     if (!b || b.disabled) return
     const [name, ...rest] = b.dataset.act.split(':')
     if (!actions[name]) return
@@ -581,7 +584,7 @@ export async function start({ edition, host, prerendered = false }) {
     guard(() => actions[name](rest.join(':'), b, ev), b.closest('form'))
   })
   document.addEventListener('submit', ev => {
-    const f = ev.target
+    const f = /** @type {any} */ (ev.target)
     if (!f.dataset.form) return
     ev.preventDefault()
     const [name, ...rest] = f.dataset.form.split(':')
@@ -608,12 +611,13 @@ export async function start({ edition, host, prerendered = false }) {
   for (const type of ['input', 'change'])
     document.addEventListener(type, ev => {
       // A message beside a field goes away once the field holds a usable entry.
-      const bad = ev.target.matches('[aria-invalid=true]')
-        ? ev.target
-        : ev.target.matches('[type=radio],[type=checkbox]') &&
-          ev.target.closest('fieldset')?.querySelector('[aria-invalid=true]')
-      if (bad && ev.target.checkValidity()) settle(bad)
-      const el = ev.target.closest('[data-input]')
+      const at = /** @type {any} */ (ev.target)
+      const bad = at.matches('[aria-invalid=true]')
+        ? at
+        : at.matches('[type=radio],[type=checkbox]') &&
+          at.closest('fieldset')?.querySelector('[aria-invalid=true]')
+      if (bad && at.checkValidity()) settle(bad)
+      const el = at.closest('[data-input]')
       if (el) inputs[el.dataset.input]?.(el, ev)
     })
   // A focused control must never sit under the sticky bar, whose height follows the text in it.

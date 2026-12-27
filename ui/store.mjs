@@ -58,7 +58,13 @@ const usable = s => {
 }
 // Each write gets a new revision. Two tabs that saved different decisions never share one.
 const newRev = old => 1 + (parseInt(old) || 0) + '-' + Math.random().toString(36).slice(2, 10)
-export function createStore({ session, local, tell = () => {} } = {}) {
+/**
+ * @param {object} areas
+ * @param {Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>} areas.session This tab
+ * @param {Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>} areas.local This device
+ * @param {(what: 'conflict' | 'blocked') => void} [areas.tell] Called when a save is refused
+ */
+export function createStore({ session, local, tell = () => {} }) {
   let doc = blank()
   let keep = false
   let stale = false
@@ -148,6 +154,7 @@ export function createStore({ session, local, tell = () => {} } = {}) {
     all() {
       const own = rows(doc)
       const mine = x => own.some(o => o.id === x.id && o.rev === x.rev)
+      /** @type {any[]} */
       const saved = rows(load(local) || blank()).map(x => (mine(x) ? x : { ...x, device: true }))
       return keep ? saved : [...own, ...saved.filter(x => x.device)]
     },
@@ -266,10 +273,12 @@ export function createStore({ session, local, tell = () => {} } = {}) {
       try {
         if (local.getItem(KEY) !== null) local.setItem(KEY, CLEARED)
       } catch {}
-      for (const [area, label] of [
+      /** @type {[Pick<Storage, 'getItem' | 'removeItem'>, string][]} */
+      const areas = [
         [session, 'this tab'],
         [local, 'this browser'],
-      ])
+      ]
+      for (const [area, label] of areas)
         for (const k of [KEY, ...OLD]) {
           try {
             area.removeItem(k)

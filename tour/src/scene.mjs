@@ -20,12 +20,10 @@ import {
   LinearMipmapLinearFilter,
   RepeatWrapping,
   AdditiveBlending,
-  NormalBlending,
   FrontSide,
   BackSide,
   DoubleSide,
   RGBAFormat,
-  Group,
   LinearSRGBColorSpace,
   NoColorSpace,
 } from 'three'
@@ -376,15 +374,7 @@ function grain() {
 
 export async function mount(
   el,
-  {
-    stop = -1,
-    state = {},
-    still = false,
-    label = '',
-    onPick = () => {},
-    onLost = () => {},
-    limit = 1.5,
-  } = {},
+  { stop = -1, state = {}, still = false, onPick = () => {}, onLost = () => {}, limit = 1.5 } = {},
 ) {
   const canvas = document.createElement('canvas')
   let gl
@@ -448,7 +438,7 @@ export async function mount(
     -10,
   )
   // Solid objects, and the same objects upside down as reflections in the glass
-  for (const [key, s] of sets) {
+  for (const s of sets.values()) {
     const g = new BufferGeometry()
     for (const [n, a, k] of [
       ['position', s.pos, 3],
@@ -633,7 +623,6 @@ export async function mount(
 
   // ---- View, movement and drawing on request ----
   const now = { turn: 0, tilt: 0, x: 0, y: 0, z: 0, far: 20, zoom: 1 }
-  const levels = []
   let current = stop
   let zoom = 1
   let spin = 0

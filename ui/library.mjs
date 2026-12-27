@@ -1,6 +1,6 @@
 // Evidence and research pages. Open to visitors from the landing page and inside every workspace.
 import { app } from './app.mjs'
-import { logo, link, eyebrow, goto, simulation } from './kit.mjs'
+import { logo, goto, simulation } from './kit.mjs'
 import { replay } from './replay.mjs'
 import { triage } from './triage.mjs'
 import { facilities } from './facilities.mjs'

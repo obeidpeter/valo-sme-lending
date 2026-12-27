@@ -77,8 +77,10 @@ const changed = s =>
   s.version !== app.state.version ||
   !!s.denied !== !!app.state.denied ||
   s.owner !== app.state.owner
+/** @type {() => NodeListOf<HTMLInputElement>} */
+const fields = () => document.querySelectorAll(':is(#root,#modal[open]) form :is(input,textarea)')
 const typed = () =>
-  [...document.querySelectorAll(':is(#root,#modal[open]) form :is(input,textarea)')].some(x =>
+  [...fields()].some(x =>
     x.type === 'checkbox' || x.type === 'radio'
       ? x.checked !== x.defaultChecked
       : x.value !== x.defaultValue,
@@ -108,7 +110,7 @@ async function check() {
   }
   if (!s.actor) return ended().catch(() => {})
   // A lender who loses the file loses it at once. Otherwise unfinished typing stays on screen, in a read-only page.
-  const open = document.getElementById('modal').open
+  const open = /** @type {HTMLDialogElement} */ (document.getElementById('modal')).open
   const other = s.actor !== app.role
   const lost =
     other || s.denied || (menus[app.role].label === 'Lender' && app.state.case && !s.case)

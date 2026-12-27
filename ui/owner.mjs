@@ -48,6 +48,7 @@ import {
   words,
   typed as written,
 } from './kit.mjs'
+/** @type {(id: string) => any} */
 const $ = s => document.querySelector('#' + s)
 const set = (id, html) => {
   $('own-' + id).innerHTML = html
@@ -202,6 +203,8 @@ const schedule = () => {
 
 // Order: where things stand and the one thing to do next.
 // The figure on the dark card. The words and the action come from the shared guide.
+// The label, the large words and the sentence of the card at the top of My order.
+/** @returns {[string[], string, string?]} */
 function headline() {
   const { case: a, stats: m } = app.state
   const c = choices(app.state)
@@ -499,7 +502,7 @@ const csv = rows => rows.map((r, i) => [months[i], ...r].join()).join('\n')
 function problems(list) {
   const x = $('own-rows')
   x.hidden = !list.length
-  $('f-csv').setAttribute('aria-invalid', !x.hidden)
+  $('f-csv').setAttribute('aria-invalid', String(!x.hidden))
   x.innerHTML = `<h3>${app.edition === 'demo' ? `Valo found ${list.length === 1 ? 'a mistake' : list.length + ' mistakes'}. Nothing was saved.` : `Fix ${list.length === 1 ? 'one row' : list.length + ' rows'} before saving`}</h3><ul>${list.map(e => `<li>${esc(`Row ${e.line} · ${e.month}: ${e.problem} ${e.fix}`)}</li>`).join('')}</ul>${app.edition === 'demo' ? '<p>This sample is read-only here. Restore the sample or load another one to go on.</p>' : ''}`
   x.focus()
 }

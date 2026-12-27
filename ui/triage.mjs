@@ -93,7 +93,7 @@ function second(h) {
   const m = h.methods
   const [c, r] = m
   const row = (label, f) => [label, ...m.map(f)]
-  const by = (k, rows) => [
+  const by = k => [
     kinds[k],
     ...m.map(x => {
       const v = x.by_class[k]

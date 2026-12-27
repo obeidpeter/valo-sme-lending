@@ -336,7 +336,9 @@ function ticket(t, id, first) {
 function complaints() {
   const all = app.state.tickets.map((t, id) => ({ t, id }))
   const at = +app.route.arg
-  const open = all.filter(x => live(x.t)).sort((x, y) => (y.t.no === at) - (x.t.no === at))
+  const open = all
+    .filter(x => live(x.t))
+    .sort((x, y) => Number(y.t.no === at) - Number(x.t.no === at))
   const shut = all.filter(x => !live(x.t))
   return {
     title: many(open.length, 'open ticket'),

@@ -2,7 +2,7 @@
 // The 3D scene is a separate file, requested only when the visitor asks for it. It draws the same state.
 import { users, seed, economics } from '../engine.mjs'
 import { app } from './app.mjs'
-import { ng, date, logo, eyebrow, art, btn, act, link, facts, table, tag } from './kit.mjs'
+import { ng, date, logo, eyebrow, art, btn, act, facts, table, tag } from './kit.mjs'
 const FILE = 'Valo-Tour.js'
 const SIZE = '1 MB' // Size on disk. Servers that compress send less.
 const names = ['Read the invoice', 'Choose funding', 'Check delivery', 'Reconcile repayments']
@@ -29,6 +29,7 @@ let back = null
 let wired = false
 let able = null
 let order = null
+/** @type {(selector: string) => any} */
 const $ = s => document.querySelector(s)
 const short = k => users[k].name.split(' ')[0]
 const quote = k => {
@@ -62,7 +63,7 @@ const proofs = [
   q =>
     `${pick('Lender', 'bank', ['cedar', 'Cedar Finance'], ['grove', 'Grove Credit'])}${facts([short(t.bank) + '’s charge', ng(q.charge)], ['Total to repay', ng(q.total)])}${fee(q)}${pick('Offer', 'accepted', ['', 'Not accepted yet'], ['true', 'Offer accepted'])}<p>${t.accepted ? `One proposed naira payment of ${ng(q.amount)} would go from ${users[t.bank].name} to the supplier. ${future}` : 'No payment to the supplier is proposed before the owner accepts.'}</p>`,
   () =>
-    `${pick('Delivery', 'missing', ['', 'All cartons arrived'], ['true', 'One is missing'])}${facts(['Cartons on the invoice', cartons], ['Cartons on the sample delivery note', cartons - t.missing, t.missing ? 'bad' : ''])}<p>${t.missing ? tag('Reconciliation paused', 'bad') + 'Ask the supplier about the missing carton first.' : tag('Counts agree') + 'The two records can be compared.'}</p>${records}`,
+    `${pick('Delivery', 'missing', ['', 'All cartons arrived'], ['true', 'One is missing'])}${facts(['Cartons on the invoice', cartons], ['Cartons on the sample delivery note', cartons - Number(t.missing), t.missing ? 'bad' : ''])}<p>${t.missing ? tag('Reconciliation paused', 'bad') + 'Ask the supplier about the missing carton first.' : tag('Counts agree') + 'The two records can be compared.'}</p>${records}`,
   q => {
     const s = upTo(q, t.day, t.late)
     return `${pick('Day', 'day', ['30', 'Day 30'], ['60', 'Day 60'], ['90', 'Day 90'])}${pick('Payments', 'late', ['', 'Paid on time'], ['true', 'Two missed'])}${t.accepted ? '' : '<p>This example assumes that the owner accepts the offer.</p>'}${t.missing ? '<p>One carton is still missing, so the delivery check stays open.</p>' : ''}${facts([`Due ${date(s.last.day)}`, ng(s.last.amount) + ' ' + (t.late && t.day > 30 ? tag('Missed', 'bad') : tag('Received'))], ['Received so far', ng(s.paid)], ['Missed so far', ng(s.missed), s.missed ? 'bad' : ''])}<p><b>${result(t.bank)}</b></p>${matched}`
@@ -92,7 +93,7 @@ const bar = () => {
       ? 'This browser cannot draw 3D scenes.' + sound
       : calm()
         ? 'Your device asks for less motion, so the tour uses a still picture. The 3D view changes without moving.'
-        : navigator.connection?.saveData
+        : /** @type {any} */ (navigator).connection?.saveData
           ? 'Data saving is on, so the tour uses a still picture.'
           : ''
   const rows = [
@@ -121,7 +122,7 @@ const narrow = matchMedia('(max-width:999px)')
 const arrange = () => {
   const s = $('#tour-steps')
   const v = $('.tour-stage')
-  const el = document.activeElement
+  const el = /** @type {HTMLElement} */ (document.activeElement)
   if (s && v) narrow.matches ? s.before(v) : v.before(s)
   if (el !== document.activeElement) el.focus({ preventScroll: true })
 }
@@ -140,7 +141,7 @@ const shown = () => ({ ...t, cost: ng(quote(t.bank).amount) })
 function draw() {
   const root = $('.tour')
   const view = $('.tour-view')
-  const was = document.activeElement.dataset.act
+  const was = /** @type {HTMLElement} */ (document.activeElement).dataset.act
   if (!root) return
   root.dataset.mode = t.mode
   $('#tour-steps').innerHTML = steps()
@@ -212,7 +213,7 @@ function load() {
   }
   const show = () =>
     mine === run &&
-    ValoTour.mount(view, {
+    globalThis.ValoTour.mount(view, {
       stop: t.stop,
       state: shown(),
       still: calm(),
@@ -313,10 +314,10 @@ function article() {
       fee(c) +
       `<p>If the owner accepts, one proposed naira payment of ${ng(c.amount)} would go from the lender to the supplier. ${future}</p>`,
     `<p>The invoice lists ${cartons} cartons. If the sample delivery note shows ${cartons - 1}, pause and ask the supplier about the missing carton first.</p>${records}`,
-    [
+    /** @type {[string, any][]} */ ([
       ['Cedar', c],
       ['Grove', g],
-    ]
+    ])
       .map(([k, q]) =>
         table(
           k + ' payments by day',
@@ -369,7 +370,8 @@ app.use({
             ev.preventDefault()
             return ev.stopImmediatePropagation()
           }
-          const b = ev.target.closest('a,button')
+          /** @type {HTMLAnchorElement} A link or a button. Only a link has a hash. */
+          const b = /** @type {HTMLElement} */ (ev.target).closest('a,button')
           if (b && app.route.view !== 'tour') {
             from = { hash: location.hash, is: b.outerHTML, y: scrollY }
             if (b.hash?.startsWith('#/tour')) moved = ev.timeStamp
@@ -386,9 +388,9 @@ app.use({
       back = null
       if (b)
         setTimeout(() => {
-          const el = [...document.querySelectorAll('#root a,#root button')].find(
-            x => x.outerHTML === b.is,
-          )
+          /** @type {NodeListOf<HTMLElement>} */
+          const all = document.querySelectorAll('#root a,#root button')
+          const el = [...all].find(x => x.outerHTML === b.is)
           if (el) {
             scrollTo(0, b.y)
             el.focus({ preventScroll: true })

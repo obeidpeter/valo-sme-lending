@@ -17,8 +17,10 @@ import {
 } from './kit.mjs'
 // Keccak-256 as Ethereum uses it: 64-bit lanes, a 136-byte block and 0x01 padding.
 const mask = (1n << 64n) - 1n
+/** @type {(lane: bigint, by: bigint) => bigint} */
 const turn = (v, n) => ((v << n) | (v >> (64n - n))) & mask
 export function keccak(bytes) {
+  /** @type {bigint[]} */
   const s = Array(25).fill(0n)
   const size = 136
   const data = new Uint8Array((Math.floor(bytes.length / size) + 1) * size)

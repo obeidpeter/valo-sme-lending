@@ -39,6 +39,7 @@ import {
 const loans = { cedar: 900, grove: 1050 }
 const start = { amount: 200000000, sales: 224000000, costs: 8000000 }
 const fields = Object.keys(start)
+/** @type {(id: string) => any} */
 const by = id => document.getElementById(id)
 // What the visitor typed. Never saved.
 const entry = { amount: '2,000,000', loan: 'cedar', sales: '2,240,000', costs: '80,000' }
@@ -54,6 +55,7 @@ function read(name) {
 }
 // A figure that cannot be worked out becomes a dash.
 function figures() {
+  /** @type {any} */
   const v = {}
   const bad = {}
   for (const n of fields) {
@@ -118,13 +120,15 @@ function calculator() {
 }
 function refresh(tell) {
   const f = figures()
-  for (const x of document.querySelectorAll('[data-out]')) x.textContent = f[x.dataset.out]
+  /** @type {NodeListOf<HTMLElement>} */
+  const outputs = document.querySelectorAll('[data-out]')
+  for (const x of outputs) x.textContent = f[x.dataset.out]
   document.querySelector('.land-profit .figure').className = 'figure ' + f.tone
   for (const n of fields) {
     const p = by('land-' + n)
     p.textContent = f.bad[n] || ''
     p.hidden = !f.bad[n]
-    by('f-' + n).setAttribute('aria-invalid', !p.hidden)
+    by('f-' + n).setAttribute('aria-invalid', String(!p.hidden))
   }
   clearTimeout(timer)
   // Announce after a pause, not at each key.
@@ -273,9 +277,11 @@ ${steps('land-strip', 'Choose a sample order', 'Compare the total cost', 'Check 
   ])}</section></div>`)
 }
 function tab(k) {
-  for (const t of document.querySelectorAll('[role=tab]')) {
+  /** @type {NodeListOf<HTMLElement>} */
+  const tabs = document.querySelectorAll('[role=tab]')
+  for (const t of tabs) {
     const on = t.id === 'tab-' + k
-    t.setAttribute('aria-selected', on)
+    t.setAttribute('aria-selected', String(on))
     t.tabIndex = on ? 0 : -1
     by('view-' + t.id.slice(4)).hidden = !on
     if (on) t.focus()
@@ -284,12 +290,13 @@ function tab(k) {
 app.use({
   views: { home: () => ({ title: '', html: landing() }) },
   after() {
+    /** @type {HTMLElement} */
     const tabs = document.querySelector('.land-tabs')
     if (!tabs) return
     refresh()
     tabs.onkeydown = ev => {
       const all = [...tabs.children]
-      const i = all.indexOf(ev.target)
+      const i = all.indexOf(/** @type {Element} */ (ev.target))
       const to = all.at({ ArrowRight: (i + 1) % 4, ArrowLeft: i - 1, Home: 0, End: 3 }[ev.key] ?? 9)
       if (to) {
         ev.preventDefault()

@@ -1,6 +1,6 @@
 // Path-traces the light map once, so phones never have to work out light or shadow.
 // node bake.mjs [samples]   writes src/light.webp and src/charts.json. Takes some minutes on four cores.
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
+import { Worker, isMainThread, workerData } from 'node:worker_threads'
 import { availableParallelism } from 'node:os'
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

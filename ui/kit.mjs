@@ -115,6 +115,13 @@ export const table = (caption, heads, rows, { right = null, show = false, foot =
 // An empty required field is not an error yet, so it starts as valid for assistive software.
 const need = 'required aria-invalid="false"'
 // Form fields. Every field keeps its label, an optional hint and an error slot that app.fail(error) can fill by name.
+/**
+ * A labelled input.
+ * @param {string} label
+ * @param {string} name
+ * @param {string | number} [value]
+ * @param {{type?: string, hint?: string, attrs?: string, required?: boolean}} [options]
+ */
 export const field = (
   label,
   name,

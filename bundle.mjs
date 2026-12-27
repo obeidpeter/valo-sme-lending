@@ -14,10 +14,11 @@ const read = name => readFileSync(join(root, name), 'utf8')
 const b64 = name => readFileSync(join(root, name)).toString('base64')
 
 // Comment lines, comment blocks, line indents and empty lines go. Indents inside template strings go with them,
-// so the pages carry no leading spaces in either edition.
-const slim = code =>
+// so the pages carry no leading spaces in either edition. A comment that shares its last line with code stays:
+// the pattern stops at the first */ and matches only if the line ends there.
+export const slim = code =>
   code
-    .replace(/^[ \t]*\/\*[\s\S]*?\*\/[ \t]*$/gm, '')
+    .replace(/^[ \t]*\/\*(?:[^*]|\*(?!\/))*\*\/[ \t]*$/gm, '')
     .replace(/^\s*\/\/.*$/gm, '')
     .replace(/^[ \t]+/gm, '')
     .replace(/\n{2,}/g, '\n')
@@ -131,7 +132,7 @@ const inlineSafe = code => {
 
 export async function demo() {
   const min = await minifier()
-  const { landing } = await import(pathToFileURL(join(root, 'ui/landing.mjs')))
+  const { landing } = await import(pathToFileURL(join(root, 'ui/landing.mjs')).href)
   // The landing page carries its own pictures. Scripts read them from there, so nothing is embedded twice.
   const picture = html =>
     html.replace(

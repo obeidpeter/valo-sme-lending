@@ -1,6 +1,6 @@
 // The shop, the supplier's boxes, the lender, the calendar and the receipt. One unit is about one metre.
 // y=0 is the top of each glass tile. Nothing here is loaded from a file.
-import { kit, add, unit, cross, sub, steps, dice, mix } from './shapes.mjs'
+import { kit, add, unit, cross, steps, dice, mix } from './shapes.mjs'
 export const density = 66
 // Glass tiles: centre, width, depth, height, corner radius
 export const tiles = {
@@ -832,7 +832,7 @@ export function build() {
         patch(us, vs, (u, v, i) => sheet(2 * u - 1, zig(v, i)), paper)
         patch(us, vs, (u, v, i) => sheet(1 - 2 * u, zig(v, i), -T), { ...paper, fine: 0.6 })
         for (const s of [1, -1])
-          patch([0, 1], vs, (u, v, i, j) => sheet(s, zig(v, 0), s > 0 ? -T * u : -T * (1 - u)), {
+          patch([0, 1], vs, (u, v) => sheet(s, zig(v, 0), s > 0 ? -T * u : -T * (1 - u)), {
             ...paper,
             normal: () => [s, 0, 0],
           })
