@@ -91,22 +91,34 @@ def controls(page):
     page.locator("#modal[open]").wait_for()
 
 
+# A page is drawn again a moment after a role, a sample or the address changes, so a test that reads it
+# at once can catch the page before. BEFORE marks what is on screen now, and DRAWN is true once a new
+# drawing has replaced it. Every drawing replaces all of #root.
+BEFORE = "document.querySelector('#root > *')?.setAttribute('data-before', '')"
+DRAWN = "!document.querySelector('#root > [data-before]')"
+SHUT = "!document.querySelector('#modal').open"
+
+
 def role(page, name):
-    """name: sme, cedar, grove, fund or ops"""
+    """name: sme, cedar, grove, fund, ops or ops2. Returns once that persona's page is drawn."""
     controls(page)
+    page.evaluate(BEFORE)
     page.locator(f'#modal [data-act="persona:{name}"]').click()
-    page.wait_for_function('!document.querySelector("#modal").open')
+    page.wait_for_function(f"{SHUT} && {DRAWN}")
 
 
 def sample(page, stage):
-    """stage: draft, review, offers, accepted, active, late, dispute or settled"""
+    """stage: draft, review, offers, accepted, active, late, dispute or settled.
+    Returns once the sample's first page is drawn."""
     controls(page)
+    page.evaluate(BEFORE)
     page.locator(f'#modal [data-act="sample:{stage}"]').click()
-    page.wait_for_timeout(60)
-    again = page.locator(f'#modal [data-act="replace:{stage}"]')
-    if again.count():
-        again.click()
-    page.wait_for_function('!document.querySelector("#modal").open')
+    # An example with changes asks before it is replaced. An untouched one is replaced at once.
+    again = f'#modal [data-act="replace:{stage}"]'
+    page.wait_for_function(f"{SHUT} || document.querySelector('{again}')")
+    if page.locator(again).count():
+        page.locator(again).click()
+    page.wait_for_function(f"{SHUT} && {DRAWN}")
 
 
 # The evidence and research pages are the demo's second file, read when one of them is first opened.
@@ -114,7 +126,15 @@ SHELF = ("lab", "triage", "facilities", "routes", "decisions")
 
 
 def go(page, name):
-    page.evaluate("p => { location.hash = '#/app/' + p }", name)
+    """Opens a workspace page and returns once it is drawn."""
+    moved = page.evaluate(
+        "p => { const to = '#/app/' + p; if (location.hash === to) return false; "
+        + BEFORE
+        + "; location.hash = to; return true }",
+        name,
+    )
+    if moved:
+        page.wait_for_function(DRAWN)
     page.wait_for_timeout(80)
     if name.split("/")[0] in SHELF:
         page.locator("#workspace .shelf, #workspace .notice.bad").first.wait_for()
