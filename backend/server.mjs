@@ -197,6 +197,7 @@ export function createServer({ pool, authenticate, web = null, monitor = null })
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
@@ -262,7 +263,6 @@ export function createServer({ pool, authenticate, web = null, monitor = null })
       if (Buffer.isBuffer(result)) {
         res.setHeader('Content-Type', 'image/jpeg')
         res.setHeader('Content-Disposition', 'inline; filename="document-page.jpg"')
-        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
         res.end(result)
         return
       }

@@ -58,6 +58,8 @@ test('compressed assets revalidate without caching private responses', async t =
     const { headers, status } = await read(path, 'br', '*')
     assert.notEqual(status, 304)
     assert.equal(headers.etag, undefined)
+    assert.equal(headers['cross-origin-resource-policy'], 'same-origin')
+    assert.equal(headers['x-robots-tag'], 'noindex, nofollow, noarchive')
     assert.equal(headers['cache-control'], 'no-store')
     if (path.startsWith('/v1/') || path.startsWith('/auth/'))
       assert.equal(headers['content-encoding'], undefined)

@@ -8,6 +8,7 @@ Use a clean, reviewed commit on a Linux builder matching the destination CPU, li
 
 ```sh
 npm ci
+npm run audit:runtime
 npm run lint
 npm test
 bash deploy/check.sh
@@ -15,6 +16,8 @@ bash deploy/stage.sh "$PWD/valo-release.tar.gz"
 ```
 
 Run the PostgreSQL and browser checks on disposable infrastructure too. The deployment check stages the hosted application, verifies unit syntax and runs an actual TLS reverse proxy with a temporary certificate. It checks login boundaries, origin and host validation, throttling, upload limits and callback log privacy. It uses a local readiness stub. Only the destination preflight checks the deployed credentials and database. Minimal development containers without a system manager perform a partial user-mode unit syntax check. Verify complete system units on the host.
+
+The runtime dependency audit checks the production lockfile against npm advisories. Review findings with the security owner. High or critical findings and an unavailable registry fail the check. Review operating system, PDF tooling and development dependencies separately.
 
 The builder uses the lockfile with production dependencies, disables install scripts, imports the staged server, loads the hosted assets and normalises archive order, owner and timestamps. It excludes operator commands, demo servers, environments and test fixtures. Keep the deployment scripts, service unit and gateway template from the same reviewed commit. Record that commit, exact tool versions, CI run, release SHA-256, database migration head and previous known-good release in a restricted change record. Transfer the archive over an authenticated channel. Obtain the expected digest independently from the trusted build record and verify the provenance of the scripts before any privileged command.
 

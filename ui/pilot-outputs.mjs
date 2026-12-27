@@ -2,7 +2,7 @@
 // stale tab must never silently export different figures from the page.
 import { agreementCopy, date } from './funding.mjs'
 import { amount, time } from './pilot-views.mjs'
-import { downloadReport, reportQuery } from './reports.mjs'
+import { downloadReport, reportQuery, reportText } from './reports.mjs'
 import { contextPath } from './verification.mjs'
 
 export function statementText({ sme, loan, servicing: s }) {
@@ -87,9 +87,10 @@ function downloadText(filename, text) {
 
 export async function prepareOutput(api, state, action) {
   const { account, sme, loan, financial, funding, servicing } = state
-  if (financial && (action === 'csv-loans' || action === 'csv-entries')) {
+  if (financial && ['csv-loans', 'csv-entries', 'print-report'].includes(action)) {
     const fresh = await api(reportQuery(financial), account)
     if (JSON.stringify(fresh) !== JSON.stringify(financial)) return null
+    if (action === 'print-report') return root => printCopy(root, 'report', reportText(fresh))
     return () => downloadReport(fresh, action === 'csv-loans' ? 'loans' : 'entries')
   }
   const [method, kind] = action.split('-')

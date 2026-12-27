@@ -47,8 +47,3 @@
   font-weight: 400;
   margin-right: auto;
 }
-.table :is(th, td),
-.table :is(.num, .whole) {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}

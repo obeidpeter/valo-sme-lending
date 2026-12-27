@@ -52,6 +52,40 @@ export function reportCSV(report, kind) {
   return rows.map(row => row.join(',') + '\r\n').join('')
 }
 
+// The printable summary uses the same totals as the ledger without copying
+// names, loan IDs, bank references, notes or individual transactions.
+export function reportText({ from, to, asOf, totals: t, smeId, loans, entries }) {
+  const total = (principal, charge) => amount(BigInt(principal) + BigInt(charge))
+  const lines = [
+    'Valo SME · Financial summary',
+    'Fictional pilot only. No real money movement.',
+    '',
+    'Reporting period  ' + date(from) + ' to ' + date(to) + ' · Lagos posting dates',
+    'As of  ' + date(asOf) + ' WAT',
+    smeId ? 'Business ID  ' + smeId : 'Scope  All assigned businesses',
+    'Loans  ' + loans.length + '    Posted entries  ' + entries.length,
+    '',
+    'Opening balance  ' + total(t.openingPrincipalKobo, t.openingChargeKobo),
+    '    Principal  ' + amount(t.openingPrincipalKobo),
+    '    Flat charge  ' + amount(t.openingChargeKobo),
+    '',
+    'New principal disbursed  ' + amount(t.disbursedKobo),
+    'New flat charges  ' + amount(t.newChargeKobo),
+    'Reconciled receipts  ' + amount(t.receiptsKobo),
+    'Approved reversals  ' + amount(t.reversalsKobo),
+    'Net receipts  ' + amount(t.netKobo),
+    '    Principal repaid  ' + amount(t.principalPaidKobo),
+    '    Flat charges repaid  ' + amount(t.chargePaidKobo),
+    '',
+    'Closing balance  ' + total(t.closingPrincipalKobo, t.closingChargeKobo),
+    '    Principal  ' + amount(t.closingPrincipalKobo),
+    '    Flat charge  ' + amount(t.closingChargeKobo),
+    '',
+    'Amounts in naira. Flat charges are contractual. Earned income is not calculated.',
+  ]
+  return lines.join('\n') + '\n'
+}
+
 export function downloadReport(report, kind) {
   const blob = new Blob(['\uFEFF', reportCSV(report, kind)], { type: 'text/csv;charset=utf-8' })
   const anchor = document.createElement('a')
@@ -198,7 +232,7 @@ export function reportsPage(report, businesses = []) {
   if (smeId && !business) throw Error('This business is no longer assigned. Return home.')
   const label = business ? esc(business.name) + ' · ' + smeId.slice(0, 8) : 'Assigned businesses'
   return (
-    header('Financial reports', asOf) +
+    header('Financial reports', asOf, btn('print-report', 'Print summary', { kind: 'light' })) +
     period(report, businesses) +
     group(
       '<h2>' + date(from) + ' – ' + date(to) + '</h2>',

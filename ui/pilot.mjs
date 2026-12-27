@@ -178,6 +178,8 @@ async function all(path, account, field, version) {
 
 function signedOut(error) {
   if (error.status === 401) clear('expired')
+  else if (error.status === 403 && error.code === 'mfa_required') clear('mfa')
+  else if (error.status === 403 && error.code === 'invitation_required') clear('invite')
   else if (error.status === 403 && location.hash.endsWith('/administration')) {
     current = null
     render(
@@ -185,9 +187,7 @@ function signedOut(error) {
         'You need pilot administration access for this business. Contact your pilot coordinator.',
       ),
     )
-  } else if (error.status === 403 && error.code === 'mfa_required') clear('mfa')
-  else if (error.status === 403 && error.code === 'invitation_required') clear('invite')
-  else if (error.status === 403) {
+  } else if (error.status === 403) {
     current = null
     render(view.problem('Access denied. Return home to check your current assignments.'))
   } else if (error.code === 'account_changed') clear('changed')

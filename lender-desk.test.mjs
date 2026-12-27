@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { amount, workspace } from './ui/pilot-views.mjs'
-import { reportCSV, reportPath, reportsPage } from './ui/reports.mjs'
+import { reportCSV, reportPath, reportsPage, reportText } from './ui/reports.mjs'
 import { casePage, saveCase } from './ui/collections.mjs'
 import { balanceChart, saveControls } from './ui/lender-desk.mjs'
 
@@ -58,6 +58,15 @@ test('Pilot exports preserve kobo, handle negative periods and quote untrusted t
     '#/reports?from=2026-07-01&to=2026-07-01',
   )
   assert.throws(() => reportPath(key => (key === 'to' ? '2026-06-30' : postedOn)), /end date/)
+})
+
+test('print summary reconciles a negative period without exporting the detailed ledger', () => {
+  const copy = reportText({ ...report, smeId: 'assigned-id' })
+  assert.ok(copy.includes('Business ID  assigned-id'))
+  assert.ok(copy.includes('Opening balance  ₦0.21'))
+  assert.ok(copy.includes('Net receipts  −₦1.09'))
+  assert.ok(copy.includes('Closing balance  ₦1.30'))
+  assert.doesNotMatch(copy, /private|loan-id|HYPERLINK|\+3/)
 })
 
 test('Balance chart compares closing values on one scale with exact links across years', () => {

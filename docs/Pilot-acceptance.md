@@ -26,6 +26,24 @@ Use a restricted staging copy with fictional data. Keep its URL, credentials, do
 
 For a ₦250,000.50 loan at a 9% flat charge, expect ₦272,500.55 total due. Matching ₦40,000.25 once leaves ₦232,500.30. Reversing that receipt restores ₦272,500.55 if there are no other movements.
 
+## Recheck access, failure handling and reconciliation
+
+Keep the original A1–A9 results with the release they tested. The additional cases below cover the revised interface and operational checks. Run them on the candidate release with fresh fictional records. Use an isolated copy for any deliberate interruption.
+
+| ID | Action | Pass condition |
+| --- | --- | --- |
+| A10 | Sign in with an uninvited identity, cancel a separate attempt and try a lender without MFA. | Each attempt stops before the workspace. A subsequent invited sign-in succeeds. |
+| A11 | Use two tabs. Sign out of one during an open review, then let a separate session expire with a form open. | The other tab clears. The expiry warning appears before the deadline. The expired page cannot upload, approve or export. |
+| A12 | On a disposable copy, interrupt a submission after the server records it. Try a changed amount, then retry the original details from the same form. | A changed submission is blocked pending a check. The identical retry yields the original loan and one submission event. |
+| A13 | On a narrow screen, leave required fields blank, supply an unsupported document and enter excluded credits above gross sales. Correct each problem. | Focus reaches the first invalid field. Each message is associated with its field. Other edits remain and corrections permit the next step. |
+| A14 | Search applications by purpose and a full loan ID. Search the operations, portfolio and collection queues by business and loan IDs. Clear a filter with no results. | Only the matching assigned files appear. Clearing restores all rows and returns focus to search. |
+| A15 | Use a loan with both arrears and an instalment due today. Compare the owner view, servicing page, **Due today** filter and statement. | Amount due equals arrears plus today’s unpaid amount, counted once. A future instalment appears separately in the correct 7-day or 8–30-day window. |
+| A16 | Leave a structured promise unpaid past its due date. Record a later contact with a future follow-up. Open **Collections due**. | Both portfolio and collections still flag the broken promise. The due link applies the matching filter. |
+| A17 | Compare a selected SME’s dated report, printed summary and two CSVs with an all-business report. Follow the chart link for the same month. | Business and dates match across outputs. Posted entries reconcile to the kobo. The summary excludes names, payment references and private notes. |
+| A18 | Leave a statement open while a different reviewer posts a receipt. Try printing or downloading the stale statement. Refresh and compare the owner and lender copies. | The stale export stops. Both refreshed copies agree and omit pending receipts, private reasons and collection notes. |
+| A19 | Withdraw an assignment while a reviewer has the report open. Return to that tab and try the saved scoped link. | On recheck the old figures clear. The revoked business cannot be exported. Other assignments remain accessible. |
+| A20 | Review a fresh [readiness result](Pilot-readiness.md), receive an exercise alert and verify an [isolated restore](Pilot-recovery.md) from an independent copy. | Record the precise time and evidence for each check. Missing, stale or ambiguous evidence blocks sign-off. Even a technical pass leaves live lending unauthorised. |
+
 ## Record the decision
 
 Record each case as pass, fail or blocked. Include its ID, expected and observed result, role, time, reference, evidence location and defect owner. Stop on unexpected access, a duplicated payment, a missing audit event or any unexplained balance. Preserve evidence before retrying. Use a fresh case or a separately restored baseline for another run. Keep the original run intact until the owner agrees to retire it.

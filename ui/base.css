@@ -606,6 +606,20 @@ details[open] > summary .ico {
 :has(> .table) {
   container-type: inline-size;
 }
+/* With enlarged text on a phone even a paired label and amount can need
+   separate lines. Keep the visually hidden column headings intact. */
+@container (max-width: 14em) {
+  .lend-pair .table tr,
+  .ops-check .table tr {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .table :is(td, th[scope='row'], .whole),
+  :is(.ops-wide, .lend-pair) .table td.num {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
 @media (min-width: 640px) and (max-width: 720px) {
   .table :is(th, td):not(:first-child) {
     padding-left: 10px;

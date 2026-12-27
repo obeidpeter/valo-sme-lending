@@ -14,13 +14,13 @@ The [business verification guide](docs/Pilot-verification.md) covers registratio
 
 After approval, follow [Offers, agreements and simulated supplier payments](docs/Pilot-funding.md). The lender offers the approved terms, the SME accepts and signs, and two separate lender accounts prepare and authorise the simulated payment. The resulting receipt gives the reference and repayment dates.
 
-The [loan servicing guide](docs/Pilot-servicing.md) covers the lender portfolio, repayment entry, independent statement matching, correction and arrears follow-up. SME owners can see their remaining principal, flat charge, due dates and confirmed payments.
+The [loan servicing guide](docs/Pilot-servicing.md) covers the lender portfolio, repayment entry, independent statement matching, correction and arrears follow-up. SME owners can check what is due now and over the next 30 days. They can print or download a statement with the remaining principal, flat charge, due dates, confirmed payments and reversals.
 
-[Lender operations](docs/Pilot-operations.md) brings together the work queue, six months of portfolio performance, arrears and business exposure. Lenders can assign collection work, track payment promises and export dated financial reports. Separately authorised administrators can pause lending or set principal limits for individual businesses.
+[Lender operations](docs/Pilot-operations.md) brings together the work queue, six months of portfolio performance, arrears and business exposure. Lenders can assign collection work, track payment promises, compare arrears over time, print a summary and export dated reports for one or all assigned businesses. Separately authorised administrators can pause lending or set principal limits for individual businesses.
 
 Start with the [pilot readiness checklist and monitoring runbook](docs/Pilot-readiness.md) before staging the service. Follow the [Linux deployment](docs/Pilot-deployment.md), [operator access](docs/Pilot-access.md) and [encrypted backup and recovery](docs/Pilot-recovery.md) guides for a private rehearsal. A technical pass does not authorise live lending.
 
-Follow the [private staging acceptance test](docs/Pilot-acceptance.md) to check the complete lending journey and reconcile the figures across accounts.
+Read the [site assessment](docs/Pilot-site-review.md) for the revised workflows, testing limits and outstanding decisions. Run the [20 private staging cases](docs/Pilot-acceptance.md) on each candidate release using separate fictional accounts.
 
 **Use fictional details and sample documents only.** PostgreSQL saves the scans, agreements and review history. No money moves. The offline demo and local SQLite edition below remain separate. Their sample passwords and invitation do not grant pilot access.
 
@@ -126,7 +126,7 @@ Then:
 
 `npm run lint` checks formatting, lint rules and types. `node --test` runs the rules and confirms that `Valo-Demo.html` and `Valo-Evidence.js` match the sources. `node bundle.mjs` rebuilds both. `browser/run.py loading` runs one suite. `CHROME_BIN` names a Chromium to use instead of the one Playwright installs. `VALO_ENGINE=firefox python3 browser/test_engines.py` runs the core journey in Firefox, and `webkit` in the engine behind Safari. Recorded results are in `qa/`.
 
-For the pilot, [configure a disposable PostgreSQL cluster](docs/Pilot-backend.md#try-the-tests-first) and set `TEST_DATABASE_URL`. Run `npm run test:backend` for HTTP and database checks and `npm run test:pilot` for Chromium. Both use test identities.
+For the pilot, [configure a disposable PostgreSQL cluster](docs/Pilot-backend.md#try-the-tests-first) and set `TEST_DATABASE_URL`. Run `npm run test:backend` for HTTP and database checks and `npm run test:pilot` for Chromium. CI runs the pilot with `PILOT_ENGINES=chromium,firefox,webkit`. All use test identities.
 
 GitHub runs the checks on every pull request. See `.github/workflows/checks.yml`. `docs/Development.md` says what to rebuild after a change and which rules the code follows.
 
@@ -135,8 +135,8 @@ GitHub runs the checks on every pull request. See `.github/workflows/checks.yml`
 - No first-time user has been observed. The kit is ready in `docs/First-user-study.md`. No results are claimed.
 - No manual screen reader session and no real phone has been used. Automated checks do not replace them.
 - Loading and frame times come from a throttled desktop browser, not from devices on a Nigerian network.
-- The full checks run in Chromium only. A short core journey also runs in Firefox and in WebKit, the engine behind Safari, on GitHub's Linux machines. No iPhone, iPad or Mac was used, so support for older iPhones rests on published browser support tables and on tests that switch features off in Chromium. On the Linux machine Firefox had no 3D support, so the 3D scene itself was not exercised there.
-- Enlarging text alone to 200%, without zooming the page, still crowds some tables on wide screens and on phones.
+- The full demo and local suites run in Chromium. The core demo journey and the PostgreSQL pilot journey run in Chromium, Firefox and WebKit on GitHub's Linux machines. No iPhone, iPad or Mac was used, so support for older iPhones rests on published browser support tables and on tests that switch features off in Chromium. On the Linux machine Firefox had no 3D support, so the 3D scene itself was not exercised there.
+- A Chromium check doubles text on selected financial and research tables at six widths. Check system text scaling and remaining screens on physical devices, including older browsers without container queries.
 - Every decision in `docs/Decision-register.md` is open. A live pilot needs fresh approval and professional legal and regulatory review.
 
 ## Limits of the sandbox

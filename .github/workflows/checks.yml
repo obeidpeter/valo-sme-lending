@@ -37,6 +37,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-fund --no-audit
+      - name: Check production dependencies for high and critical advisories
+        run: npm run audit:runtime
       - name: Install deployment and recovery tools
         run: |
           sudo apt-get update

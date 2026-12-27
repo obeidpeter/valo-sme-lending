@@ -42,6 +42,9 @@ export function files(url, expect, smeId) {
     const data = image ? Buffer.from(await response.arrayBuffer()) : await response.json()
     assert.equal(response.status, status, path + ' ' + (image ? 'JPEG' : JSON.stringify(data)))
     assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.equal(response.headers.get('content-encoding'), null)
+    assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin')
+    assert.equal(response.headers.get('etag'), null)
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
     if (image) {
       assert.equal(status, 200)

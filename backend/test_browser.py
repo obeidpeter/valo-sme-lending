@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -416,20 +417,25 @@ def agreement(page):
     return document
 
 
-def check_print(page, signed):
+def printed_copy(page, label, kind):
     # Exercise the print layout without opening a system dialog.
-    button(page, "View document")
-    expect(page.locator("main img")).to_be_visible()
     page.evaluate("() => { const print = window.print; window.print = () => window.print = print }")
-    button(page, "Print agreement")
+    button(page, label)
     page.emulate_media(media="print")
-    copy = page.locator(".print-agreement")
-    expect(copy).to_be_visible()
-    assert copy.text_content() == signed
+    printed = page.locator(".print-" + kind)
+    expect(printed).to_be_visible()
     expect(page.locator("main")).not_to_be_visible()
+    copy = printed.text_content()
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
     page.emulate_media(media="screen")
-    expect(copy).to_have_count(0)
+    expect(printed).to_have_count(0)
+    return copy
+
+
+def check_print(page, signed):
+    button(page, "View document")
+    expect(page.locator("main img")).to_be_visible()
+    assert printed_copy(page, "Print agreement", "agreement") == signed
     button(page, "Close document")
 
 
@@ -690,6 +696,9 @@ def financial_report(lender, today, reference):
     period = f"{start}-{end}-{shop[:8]}.csv"
     assert export_rows(lender, "Download CSV", "valo-loans-" + period) == balances
     assert export_rows(lender, "Download entries", "valo-entries-" + period) == entries
+    copy = printed_copy(lender, "Print summary", "report")
+    assert shop in copy and "Closing balance  ₦232,500.30" in copy
+    assert reference not in copy and "Palm & Co" not in copy and PROMISE not in copy
     lender.get_by_role("link", name="Last 30 days").click()
     expect(lender.get_by_label("From", exact=True)).to_have_value(
         (today - timedelta(days=29)).isoformat()
@@ -707,16 +716,7 @@ def check_statement(page, reference, private_note):
         assert value in copy
     for value in (private_note, RATIONALE, PAUSE_REASON, PROMISE):
         assert value not in copy
-    page.evaluate("() => { const print = window.print; window.print = () => window.print = print }")
-    button(page, "Print statement")
-    page.emulate_media(media="print")
-    printed = page.locator(".print-statement")
-    expect(printed).to_be_visible()
-    assert printed.text_content() == copy
-    expect(page.locator("main")).not_to_be_visible()
-    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    page.emulate_media(media="screen")
-    expect(printed).to_have_count(0)
+    assert printed_copy(page, "Print statement", "statement") == copy
     return copy
 
 
@@ -927,6 +927,41 @@ def service_loan(owner, lender, checker, fixture, shop):
         expect(page.get_by_text("Repaid", exact=True)).to_be_visible()
 
 
+def expiry_notice(owner):
+    # Move only this tab's displayed deadline. The server still determines actual access.
+    def near_expiry(route):
+        response = route.fetch()
+        headers = response.headers
+        now = int(parsedate_to_datetime(headers["date"]).timestamp())
+        headers["x-valo-expires"] = str(now + 90)
+        route.fulfill(response=response, headers=headers)
+
+    state = owner.context.storage_state()
+    with owner.context.browser.new_context(storage_state=state) as isolated:
+        tab = isolated.new_page()
+        tab.clock.install()
+        tab.route("**/v1/me", near_expiry, times=1)
+        tab.goto(owner.url)
+        expect(tab.locator("#expiry-warning")).to_contain_text("under two minutes")
+        expect(tab.locator("h1")).to_have_text("Palm & Co")
+        tab.clock.fast_forward(91000)
+        expect(tab.locator("h1")).to_have_text("Sign in to Valo")
+        expect(tab.locator("main")).not_to_contain_text("Palm & Co")
+        expect(tab.locator("#expiry-warning")).to_have_count(0)
+
+    # Even a non-JSON 401 from an intermediary must clear the visible application.
+    with owner.context.new_page() as tab:
+        tab.goto(owner.url)
+        expect(tab.locator("h1")).to_have_text("Palm & Co")
+        tab.route(
+            "**/v1/me",
+            lambda route: route.fulfill(status=401, content_type="text/html", body="gateway error"),
+        )
+        button(tab, "Refresh")
+        expect(tab.locator("h1")).to_have_text("Sign in to Valo")
+        expect(tab.locator("body")).not_to_contain_text("gateway error")
+
+
 def journey(browser, fixture, origin):
     errors = []
 
@@ -966,6 +1001,7 @@ def journey(browser, fixture, origin):
     button(owner, "Add business")
     expect(owner.locator("h1")).to_have_text("Palm & Co")
     shop = UUID(owner.url.split("/")[-1])
+    expiry_notice(owner)
     owner.get_by_text("Business ID", exact=True).click()
     expect(owner.locator("code")).to_have_text(str(shop))
     application(owner, "Restock rice & spices", retry=True)
