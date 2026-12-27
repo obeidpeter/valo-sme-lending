@@ -114,13 +114,17 @@ test('one kobo, a partial charge, a split across two instalments and an early pa
 })
 
 test('every supported charge balances across kobo boundaries, partial payment and payoff', () => {
-  const small = [1, 2, 3, 4, 5, 10, 25, 49, 50, 51, 100, 149, 150, 151, 249, 250, 251]
-  const large = [17823, 123450, 25000050, 200000000, 8000000000000049, Number.MAX_SAFE_INTEGER]
-  for (const principal of [...small, ...large]) {
+  const tiny = [1, 2, 3, 4, 5, 10, 25]
+  const boundaries = [49, 50, 51, 100, 149, 150, 151, 249, 250, 251]
+  const orders = [17823, 123450, 25000050, 200000000]
+  const limits = [8000000000000049, Number.MAX_SAFE_INTEGER]
+  for (const principal of [...tiny, ...boundaries, ...orders, ...limits]) {
     for (let rate = 100; rate <= 1200; rate++) {
       const quote = repaymentTerms(principal, rate)
       const product = BigInt(principal) * BigInt(rate)
-      const charge = product / 10000n + (product % 10000n >= 5000n ? 1n : 0n)
+      const remainder = product % 10000n
+      const rounding = remainder >= 5000n ? 1n : 0n
+      const charge = product / 10000n + rounding
       const total = Number(BigInt(principal) + charge)
       if (!Number.isSafeInteger(total)) {
         assert.equal(quote, null)
@@ -130,7 +134,8 @@ test('every supported charge balances across kobo boundaries, partial payment an
       assert.equal(quote.totalKobo, total)
       const instalments = quote.instalmentsKobo
       assert.equal(instalments.reduce((a, b) => a + b, 0), total)
-      assert.ok(Math.max(...instalments) - Math.min(...instalments) <= 1)
+      const spread = Math.max(...instalments) - Math.min(...instalments)
+      assert.ok(spread <= 1)
       for (const paid_kobo of [0, Math.floor(total / 2), total]) {
         const result = balances({
           ...account,
@@ -139,7 +144,8 @@ test('every supported charge balances across kobo boundaries, partial payment an
           instalments,
           paid_kobo,
         })
-        const { principalOutstandingKobo: left, chargeOutstandingKobo: due } = result
+        const left = result.principalOutstandingKobo
+        const due = result.chargeOutstandingKobo
         assert.ok(left >= 0 && due >= 0)
         assert.equal(left + due, total - paid_kobo)
       }

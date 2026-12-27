@@ -39,11 +39,12 @@ export const ng = (k, full = false) =>
     minimumFractionDigits: full || k % 100 ? 2 : 0,
     maximumFractionDigits: 2,
   })
-export const kobo = x => Math.round(Number(String(x).replace(/[₦,\s]/g, '')) * 100)
+export const kobo = x =>
+  naira.test(x) ? Math.round(Number(String(x).replace(/[₦,\s]/g, '')) * 100) : Number.NaN
 export const pct = (x, n = 2) => (x * 100).toFixed(n) + '%'
 export const date = calendar
-// Naira as people type it: digits, commas, spaces and at most two decimals.
-export const naira = /^\s*₦?[\d,\s]*\d(\.\d{1,2})?\s*$/
+// Accept plain digits or consistent groups of three. Check before removing separators.
+export const naira = /^\s*(?:₦\s*)?(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\s\d{3})+)(?:\.\d{1,2})?\s*$/
 // Text someone typed. It may wrap anywhere, so it never widens a page. Figures and labels stay whole.
 export const typed = x => `<span class="typed">${esc(x)}</span>`
 export const oneLine = x =>

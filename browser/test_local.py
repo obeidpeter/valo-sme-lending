@@ -199,6 +199,13 @@ def journey(b):
     )
     sme.keyboard.press("Escape")
     go(sme, "apply")
+    sme.fill("#f-amount", "2,00,000")
+    send(sme, "ownApply")
+    s.check(
+        "a misplaced comma cannot silently change the requested principal",
+        "Enter an amount in naira" in sme.locator("#e-amount").inner_text()
+        and sme.evaluate("document.activeElement.name") == "amount",
+    )
     sme.fill("#f-amount", "3,000,000")
     send(sme, "ownApply")
     s.check(

@@ -89,7 +89,14 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils util-linux
       - name: Format, lint and types
+        id: lint
         run: npm run lint
+      - name: Show formatter differences in the temporary checkout
+        if: failure() && steps.lint.outcome == 'failure'
+        run: |
+          npm run format > /dev/null
+          git diff --stat
+          git diff -U1 -- '*.mjs' '*.css' 'browser/*.js' '*.py' | cut -c 1-180 | sed -n '1,200p'
       - name: Rule tests, and the built demo matches its sources
         run: node --test
       - name: Valo-Tour.js matches its sources
