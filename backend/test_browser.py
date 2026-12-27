@@ -2,10 +2,29 @@
 
 import os
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
 from playwright.sync_api import expect, sync_playwright
+
+STATEMENT = [(385000 + i * 10000, 10000, 220000, 2000) for i in range(6)]
+RATIONALE = "At 9% the order fits the 10% sales stress. A 20% fall still leaves a shortfall."
+
+
+def statement_summary():
+    # Use the same six completed months and amounts on the scan and in the review form.
+    now = datetime.now(timezone.utc)
+    rows = []
+    for i, figures in enumerate(STATEMENT):
+        year, month = divmod(now.year * 12 + now.month - 7 + i, 12)
+        cells = "".join(f"<td>{value:,}</td>" for value in figures)
+        rows.append(f"<tr><td>{year}-{month + 1:02}</td>{cells}</tr>")
+    return (
+        "<style>td, th {padding: 4px 10px; text-align: right}</style>"
+        "Statement summary in naira<table><tr><th>Month</th><th>Credits</th>"
+        "<th>Excluded</th><th>Expenses</th><th>Debt</th></tr>" + "".join(rows) + "</table>"
+    )
 
 
 def screenshot(page, name):
@@ -56,7 +75,7 @@ def upload(owner, kind, description, *, replace=False):
             <small>FICTIONAL SAMPLE · VALO TEST</small><h1>Palm &amp; Co</h1>"""
             + description
         )
-        scan = sample.screenshot()
+        scan = sample.screenshot(full_page=True)
     card = owner.locator(f'article[data-kind="{kind}"]')
     card.locator("input[type=file]").set_input_files(
         {"name": f"{kind}.png", "mimeType": "image/png", "buffer": scan}
@@ -85,12 +104,13 @@ def review(lender, kind, reason=None):
     expect(card).to_contain_text("Needs changes" if reason else "Verified")
 
 
-def verify_documents(owner, lender):
-    def approval_blocked():
-        expect(lender.get_by_label("Decision", exact=True)).to_be_visible()
-        expect(lender.locator('option[value="approved"]')).to_have_count(0)
+def approval_blocked(lender):
+    expect(lender.get_by_label("Decision", exact=True)).to_be_visible()
+    expect(lender.locator('option[value="approved"]')).to_have_count(0)
 
-    approval_blocked()
+
+def verify_documents(owner, lender):
+    approval_blocked(lender)
     owner.get_by_role("link", name="Application documents").click()
     owner.get_by_label("Registered business name").fill("Palm & Co")
     owner.get_by_label("Registration number").fill("RC123456")
@@ -105,6 +125,7 @@ def verify_documents(owner, lender):
     upload(owner, "identity", "Sample owner · Passport")
     upload(owner, "address", "Sample Road, Lagos")
     upload(owner, "invoice", "Stock order · Cartons · NGN 250,000.50")
+    upload(owner, "statement", statement_summary())
     invoice = owner.locator('article[data-kind="invoice"]')
     button(invoice, "View document")
     expect(invoice.locator("img")).to_be_visible()
@@ -119,10 +140,11 @@ def verify_documents(owner, lender):
     review(lender, "registration")
     review(lender, "identity")
     review(lender, "invoice")
+    review(lender, "statement")
     reason = "Include the building number on the address evidence."
     review(lender, "address", reason)
     lender.get_by_role("link", name="Back to application").click()
-    approval_blocked()
+    approval_blocked(lender)
 
     owner.reload()
     expect(owner.locator('article[data-kind="address"]')).to_contain_text(reason)
@@ -131,7 +153,57 @@ def verify_documents(owner, lender):
     owner.get_by_role("link", name="Back to application").click()
     lender.get_by_role("link", name="Application documents").click()
     review(lender, "address")
+    expect(lender.get_by_text("5 of 5 documents verified")).to_be_visible()
     screenshot(lender, "verified-documents")
+    lender.get_by_role("link", name="Back to application").click()
+
+
+def underwrite(lender):
+    def assess(rate, risk, payment, gap, rationale, shot):
+        lender.get_by_label("90-day charge (%)").fill(rate)
+        button(lender, "Calculate affordability")
+        expect(lender.get_by_text(risk, exact=True).first).to_be_visible()
+        expect(lender.locator("main")).to_contain_text(payment)
+        expect(lender.locator(".stress-line.binding")).to_contain_text(gap)
+        lender.get_by_label("Underwriting rationale").fill(rationale)
+        lender.get_by_role("checkbox").check()
+        screenshot(lender, shot)
+        button(lender, "Save assessment")
+        expect(lender.get_by_role("button", name="Revise assessment")).to_be_visible()
+        expect(lender.locator("main")).to_contain_text(rationale)
+
+    # Verification alone does not unlock approval. An unaffordable assessment must not either.
+    approval_blocked(lender)
+    link = lender.get_by_role("link", name="Credit assessment")
+    link.click()
+    button(lender, "View document")
+    expect(lender.locator("main img")).to_be_visible()
+    button(lender, "Close document")
+    for i, row in enumerate(STATEMENT):
+        for j, value in enumerate(row):
+            lender.locator(f'input[name="m{i}-{j}"]').fill(str(value))
+    first_note = "The proposed charge is too high for verified sales."
+    assess(
+        "12",
+        "High risk",
+        "₦93,333.52",
+        "−₦1,333.52",
+        first_note,
+        "credit-high",
+    )
+    lender.get_by_role("link", name="Back to application").click()
+    approval_blocked(lender)
+
+    # Revise pricing only. All verified statement figures remain unchanged.
+    link.click()
+    button(lender, "Revise assessment")
+    assess("9", "Watch risk", "₦90,833.52", "₦1,166.48", RATIONALE, "credit-preview")
+    lender.get_by_text("Earlier assessments (1)").click()
+    expect(lender.get_by_text(first_note, exact=True)).to_be_visible()
+    screenshot(lender, "credit-complete")
+    lender.set_viewport_size({"width": 1360, "height": 850})
+    screenshot(lender, "credit-desktop")
+    lender.set_viewport_size({"width": 390, "height": 850})
     lender.get_by_role("link", name="Back to application").click()
 
 
@@ -226,15 +298,24 @@ def journey(browser, fixture, origin):
     lender.get_by_role("link", name="Buy cartons").click()
     button(lender, "Start review")
     verify_documents(owner, lender)
+    underwrite(lender)
     lender.get_by_label("Decision", exact=True).select_option("approved")
     lender.get_by_role("checkbox").check()
     button(lender, "Record decision")
     expect(lender.get_by_text("Approved").first).to_be_visible()
+    lender.get_by_role("link", name="Credit assessment").click()
+    expect(lender.locator("main")).to_contain_text(RATIONALE)
+    for name in ["Revise assessment", "Calculate affordability", "Save assessment"]:
+        expect(lender.get_by_role("button", name=name)).to_have_count(0)
+    lender.get_by_role("link", name="Back to application").click()
+    expect(lender.get_by_text("Approved").first).to_be_visible()
     owner.reload()
     expect(owner.get_by_text("Approved").first).to_be_visible()
+    expect(owner.get_by_role("link", name="Credit assessment")).to_have_count(0)
+    expect(owner.locator("main")).not_to_contain_text(RATIONALE)
     screenshot(owner, "decision-history")
     owner.get_by_role("link", name="Application documents").click()
-    expect(owner.get_by_text("4 of 4 documents verified")).to_be_visible()
+    expect(owner.get_by_text("5 of 5 documents verified")).to_be_visible()
     expect(owner.locator("input[type=file]")).to_have_count(0)
     owner.get_by_role("link", name="Back to application").click()
     expect(owner.get_by_text("Approved").first).to_be_visible()

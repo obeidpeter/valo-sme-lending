@@ -1,4 +1,5 @@
 import * as view from './pilot-views.mjs'
+import { creditPage, calculatePreview, recordCredit, updateMonths } from './credit.mjs'
 import { checklist, closeScan, preview, saveVerification } from './verification.mjs'
 
 const root = document.getElementById('root')
@@ -105,9 +106,9 @@ async function load(focusKind = '') {
     clearTimeout(expires)
     expires = setTimeout(() => clear('expired'), Math.max(0, account.remaining))
     if (!prior) messages.postMessage({ account: account.id })
-    const show = (html, sme = null, loan = null, check = null) => {
+    const show = (html, sme = null, loan = null, check = null, report = null) => {
       if (page !== version) return
-      current = { account, sme, loan, check }
+      current = { account, sme, loan, check, report }
       render(html)
       if (focusKind) {
         const article = root.querySelector('article[data-kind="' + focusKind + '"]')
@@ -129,15 +130,24 @@ async function load(focusKind = '') {
     if (id === sme.id && action === 'new' && owner) return workspace(view.applicationForm(sme), sme)
     if (id === sme.id && action === 'loans' && /^[0-9a-f-]{36}$/.test(loanId)) {
       const resource = path + '/' + loanId
-      const [loan, check] = await Promise.all([
+      const [loan, check, report] = await Promise.all([
         api(resource, account),
         api(resource + '/verification', account),
+        owner || section === 'verification' ? null : api(resource + '/underwriting', account),
       ])
+      if (section === 'underwriting' && !owner)
+        return show(
+          creditPage({ account, sme, loan, check, report, proposal: null, editing: false }),
+          sme,
+          loan,
+          check,
+          report,
+        )
       const html =
         section === 'verification'
           ? checklist(account, sme, loan, check, view.amount(loan.principalKobo))
-          : view.detail(account, sme, loan, check)
-      return workspace(html, sme, loan, check)
+          : view.detail(account, sme, loan, check, report)
+      return show(view.workspace(account, html), sme, loan, check, report)
     }
     const check = await api('smes/' + sme.id + '/verification', account)
     if (id === sme.id && action === 'verification')
@@ -171,7 +181,8 @@ function principal(value) {
   return kobo
 }
 
-async function save(form, { account, sme, loan, check }) {
+async function save(form, state) {
+  const { account, sme, loan, check, report } = state
   const fields = new FormData(form)
   function text(name) {
     const value = String(fields.get(name) ?? '')
@@ -188,6 +199,11 @@ async function save(form, { account, sme, loan, check }) {
     return api(path, account, body, { key })
   }
   const action = form.dataset.form
+  if (action === 'calculate') return { proposal: await calculatePreview(api, state, text) }
+  if (action === 'record-credit') {
+    await recordCredit(api, state, text, fields.has('confirmed'))
+    return location.hash
+  }
   if (['kyc', 'review', 'upload'].includes(action)) {
     await saveVerification(api, form, { account, sme, loan, check }, text)
     return location.hash
@@ -214,7 +230,10 @@ async function save(form, { account, sme, loan, check }) {
   const status = action === 'decision' ? text('decision') : action
   const body = { version: loan.version, status }
   if (status === 'declined') body.reason = text('reason')
-  if (status === 'approved') body.approvalRef = check.approvalRef
+  if (status === 'approved') {
+    body.approvalRef = check.approvalRef
+    body.assessmentId = report.current.id
+  }
   await post(path + '/' + loan.id + '/transitions', body)
   return '#/' + path + '/' + loan.id
 }
@@ -239,6 +258,12 @@ document.addEventListener('submit', async event => {
   try {
     const next = await save(form, current)
     if (version === page) {
+      if (typeof next !== 'string') {
+        current.proposal = next.proposal
+        current.editing = false
+        render(creditPage(current))
+        return
+      }
       route(next)
       await load(form.closest('article')?.dataset.kind)
     }
@@ -260,6 +285,7 @@ document.addEventListener('change', event => {
   const target = event.target
   if (!(target instanceof HTMLSelectElement)) return
   if (target.name === 'sme') location.hash = '#/smes/' + target.value
+  if (target.name === 'lastMonth') updateMonths(target.value)
   if (target.name === 'decision' || target.name === 'verdict') {
     const reason = document.getElementById('reason')
     reason.hidden = !['declined', 'rejected'].includes(target.value)
@@ -274,6 +300,10 @@ document.addEventListener('click', async event => {
   event.preventDefault()
   if (action === 'skip') root.querySelector('h1')?.focus()
   if (action === 'refresh') await load()
+  if (action === 'revise-credit' && current?.report) {
+    current.editing = true
+    render(creditPage(current))
+  }
   if (action === 'preview' && current) {
     try {
       await preview(api, event.target.closest('[data-act]'), current)

@@ -296,22 +296,51 @@ function decision(owner, loan, ready) {
   )
 }
 
-export function detail(account, sme, loan, check) {
+export function detail(account, sme, loan, check, report) {
   const events = loan.events
     .map(
       event => `<li>${badge(event.status)}
     <p class="small">${time(event.at)}</p>${event.reason ? `<p>${esc(event.reason)}</p>` : ''}</li>`,
     )
     .join('')
-  const actions = decision(isOwner(account), loan, !!check.approvalRef)
+  const ready = report?.ready && report.current?.approvalRef === check.approvalRef
+  const actions = decision(isOwner(account), loan, ready)
+  const assessed = report?.current
+  const creditStatus = report?.legacy
+    ? 'Legacy approval'
+    : report?.stale
+      ? 'Reassess'
+      : ready
+        ? 'Meets cash-flow test'
+        : assessed?.result.eligible === false
+          ? 'Cash-flow shortfall'
+          : assessed
+            ? 'Recorded'
+            : 'No assessment'
+  const credit = report
+    ? '<div class="kyc-summary">' +
+      group(
+        link(home(sme) + '/loans/' + loan.id + '/underwriting', 'Credit assessment'),
+        tag(creditStatus, ready ? '' : actions ? 'wait' : 'quiet'),
+      ) +
+      (assessed && !report.stale
+        ? `<p class="small">${assessed.rateBps / 100}% over 90 days · Peak payment ${amount(assessed.result.peakKobo)}</p>` +
+          `<p class="small">Total repayment ${amount(assessed.result.totalKobo)} · ${esc(assessed.result.risk)} risk</p>`
+        : '') +
+      '</div>'
+    : ''
   const blocked =
     actions && !check.approvalRef
       ? notice(
           isOwner(account)
-            ? 'Submit the business documents and supplier invoice for lender verification.'
-            : 'Approval requires verified business documents and a verified invoice. You can still decline.',
+            ? 'Submit the business documents, invoice and financial statement for lender verification.'
+            : 'Approval requires five verified documents and a current credit assessment.',
         )
-      : ''
+      : actions && report && !ready && loan.status === 'in_review'
+        ? notice(
+            'Complete a credit assessment that meets the 10% stress test to enable approval. You can still decline.',
+          )
+        : ''
   return (
     group(back(sme), refresh) +
     `<div class="stack">${eyebrow(esc(sme.name), 'Application')}
@@ -320,6 +349,7 @@ export function detail(account, sme, loan, check) {
     ${card(
       group('<h2>Application status</h2>', badge(loan.status)) +
         summary(check, home(sme) + '/loans/' + loan.id + '/verification', true) +
+        credit +
         blocked +
         `<p class="small">Consent recorded on ${time(loan.consentedAt)}.</p>` +
         (actions || notice('This application is closed. No funds will be transferred.')),

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import { transaction } from './db.mjs'
 import { pdf } from './sample-pdf.mjs'
+import { saveAssessment } from './underwriting-checks.mjs'
 
 const profile = {
   previous: null,
@@ -24,7 +25,7 @@ const scan = background =>
     .toBuffer()
 const [first, second] = await Promise.all([scan('green'), scan('blue')])
 
-function files(url, expect, smeId) {
+export function files(url, expect, smeId) {
   const base = '/v1/smes/' + smeId
   const kyc = base + '/verification'
   const loanPath = loan => base + '/loans/' + loan.id
@@ -79,11 +80,16 @@ function files(url, expect, smeId) {
   return { kyc, review, upload, preview, loanPath }
 }
 
-export async function prepareApproval(url, expect, owner, reviewer, loan) {
+export async function prepareEvidence(url, expect, owner, reviewer, loan) {
   const api = files(url, expect, loan.smeId)
   const { id: profileId } = await expect(owner.auth, api.kyc, 200, profile)
-  for (const kind of [...kinds, 'invoice']) {
-    const target = kind === 'invoice' ? { loan } : { profileId }
+  for (const kind of [...kinds, 'invoice', 'statement']) {
+    if (kind === 'statement') {
+      const pending = await expect(reviewer.auth, api.loanPath(loan) + '/verification', 200)
+      assert.equal(pending.approvalRef, null)
+      assert.equal(pending.documents.find(d => d.kind === 'statement').status, 'missing')
+    }
+    const target = kinds.includes(kind) ? { profileId } : { loan }
     const { id } = await api.upload(owner.auth, kind, target)
     await api.preview(reviewer.auth, id)
     await api.review(reviewer.auth, id)
@@ -92,6 +98,13 @@ export async function prepareApproval(url, expect, owner, reviewer, loan) {
   assert.equal(current.status, 'verified')
   assert.ok(current.approvalRef)
   return current.approvalRef
+}
+
+export async function prepareApproval(url, expect, owner, reviewer, loan) {
+  const approvalRef = await prepareEvidence(url, expect, owner, reviewer, loan)
+  const path = files(url, expect, loan.smeId).loanPath(loan)
+  const saved = await saveAssessment(expect, reviewer.auth, path, approvalRef)
+  return { approvalRef, assessmentId: saved.id }
 }
 
 export async function checkVerification(
@@ -260,10 +273,10 @@ export async function checkVerification(
       const loan = await expect(a.owner.auth, a.path, 201, order)
       const path = a.loanPath(loan)
       await expect(a.reviewer.auth, path + '/transitions', 200, review)
-      const approvalRef = await prepareApproval(url, expect, a.owner, a.reviewer, loan)
+      const evidence = await prepareApproval(url, expect, a.owner, a.reviewer, loan)
       const previous = (await expect(a.owner.auth, a.kyc, 200)).profile.id
       const [decision, update] = await Promise.all([
-        request(a.reviewer.auth, path + '/transitions', { ...approve, approvalRef }),
+        request(a.reviewer.auth, path + '/transitions', { ...approve, ...evidence }),
         expect(a.owner.auth, a.kyc, 200, {
           ...profile,
           previous,
@@ -276,7 +289,7 @@ export async function checkVerification(
       if (decision.status === 200) {
         assert.equal(current.status, 'approved')
         assert.equal(record.profile.id, previous)
-        assert.equal(record.approvalRef, approvalRef)
+        assert.equal(record.approvalRef, evidence.approvalRef)
       } else {
         assert.equal(decision.status, 409)
         assert.equal(current.status, 'in_review')
@@ -303,7 +316,7 @@ export async function checkVerification(
       const original = await expect(lender, verification, 200)
       const otherChanges = a.loanPath(other) + '/transitions'
       await expect(lender, otherChanges, 200, review)
-      await expect(lender, otherChanges, 409, { ...approve, approvalRef: prior })
+      await expect(lender, otherChanges, 409, { ...approve, ...prior })
       assert.equal(
         (await expect(lender, a.loanPath(other) + '/verification', 200)).approvalRef,
         null,
@@ -312,15 +325,19 @@ export async function checkVerification(
       const previous = original.documents.find(d => d.kind === 'invoice').id
       const invoice = await a.upload(owner, 'invoice', { loan, previous, body: second })
       assert.equal((await expect(lender, verification, 200)).approvalRef, null)
-      await expect(lender, changes, 409, { ...approve, approvalRef: prior })
+      const credit = a.loanPath(loan) + '/underwriting'
+      assert.equal((await expect(lender, credit, 200)).stale, true)
+      await expect(lender, changes, 409, { ...approve, ...prior })
       await a.preview(lender, invoice.id)
       await a.review(lender, invoice.id)
       const ready = await expect(lender, verification, 200)
       assert.ok(ready.approvalRef)
-      assert.notEqual(ready.approvalRef, prior)
-      await expect(lender, changes, 409, { ...approve, approvalRef: prior })
+      assert.notEqual(ready.approvalRef, prior.approvalRef)
+      await expect(lender, changes, 409, { ...approve, ...prior })
+      await expect(lender, changes, 409, { ...approve, ...prior, approvalRef: ready.approvalRef })
+      const updated = await saveAssessment(expect, lender, a.loanPath(loan), ready.approvalRef)
       const key = randomUUID()
-      const body = { ...approve, approvalRef: ready.approvalRef }
+      const body = { ...approve, approvalRef: ready.approvalRef, assessmentId: updated.id }
       const result = await expect(lender, changes, 200, body, key)
       assert.equal(result.status, 'approved')
       await a.upload(owner, 'invoice', { loan, previous: invoice.id, status: 409 })
@@ -334,6 +351,10 @@ export async function checkVerification(
       const history = await expect(lender, verification, 200)
       assert.equal(history.approvalRef, ready.approvalRef)
       assert.equal(history.profile.id, original.profile.id)
+      const accepted = await expect(lender, credit, 200)
+      assert.equal(accepted.current.id, updated.id)
+      assert.equal(accepted.current.approvalRef, history.approvalRef)
+      assert.equal(accepted.history.length, 2)
       await a.preview(lender, original.documents.find(d => d.kind === 'identity').id)
       assert.deepEqual(await expect(lender, changes, 200, body, key), result)
       assert.equal(

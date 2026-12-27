@@ -24,6 +24,12 @@ function verificationRoute(method, url) {
   const [resource, subject, action, page] = parts
   const write = method === 'PUT'
   const scope = { smeId, loanId, write }
+  if (resource === 'underwriting' && loanId) {
+    const preview = parts.length === 2 && subject === 'preview'
+    requireThat(preview || parts.length === 1, 404, 'Not found.')
+    requireThat(write || (method === 'GET' && !preview), 405, 'Method not allowed.')
+    return { ...scope, underwriting: preview ? 'preview' : write ? 'save' : 'read' }
+  }
   if (resource === 'verification' && parts.length === 1) {
     requireThat(method === 'GET' || (write && !loanId), 405)
     return { ...scope, verification: write ? 'profile' : 'checklist' }
@@ -31,7 +37,9 @@ function verificationRoute(method, url) {
   if (
     resource === 'documents' &&
     parts.length === 2 &&
-    (loanId ? subject === 'invoice' : ['identity', 'registration', 'address'].includes(subject))
+    (loanId
+      ? ['invoice', 'statement'].includes(subject)
+      : ['identity', 'registration', 'address'].includes(subject))
   ) {
     requireThat(write, 405)
     return { ...scope, verification: 'upload', kind: subject }
@@ -52,7 +60,11 @@ function verificationRoute(method, url) {
 
 function route(method, url) {
   if (method === 'PUT' && url === '/v1/onboarding') return { onboarding: true, write: true }
-  if (/^\/v1\/smes\/[^/?]+\/(?:loans\/[^/?]+\/)?(?:verification|documents)(?:\/|$)/.test(url))
+  if (
+    /^\/v1\/smes\/[^/?]+\/(?:loans\/[^/?]+\/)?(?:verification|documents|underwriting)(?:\/|$)/.test(
+      url,
+    )
+  )
     return verificationRoute(method, url)
   const [path, query, extra] = url.split('?')
   const me = path === '/v1/me'

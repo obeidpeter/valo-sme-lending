@@ -83,7 +83,7 @@ In the API shell run `npm run backend:start`. The server listens on `127.0.0.1` 
 2. Select **Add business** and expand **Business ID** to find the UUID for the coordinator. Select **New application**, enter an amount in naira, describe the inventory, confirm sharing and submit.
 3. In the operator shell set `SME_ID` to that UUID. Run `npm run backend:admin -- grant "$REVIEWER_SUBJECT" "$SME_ID"`. This grants the lender access to **the business documents and all current and future applications** for that business.
 4. In another browser profile sign in as the lender using MFA. Save a fictional display name and institution. Select **Refresh** if the business was assigned after sign-in.
-5. Follow the [document review walkthrough](Pilot-verification.md#walk-through-a-review) with the two profiles. Open the application, select **Start review**, then **Record decision**. The owner can refresh to see the outcome and any decline reason.
+5. Follow the [document review walkthrough](Pilot-verification.md#walk-through-a-review) with the two profiles. Open the application, select **Start review** and complete the [credit assessment](Pilot-underwriting.md) before approving. The owner can refresh to see the outcome and any decline reason.
 
 Revoke a business assignment with `npm run backend:admin -- revoke "$REVIEWER_SUBJECT" "$SME_ID"`. Disable an account with `npm run backend:admin -- disable "$REVIEWER_SUBJECT"`. Changes apply on the next request, including retries.
 
@@ -150,6 +150,7 @@ Send UTF-8 JSON objects up to 8 KiB with `Content-Type: application/json` and a 
 | `GET /v1/smes/{smeId}/loans` | All loan files for that business in `loans` |
 | `POST /v1/smes/{smeId}/loans` | Owner submits a new loan file. Returns 201 with status `submitted` and version 1 |
 | `GET /v1/smes/{smeId}/loans/{id}` | Loan with ordered status events, timestamps and any decline reason |
+| `GET` or `PUT /v1/smes/{smeId}/loans/{id}/underwriting` | Assigned lender reads or saves their own assessment. [Preview the calculation](Pilot-underwriting.md#api) before saving |
 | `POST /v1/smes/{smeId}/loans/{id}/transitions` | Supply current `version` and requested `status`. Returns 200 and the next version |
 
 Onboarding requires `displayName` up to 80 characters and `acknowledged: true`. Reviewers also provide `institution` up to 120 characters. Owners omit this field. The saved profile includes `completedAt` and a null institution for owners. Repeating the same details returns the original profile. Changes return 409.
@@ -162,7 +163,7 @@ A submission requires positive `principalKobo` up to JavaScript's largest safe i
 | --- | --- | --- |
 | submitted | Assigned reviewer | in_review |
 | submitted or in_review | Owner | withdrawn |
-| in_review | Assigned reviewer | approved with the current `approvalRef` from the [verified application checklist](Pilot-verification.md#api), or declined with a borrower-visible `reason` up to 500 characters |
+| in_review | Assigned reviewer | approved with the current [verified checklist](Pilot-verification.md#api) `approvalRef` and the reviewer's latest eligible [assessment](Pilot-underwriting.md#api) `assessmentId`, or declined with a borrower-visible `reason` up to 500 characters |
 
 Approved, declined and withdrawn files are terminal. Submit another file for a subsequent order. The database appends an event with the acting account and version in the same transaction as the change and receipt. The API role cannot edit or delete past events. The decision history returned to customers omits internal actor IDs.
 
@@ -174,7 +175,7 @@ Retry the same action with the same key after an uncertain response. Keys are sc
 | 401 | Obtain a valid access token |
 | 403 | Check provisioning, account state, role and reviewer MFA |
 | 404 | Check the route, membership and resource IDs. Hidden records also return 404 |
-| 409 | Check the signed-in account, profile, retry key or current application version before continuing |
+| 409 | Refresh and check the account, profile, retry key, application version, evidence or assessment before continuing |
 | 500 or 503 | Check service health and retry the same action with its original key |
 
 ## Before a real pilot

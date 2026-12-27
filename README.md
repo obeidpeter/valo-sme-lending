@@ -10,7 +10,7 @@ Valo helps a small shop answer one question before it borrows: will the next sto
 
 The [pilot setup guide](docs/Pilot-backend.md) covers the API and its optional browser workspace. Invited SME owners sign in through an identity provider, set up a profile, add businesses and submit applications. Assigned lenders use multi-factor authentication to review applications and record decisions.
 
-The [business verification guide](docs/Pilot-verification.md) covers manual KYC and uploads. Approval requires verified business registration, representative ID, proof of address and a supplier invoice for the application.
+The [business verification guide](docs/Pilot-verification.md) covers registration, representative ID, proof of address and each application's supplier invoice and financial statement. Assigned lenders use [credit assessment and underwriting](docs/Pilot-underwriting.md) to review six months of cash flow, earlier commitments and repayment risk. Approval requires all five verified documents and the deciding lender's current assessment passing the 10% sales stress test.
 
 **Use fictional details and sample documents only.** PostgreSQL saves the scans and review history. No money moves. The offline demo and local SQLite edition below remain separate. Their sample passwords and invitation do not grant pilot access.
 

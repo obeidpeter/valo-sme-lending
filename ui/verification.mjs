@@ -41,12 +41,18 @@ const kinds = {
     'Supplier invoice',
     'Match the business, stock order and requested amount to this application.',
   ],
+  statement: [
+    'Financial statement',
+    'Match the business and six consecutive months of credits, excluded receipts, expenses and debt payments.',
+  ],
 }
 const guidance = {
   registration: 'A certificate showing the registered name and number.',
   identity: 'A sample ID for the named representative. Never use a real ID.',
   address: 'A recent sample bill or statement showing the business address.',
   invoice: 'A supplier invoice for this stock order, including items and total.',
+  statement:
+    'A fictional six-month cash-flow summary ending last month or the month before. Include credits, exclusions, expenses and debt.',
 }
 const labels = {
   missing: ['Missing', 'quiet'],
@@ -137,7 +143,7 @@ function upload(doc) {
     : upload
 }
 
-function documentCard(doc, owner, editable) {
+export function documentCard(doc, owner, editable) {
   const [name, hint] = kinds[doc.kind]
   const viewed = doc.id ? act('preview', '<span>View document</span>', 'note') : ''
   const date = doc.reviewedAt
@@ -270,13 +276,11 @@ export async function saveVerification(api, formElement, { account, sme, loan, c
   if (!(file instanceof File) || file.size < 1 || file.size > 5 * 1024 * 1024)
     throw Error('Choose a non-empty file up to 5 MiB.')
   const headers = { 'X-Valo-Previous': doc.id ?? 'none' }
-  if (kind !== 'invoice') headers['X-Valo-Profile'] = check.profile.id
-  await api(
-    contextPath(sme, kind === 'invoice' ? loan : null) + '/documents/' + kind,
-    account,
-    file,
-    { headers },
-  )
+  const applicationFile = kind === 'invoice' || kind === 'statement'
+  if (!applicationFile) headers['X-Valo-Profile'] = check.profile.id
+  await api(contextPath(sme, applicationFile ? loan : null) + '/documents/' + kind, account, file, {
+    headers,
+  })
 }
 
 // Keep page URLs in memory only. Discard them when closing the preview or leaving the screen.

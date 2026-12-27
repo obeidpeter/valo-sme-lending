@@ -13,7 +13,13 @@ import { migrate } from './migrate.mjs'
 import { createServer } from './server.mjs'
 import { checkSessions } from './session-checks.mjs'
 import { execute } from './service.mjs'
-import { checkVerification, prepareApproval } from './verification-checks.mjs'
+import { checkUnderwriting } from './underwriting-checks.mjs'
+import {
+  checkVerification,
+  prepareApproval,
+  prepareEvidence,
+  files,
+} from './verification-checks.mjs'
 
 const config = {
   issuer: 'https://issuer.example.test',
@@ -103,7 +109,8 @@ test('PostgreSQL backend over HTTP', async t => {
 
   async function request(auth, path, body = undefined, key = undefined) {
     const write = body !== undefined
-    const put = write && /\/(?:onboarding|verification|review)$/.test(path)
+    const put =
+      write && /\/(?:onboarding|verification|review|underwriting(?:\/preview)?)$/.test(path)
     const response = await fetch(url + path, {
       method: put ? 'PUT' : write ? 'POST' : 'GET',
       headers: {
@@ -336,7 +343,9 @@ test('PostgreSQL backend over HTTP', async t => {
     },
   )
 
-  await checkVerification(t, { url, request, expect, fixture, pool, token, admin, order, review })
+  const pilot = { url, request, expect, fixture, pool, token, admin, order, review }
+  await checkVerification(t, pilot)
+  await checkUnderwriting(t, { ...pilot, account, prepareEvidence, files })
 
   await t.test(
     'a second shop can be added and reviewed without merging loan histories',
@@ -350,11 +359,11 @@ test('PostgreSQL backend over HTTP', async t => {
       await expect(reviewer.auth, changes, 404, review)
       await admin('grant', reviewer.subject, other.id)
       await expect(reviewer.auth, changes, 200, review)
-      const approvalRef = await prepareApproval(url, expect, owner, reviewer, loan)
+      const evidence = await prepareApproval(url, expect, owner, reviewer, loan)
       const approved = await expect(reviewer.auth, changes, 200, {
         version: 2,
         status: 'approved',
-        approvalRef,
+        ...evidence,
       })
       assert.equal(approved.status, 'approved')
       assert.equal(approved.version, 3)

@@ -5,7 +5,7 @@ const stale = 'The verification file changed. Refresh before continuing.'
 
 // Take this lock before reading revisions, including when a loan is being approved.
 // Different businesses remain independent. Decoding scans happens outside any transaction.
-async function lock(db, smeId, shared = false) {
+export async function lock(db, smeId, shared = false) {
   const fn = shared ? 'pg_advisory_xact_lock_shared' : 'pg_advisory_xact_lock'
   await db.query(`SELECT ${fn}(hashtextextended($1,0))`, ['verification/' + smeId])
 }
@@ -22,7 +22,7 @@ export async function checkTransition(db, { smeId, loanId }, { status, approvalR
   requireThat(
     expected && expected === approvalRef,
     409,
-    'Verify the current business documents and invoice before approval. Refresh the application.',
+    'Verify the business documents, financial statement and invoice before approval. Refresh the application.',
     'verification_required',
   )
 }
@@ -97,7 +97,10 @@ async function checklist(db, { smeId, loanId }) {
        d.id IN (SELECT id FROM pilot.current_documents($1,$2)) ELSE d.id=ANY($3) END)`,
     [smeId, loanId ?? null, snapshot],
   )
-  const kinds = loanId ? [...company, 'invoice'] : company
+  // Retain the exact four-item checklist for applications approved before underwriting.
+  const kinds = loanId
+    ? [...company, 'invoice', ...(snapshot?.length === 4 ? [] : ['statement'])]
+    : company
   const documents = kinds.map(
     kind => rows.find(d => d.kind === kind) ?? { kind, id: null, status: 'missing', pageCount: 0 },
   )

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { transaction } from './db.mjs'
 import { fields, found, label, permitted, Problem, requireThat } from './validation.mjs'
 import { verification, checkTransition } from './verification.mjs'
+import { underwriting, requireAssessment } from './underwriting.mjs'
 
 // Scope both the SQL queries and the database's row policies to this request.
 // Never take an actor ID or role from a client or carry it across pool checkouts.
@@ -154,12 +155,18 @@ async function submit(db, actor, smeId, body) {
 
 async function transition(db, actor, { smeId, loanId }, body) {
   const { status, version } = body
-  const extra = status === 'approved' ? ['approvalRef'] : status === 'declined' ? ['reason'] : []
+  const extra =
+    status === 'approved'
+      ? ['approvalRef', 'assessmentId']
+      : status === 'declined'
+        ? ['reason']
+        : []
   fields(body, ['status', 'version', ...extra])
   requireThat(Number.isInteger(version) && version > 0 && version <= 2147483647)
   requireThat(['withdrawn', 'in_review', 'approved', 'declined'].includes(status))
   permitted(status === 'withdrawn' ? actor.role === 'owner' : actor.role === 'reviewer')
   await checkTransition(db, { smeId, loanId }, body)
+  if (status === 'approved') await requireAssessment(db, { smeId, loanId }, body.assessmentId)
   const reason = status === 'declined' ? label(body.reason, 500) : null
   const from =
     status === 'withdrawn'
@@ -248,6 +255,7 @@ export function execute(pool, identity, request) {
       requireThat(profile, 409, 'Complete your profile first.')
     }
     if (request.verification) return verification(db, actor, request)
+    if (request.underwriting) return underwriting(db, actor, request)
     return request.body ? write(db, actor, request) : read(db, actor, request)
   })
 }
