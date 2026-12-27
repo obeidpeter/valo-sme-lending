@@ -24,6 +24,8 @@ npm run test:pilot
 
 The test administrator needs database ownership and permission to create and grant roles. The tests apply migrations, create temporary logins and leave fictional records. Never use a shared database. Discard the cluster after testing.
 
+Run these checks sequentially. The access tests revoke all browser sessions in the disposable database. For a complete restore drill, use a local disposable administrator with database creation rights, PostgreSQL 17 client tools and age. After the backend tests populate the database, run `npm run test:recovery`. See [backup and disaster recovery](Pilot-recovery.md) for details.
+
 `npm run lint` and `node --test` run separately without a database. They include static checks, token verification and provider protocol tests.
 
 ## Set up an isolated development database
@@ -50,6 +52,8 @@ Export only the settings each process needs. The npm scripts do not load `.env` 
 | `PILOT_PORT` | API | Optional loopback port, default 8766 |
 
 From the operator shell run `npm run backend:migrate`, including when upgrading an existing pilot. The API never migrates on startup. The runner serialises migrations in a transaction and checks each file against its digest in `pilot.migrations`. Back up before changes. Add numbered SQL files in order instead of editing applied migrations.
+
+For development, run `npm run backend:check` in the API environment to verify the configured role, migration history and dependencies without opening a listener. Migration 009 adds an [operator audit trail and emergency session controls](Pilot-access.md). The runtime login must have NOINHERIT and only the `valo_api` membership. Use [the hardened deployment](Pilot-deployment.md) for a hosted rehearsal. Its systemd credentials replace the inline secrets in the development setup.
 
 ## Configure sign-in
 
@@ -185,8 +189,11 @@ Retry the same action with the same key after an uncertain response. Keys are sc
 | 403 | Check provisioning, account state, role and reviewer MFA |
 | 404 | Check the route, membership and resource IDs. Hidden records also return 404 |
 | 409 | Refresh and check the account, profile, retry key, application version, evidence or assessment before continuing |
+| 429 | Allow pending work to complete and respect the retry interval. Use the same key when retrying a POST |
 | 500 or 503 | Check service health and retry the same action with its original key |
 
 ## Before a real pilot
+
+Work through the [readiness checklist](Pilot-readiness.md) with the lender, including tested independent recovery, restricted deployment and confirmed on-call alert delivery.
 
 Keep the pilot isolated until the lender, permissions and data responsibilities are agreed. Validate the provider configuration and user journey. Add versioned consents, independent identity checks, [document safeguards](Pilot-verification.md#storage-and-limits), co-approval and lender-wide limits. Review the simulated per-business limits, funding, repayment and reconciliation controls with the lender. Test backups, incident response, account administration audits and retention. Complete independent review and record the [eight approvals](Decision-register.md) before using real records.

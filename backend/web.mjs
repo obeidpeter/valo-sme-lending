@@ -125,7 +125,19 @@ export function createWeb({ origin, provider }, pool, authenticate) {
         return fail(error.code === 'mfa_required' ? 'mfa' : 'invite')
       throw error
     }
-    await issue(res, 'session', identity, identity.expiresAt)
+    // Bind the callback to the original login attempt. A revocation while
+    // the provider is answering must also cancel the in-flight exchange.
+    try {
+      await issue(
+        res,
+        'session',
+        { ...identity, loginEpoch: pending.loginEpoch },
+        identity.expiresAt,
+      )
+    } catch (error) {
+      if (error.code === 'V0010') return fail('expired')
+      throw error
+    }
     redirect(res, '/')
   }
 

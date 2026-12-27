@@ -1,6 +1,7 @@
 import { Pool } from 'pg'
+import { checkHistory, migrationFiles } from './schema.mjs'
 
-export function openPool(connectionString) {
+export function openPool(connectionString, { runtime = false } = {}) {
   if (!connectionString) throw Error('A PostgreSQL connection URL is required.')
   const url = URL.parse(connectionString)
   if (!url || !['postgresql:', 'postgres:'].includes(url.protocol))
@@ -26,6 +27,7 @@ export function openPool(connectionString) {
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 30000,
     statement_timeout: 10000,
+    ...(runtime && { query_timeout: 15000 }),
     idle_in_transaction_session_timeout: 15000,
   })
   pool.on('error', () => console.error('Idle PostgreSQL connection failed.'))
@@ -33,17 +35,34 @@ export function openPool(connectionString) {
 }
 
 // Test the actual role switch and schema before serving traffic, even for NOINHERIT logins.
-export function checkRuntime(pool) {
+export async function checkRuntime(pool, files = undefined) {
+  const expected = files ?? (await migrationFiles())
   return transaction(pool, async db => {
     await db.query('SET LOCAL ROLE valo_api')
+    await db.query("SET LOCAL statement_timeout='2s'")
     const { rowCount } = await db.query(
-      `SELECT 1 FROM pg_roles r WHERE r.rolname IN (session_user, current_user)
-       AND (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb
-         OR (r.rolname = 'valo_api' AND r.rolcanlogin)
-         OR EXISTS (SELECT FROM pg_class c WHERE c.relnamespace = 'pilot'::regnamespace
-                    AND pg_has_role(r.oid, c.relowner, 'MEMBER')))`,
+      `SELECT 1 FROM pg_roles r WHERE pg_has_role(session_user,r.oid,'MEMBER')
+       AND (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication
+         OR r.rolname NOT IN (session_user,current_user)
+         OR (r.rolname = 'valo_api' AND r.rolcanlogin) OR (r.rolname=session_user AND r.rolinherit)
+         OR has_schema_privilege(r.oid,'pilot','CREATE')
+         OR EXISTS (SELECT FROM pg_class c WHERE c.relnamespace = 'pilot'::regnamespace AND c.relowner=r.oid))`,
     )
     if (rowCount) throw Error('Use an unprivileged database login for the API.')
+    const {
+      rows: [state],
+    } = await db.query(
+      `SELECT pg_is_in_recovery() OR current_setting('transaction_read_only')='on' AS standby,
+       EXISTS (SELECT FROM pg_class c WHERE c.relnamespace='pilot'::regnamespace
+         AND c.relkind IN ('r','p') AND c.relname <> 'migrations' AND NOT c.relrowsecurity
+         AND has_any_column_privilege(c.oid,'SELECT,INSERT,UPDATE')) AS exposed,
+       has_table_privilege('pilot.migrations','INSERT,UPDATE,DELETE,TRUNCATE')
+       OR has_table_privilege('pilot.access_events','SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+       OR has_function_privilege('pilot.revoke_sessions(uuid)','EXECUTE') AS privileged`,
+    )
+    if (state.standby || state.exposed || state.privileged)
+      throw Error('Database safety checks failed.')
+    await checkHistory(db, expected)
     await db.query('SELECT 1 FROM pilot.loans LIMIT 0')
     await db.query('SELECT 1 FROM pilot.profiles LIMIT 0')
     await db.query('SELECT 1 FROM pilot.browser_sessions LIMIT 0')
@@ -66,6 +85,7 @@ export async function transaction(pool, work) {
   let broken = false
   try {
     await client.query('BEGIN')
+    await client.query('SET LOCAL search_path = pg_catalog')
     const result = await work(client)
     await client.query('COMMIT')
     return result

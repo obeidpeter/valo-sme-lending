@@ -17,6 +17,8 @@ import { checkUnderwriting } from './underwriting-checks.mjs'
 import { checkFunding } from './funding-checks.mjs'
 import { checkServicing } from './servicing-checks.mjs'
 import { checkOperations } from './operations-checks.mjs'
+import { checkAccess } from './access-checks.mjs'
+import { checkRuntimeService } from './runtime-checks.mjs'
 import {
   checkVerification,
   prepareApproval,
@@ -356,6 +358,8 @@ test('PostgreSQL backend over HTTP', async t => {
   await checkFunding(t, funding)
   await checkServicing(t, funding)
   await checkOperations(t, funding)
+  await checkAccess(t, { ...funding, runtime })
+  await checkRuntimeService(t, pool, runtime, runtimeUrl)
 
   await t.test(
     'a second shop can be added and reviewed without merging loan histories',

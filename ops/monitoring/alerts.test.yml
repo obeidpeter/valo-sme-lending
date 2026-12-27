@@ -1,0 +1,53 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="valo-pilot"}'
+        values: '1+0x8'
+      - series: 'valo_ready{job="valo-pilot"}'
+        values: '1 1 0 0 1 1 1 1 1'
+      - series: 'valo_hardened{job="valo-pilot"}'
+        values: '1+0x8'
+      - series: 'valo_access_denials_total{job="valo-pilot"}'
+        values: '0+8x8'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ValoUnavailable
+        exp_alerts:
+          - exp_labels: { job: valo-pilot, service: valo-pilot, severity: critical }
+            exp_annotations:
+              summary: Check the pilot listener, database privileges and migration history
+      - eval_time: 4m
+        alertname: ValoUnavailable
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: ValoAccessDenials
+        exp_alerts:
+          - exp_labels: { job: valo-pilot, service: valo-pilot, severity: warning }
+            exp_annotations:
+              summary: Review failed sign-ins and access denials with the identity provider
+      - eval_time: 6m
+        alertname: ValoRestoreOverdue
+        exp_alerts:
+          - exp_labels: { job: valo-recovery, service: valo-pilot, severity: warning }
+            exp_annotations:
+              summary: Check the latest successful isolated restore rehearsal
+  - interval: 1m
+    input_series:
+      - series: 'valo_backup_last_success_timestamp_seconds{job="valo-recovery"}'
+        values: '0+0x123 7440'
+    alert_rule_test:
+      - eval_time: 120m
+        alertname: ValoBackupStale
+        exp_alerts: []
+      - eval_time: 123m
+        alertname: ValoBackupStale
+        exp_alerts:
+          - exp_labels: { job: valo-recovery, service: valo-pilot, severity: critical }
+            exp_annotations:
+              summary: Verify the hourly snapshot, storage, clock and backup exporter
+      - eval_time: 124m
+        alertname: ValoBackupStale
+        exp_alerts: []

@@ -5,3 +5,12 @@ node_modules/
 .env.*
 !.env.example
 __pycache__/
+# Deployment secrets and database snapshots stay outside the checkout.
+*.pem
+*.key
+*.age
+*.dump
+*.pgpass
+.pgpass
+*.tar.gz
+*.prom

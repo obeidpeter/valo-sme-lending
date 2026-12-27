@@ -1,9 +1,9 @@
 import http from 'node:http'
 import { createHash } from 'node:crypto'
 import { normalizeScan, ScanError } from './scans.mjs'
-import { createAuthenticator, IdentityUnavailable } from './auth.mjs'
-import { checkRuntime, openPool } from './db.mjs'
-import { createProvider } from './provider.mjs'
+import { IdentityUnavailable } from './auth.mjs'
+import { start } from './runtime.mjs'
+import { journal } from './monitoring.mjs'
 import { createWeb } from './web.mjs'
 import { execute } from './service.mjs'
 import { Problem, requireThat } from './validation.mjs'
@@ -186,14 +186,39 @@ async function parseBody(req) {
   return { key: req.method === 'POST' ? key.toLowerCase() : undefined, body }
 }
 
-export function createServer({ pool, authenticate, web = null }) {
+export function createServer({ pool, authenticate, web = null, monitor = null }) {
+  const expensive = new Map()
+  let active = 0
   const browser = web && createWeb(web, pool, authenticate)
   const options = { requestTimeout: 15000, headersTimeout: 10000, maxHeaderSize: 16384 }
-  return http.createServer(options, async (req, res) => {
+  const app = http.createServer(options, async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8')
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+    monitor?.observe(req, res)
+    let reserved
+    active++
     try {
+      if (monitor && !monitor.ready()) {
+        res.setHeader('Retry-After', '10')
+        throw new Problem(503, 'Service temporarily unavailable.')
+      }
+      if (active > 64) {
+        res.setHeader('Retry-After', '2')
+        throw new Problem(503, 'Service busy. Retry shortly.')
+      }
+      for (const key of [
+        'authorization',
+        'host',
+        'origin',
+        'idempotency-key',
+        'x-valo-account',
+        'content-type',
+      ])
+        requireThat((req.headersDistinct[key]?.length ?? 0) <= 1)
       if (browser && (await browser.handle(req, res))) return
       const request = route(req.method, req.url)
       let identity
@@ -209,7 +234,20 @@ export function createServer({ pool, authenticate, web = null }) {
           throw new Problem(401, 'Valid access token required.')
         }
       }
-      if ('verification' in request && request.verification === 'upload') {
+      // Limit the work actually in progress, even after an impatient client
+      // disconnects. Use only authenticated identity, never forwarded IP headers.
+      const upload = 'verification' in request && request.verification === 'upload'
+      if (upload || ('operation' in request && !request.write)) {
+        const key = JSON.stringify([identity.issuer, identity.subject])
+        const count = expensive.get(key) ?? 0
+        if (count >= 2) {
+          res.setHeader('Retry-After', '2')
+          throw new Problem(429, 'Wait for other uploads or reports to finish.')
+        }
+        reserved = key
+        expensive.set(key, count + 1)
+      }
+      if (upload) {
         Object.assign(request, { scan: await parseScan(req, pool, identity, request) })
         if (browser && req.headers.authorization === undefined)
           identity = await browser.session(req, res, request)
@@ -225,53 +263,38 @@ export function createServer({ pool, authenticate, web = null }) {
       res.statusCode = req.method === 'POST' && !request.loanId ? 201 : 200
       res.end(JSON.stringify(result))
     } catch (error) {
-      if (!(error instanceof Problem))
-        console.error('Pilot API request failed.', error.code ?? 'internal')
+      if (res.headersSent || res.destroyed) return
       res.statusCode = error instanceof Problem ? error.status : 500
       const body =
         error instanceof Problem
           ? { error: error.message, code: error.code }
           : { error: 'Request failed.' }
       res.end(JSON.stringify(body))
+    } finally {
+      active--
+      if (reserved) {
+        const next = expensive.get(reserved) - 1
+        if (next) expensive.set(reserved, next)
+        else expensive.delete(reserved)
+      }
     }
   })
+  app.maxConnections = 128
+  app.maxRequestsPerSocket = 500
+  app.setTimeout(30000)
+  return app
 }
 
 if (import.meta.main) {
-  const port = Number(process.env.PILOT_PORT || 8766)
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid PILOT_PORT.')
-  const identity = {
-    issuer: process.env.OIDC_ISSUER,
-    audience: process.env.OIDC_AUDIENCE,
-    jwksUrl: process.env.OIDC_JWKS_URL,
-  }
-  const authenticate = createAuthenticator(identity)
-  const origin = process.env.PILOT_ORIGIN
-  const web = origin
-    ? {
-        origin,
-        provider: createProvider({
-          ...identity,
-          origin,
-          clientId: process.env.OIDC_CLIENT_ID,
-          clientSecret: process.env.OIDC_CLIENT_SECRET,
-          authorizationUrl: process.env.OIDC_AUTHORIZATION_URL,
-          tokenUrl: process.env.OIDC_TOKEN_URL,
-          scope: process.env.OIDC_SCOPE,
-        }),
-      }
-    : null
-  const pool = openPool(process.env.DATABASE_URL)
-  const server = createServer({ pool, authenticate, web })
   try {
-    await checkRuntime(pool)
+    const args = process.argv.slice(2)
+    if (args.length && (args.length !== 1 || args[0] !== '--check')) throw Error('Unknown option.')
+    await start(createServer, process.env, args[0] === '--check')
   } catch {
-    await pool.end()
-    throw Error('Check DATABASE_URL, migrations and unprivileged valo_api role membership.')
+    journal({
+      event: 'startup_failed',
+      hint: 'Check configuration, credentials, database permissions, migrations and listener ports.',
+    })
+    process.exitCode = 1
   }
-  server.listen(port, '127.0.0.1', () =>
-    console.log('Valo pilot API listening on loopback port ' + port),
-  )
-  for (const signal of ['SIGINT', 'SIGTERM'])
-    process.once(signal, () => server.close(() => pool.end()))
 }

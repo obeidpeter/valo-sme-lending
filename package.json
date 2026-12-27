@@ -15,8 +15,13 @@
     "format": "prettier --write . && ruff format .",
     "lint": "prettier --check . && eslint . && tsc -p . && ruff format --check . && ruff check .",
     "backend:start": "node backend/server.mjs",
+    "backend:check": "node backend/server.mjs --check",
     "backend:migrate": "node backend/migrate.mjs",
     "backend:admin": "node backend/admin.mjs",
+    "pilot:readiness": "node ops/readiness.mjs",
+    "test:deployment": "bash deploy/check.sh",
+    "test:monitoring": "promtool check config ops/monitoring/prometheus.yml && promtool test rules ops/monitoring/alerts.test.yml",
+    "test:recovery": "node ops/recovery/drill.mjs",
     "test:backend": "node --test backend/integration.mjs",
     "test:pilot": "python3 backend/test_browser.py"
   },
