@@ -90,10 +90,12 @@ async function reports(db, request) {
                AND e.action IN ('reconcile','reverse')
        ) postings WHERE posted<=$2::date
      ) flow
-     WHERE a.disbursed_on<=$2::date ORDER BY s.name,s.id,a.loan_id`,
-    [from, to],
+     WHERE a.disbursed_on<=$2::date AND ($3::uuid IS NULL OR a.sme_id=$3)
+     ORDER BY s.name,s.id,a.loan_id`,
+    [from, to, request.smeId],
   )
-  return financialReport({ from, to, asOf }, rows)
+  const report = financialReport({ from, to, asOf }, rows)
+  return request.smeId ? { ...report, smeId: request.smeId } : report
 }
 
 async function administration(db, { smeId, body }) {

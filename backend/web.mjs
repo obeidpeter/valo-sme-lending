@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 import { pilot, script, startCheck, styles, wrap } from '../bundle.mjs'
 import { transaction } from './db.mjs'
 import { validateOrigin } from './provider.mjs'
@@ -21,7 +22,70 @@ function assets() {
     const path = '/assets/podium.' + type
     files.set(path, ['image/' + type, readFileSync(new URL('..' + path, import.meta.url))])
   }
-  return files
+  return new Map(
+    [...files].map(([path, [type, body]]) => [path, staticFile(type, body, path !== '/')]),
+  )
+}
+
+// Precompute at startup. Only the shipped files have variants. Never compress
+// account data, callbacks or user documents alongside client-controlled input.
+function staticFile(type, body, cacheable) {
+  const plain = Buffer.from(body)
+  const variants = new Map()
+  function add(coding, bytes) {
+    const hash = createHash('sha256').update(bytes).digest('base64url')
+    variants.set(coding, { bytes, tag: '"' + hash + '"' })
+  }
+  if (type.startsWith('text/') && plain.length >= 1024) {
+    const params = { [constants.BROTLI_PARAM_QUALITY]: 5 }
+    add('br', brotliCompressSync(plain, { params }))
+    add('gzip', gzipSync(plain))
+  }
+  add('identity', plain)
+  return { type, cacheable, variants }
+}
+
+function encoding(header, variants) {
+  if (!header) return 'identity'
+  const weights = new Map()
+  for (const item of header.toLowerCase().split(',')) {
+    const [name, parameter] = item.trim().split(/\s*;\s*/)
+    const q = /^q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.exec(parameter)
+    weights.set(name, parameter === undefined ? 1 : q ? Number(q[1]) : 0)
+  }
+  const wildcard = weights.get('*')
+  let best
+  let highest = 0
+  for (const coding of variants.keys()) {
+    const weight = weights.get(coding) ?? (coding === 'identity' ? 0 : wildcard)
+    if (weight > highest) {
+      best = coding
+      highest = weight
+    }
+  }
+  if (best) return best
+  if ((weights.get('identity') ?? wildcard) !== 0) return 'identity'
+  throw new Problem(406, 'No acceptable content encoding.')
+}
+
+function sendAsset(req, res, file, query) {
+  const { type, cacheable, variants } = file
+  res.setHeader('Vary', 'Accept-Encoding')
+  const coding = encoding(req.headers['accept-encoding'], variants)
+  const { bytes, tag } = variants.get(coding)
+  if (cacheable && !query) {
+    res.setHeader('Cache-Control', 'private, no-cache, must-revalidate')
+    res.setHeader('ETag', tag)
+    const tags = req.headers['if-none-match']?.split(',').map(s => s.trim().replace(/^W\//, ''))
+    if (tags?.includes(tag) || tags?.includes('*')) {
+      res.writeHead(304).end()
+      return
+    }
+  }
+  if (coding !== 'identity') res.setHeader('Content-Encoding', coding)
+  res.setHeader('Content-Type', type)
+  res.setHeader('Content-Length', bytes.length)
+  res.end(req.method === 'HEAD' ? undefined : bytes)
 }
 
 function scoped(pool, secret, action) {
@@ -160,10 +224,8 @@ export function createWeb({ origin, provider }, pool, authenticate) {
     if (req.url.startsWith('/v1/')) return false
     const url = new URL(origin + req.url)
     requireThat(url.origin === origin, 400)
-    if (req.method === 'GET' && files.has(url.pathname)) {
-      const [type, content] = files.get(url.pathname)
-      res.setHeader('Content-Type', type)
-      res.end(content)
+    if (['GET', 'HEAD'].includes(req.method) && files.has(url.pathname)) {
+      sendAsset(req, res, files.get(url.pathname), url.search)
     } else if (req.method === 'POST' && req.url === '/auth/login') {
       sameOrigin(req)
       const { url: target, pending } = await provider.start()

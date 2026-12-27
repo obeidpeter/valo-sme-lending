@@ -60,6 +60,24 @@ test('Pilot exports preserve kobo, handle negative periods and quote untrusted t
   assert.throws(() => reportPath(key => (key === 'to' ? '2026-06-30' : postedOn)), /end date/)
 })
 
+test('Business filters are scoped, escaped and retained across Lagos calendar shortcuts', () => {
+  const smeId = 'b8f51d0d-4820-4106-8ed4-518168827a50'
+  const scope = { ...report, asOf: '2024-03-01', smeId }
+  const list = [{ id: smeId, name: 'A <trader>' }]
+  const html = reportsPage(scope, list)
+  assert.ok(html.includes(`value="${smeId}" selected>A &lt;trader&gt;`))
+  assert.doesNotMatch(html, /<trader>/)
+  assert.ok(html.includes(`from=2024-02-01&amp;to=2024-02-29&amp;smeId=${smeId}`))
+  assert.ok(html.includes(`from=2024-02-01&amp;to=2024-03-01&amp;smeId=${smeId}`))
+  const january = reportsPage({ ...scope, asOf: '2026-01-07' }, list)
+  assert.match(january, /from=2025-12-01&amp;to=2025-12-31/)
+  assert.throws(() => reportsPage(scope, []), /no longer assigned/)
+  assert.equal(
+    reportPath(() => postedOn, smeId),
+    `#/reports?from=2026-07-01&to=2026-07-01&smeId=${smeId}`,
+  )
+})
+
 test('Owners have no lender navigation and case history escapes names and notes', () => {
   const profile = { displayName: 'Reviewer' }
   assert.doesNotMatch(workspace({ role: 'owner', profile }, ''), /Lender workspace|#\/operations/)

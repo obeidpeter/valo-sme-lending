@@ -578,6 +578,26 @@ def financial_report(lender, today, reference):
     assert "250000.50" in entries[0]
     assert {"40000.25", reference} <= set(entries[1])
 
+    # Unapplied changes must not export the previous report under the new selection.
+    business = lender.get_by_label("Business", exact=True)
+    shop = balances[0][3]
+    business.select_option(shop)
+    button(lender, "Download CSV")
+    expect(lender.get_by_role("alert")).to_contain_text("Run report to apply")
+    with lender.expect_response(lambda r: f"smeId={shop}" in r.url) as scoped:
+        button(lender, "Run report")
+    assert scoped.value.ok
+    expect(lender.locator("#file-error")).to_have_count(0)
+    expect(business).to_have_value(shop)
+    period = f"{start}-{end}-{shop[:8]}.csv"
+    assert export_rows(lender, "Download CSV", "valo-loans-" + period) == balances
+    assert export_rows(lender, "Download entries", "valo-entries-" + period) == entries
+    lender.get_by_role("link", name="Last 30 days").click()
+    expect(lender.get_by_label("From", exact=True)).to_have_value(
+        (today - timedelta(days=29)).isoformat()
+    )
+    expect(business).to_have_value(shop)
+
 
 def check_statement(page, reference, private_note):
     with page.expect_download() as download:

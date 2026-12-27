@@ -87,6 +87,16 @@
 [data-form='period'] .field {
   flex: 1 1 188px;
 }
+[data-form='period'] .field:has(select) {
+  flex: 2 1 240px;
+}
+.report-periods {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.report-periods .link {
+  min-height: 40px;
+}
 .desk-breakdown,
 .desk-case,
 .even:has([data-form='controls']) {

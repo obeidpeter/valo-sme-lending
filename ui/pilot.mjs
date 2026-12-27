@@ -196,8 +196,11 @@ async function load(focusKind = '', savedAction = '') {
       return show(view.workspace(account, display(snapshot)))
     }
     if (!owner && location.hash.split('?')[0] === '#/reports') {
-      const financial = await api(location.hash.slice(2), account)
-      return show(view.workspace(account, reportsPage(financial)), { financial })
+      const [financial, businesses] = await Promise.all([
+        api(location.hash.slice(2), account),
+        all('smes', account, 'smes', version),
+      ])
+      return show(view.workspace(account, reportsPage(financial, businesses)), { financial })
     }
     if (!owner && location.hash === '#/servicing') {
       const loans = await all('servicing', account, 'loans', version)
@@ -315,7 +318,7 @@ async function save(form, state) {
     return api(path, account, body, { key })
   }
   const action = form.dataset.form
-  if (action === 'period') return reportPath(text)
+  if (action === 'period') return reportPath(text, String(fields.get('reportBusiness') || ''))
   if (action === 'controls' || action === 'case') {
     if (!fields.has('confirmed')) throw Error('Confirm this update before saving.')
     if (action === 'controls') await saveControls(api, state, fields, text, principal)
@@ -442,6 +445,14 @@ async function exportFile(button, action) {
   button.disabled = true
   document.getElementById('file-error')?.remove()
   try {
+    const panel = root.querySelector('form[data-form="period"]')
+    if (current.financial && panel instanceof HTMLFormElement) {
+      const { from, to, smeId } = current.financial
+      const fields = new FormData(panel)
+      const changed = fields.get('from') !== from || fields.get('to') !== to
+      if (changed || fields.get('reportBusiness') !== (smeId || ''))
+        throw Error('Run report to apply the selected business and dates before downloading.')
+    }
     const deliver = await prepareOutput(api, current, action)
     if (page !== version) return
     if (!deliver) throw Error('The record has changed. Refresh and check it before continuing.')

@@ -145,7 +145,18 @@ export async function checkOperations(t, context) {
       assert.equal(report.totals.netKobo, updated.totals.paidKobo)
       assert.equal(report.totals.closingPrincipalKobo, updated.totals.principalOutstandingKobo)
       assert.equal(report.totals.closingChargeKobo, updated.totals.chargeOutstandingKobo)
+      const byBusiness = period(shift(a.asOf, -62), a.asOf) + '&smeId=' + b.shop.id
+      const scopedReport = await expect(a.lender, byBusiness, 200)
+      assert.equal(scopedReport.smeId, b.shop.id)
+      assert.equal(scopedReport.totals.netKobo, total)
+      assert.equal(scopedReport.totals.closingPrincipalKobo, 0)
+      assert.equal(scopedReport.loans.length, 1)
+      assert.ok(scopedReport.entries.length > 0)
+      assert.ok(scopedReport.entries.every(row => row.smeId === b.shop.id))
+      assert.ok(!JSON.stringify(scopedReport).includes(a.loan.id))
+      await expect(a.lender, byBusiness + '&smeId=' + b.shop.id, 400)
       await admin('revoke', a.reviewer.subject, b.shop.id)
+      await expect(a.lender, byBusiness, 404)
       assert.deepEqual((await read()).work, [])
       assert.deepEqual(
         (await expect(a.lender, reports, 200)).loans.map(row => row.loanId),
@@ -167,6 +178,9 @@ export async function checkOperations(t, context) {
         reports + '?from=' + today,
         reports + '?to=' + today,
         period(yesterday) + '&to=' + today,
+        period(today) + '&smeId=',
+        period(today) + '&smeId=invalid',
+        period(today) + '&other=invalid',
         period('2026-02-30'),
         period(today, yesterday),
         period(shift(today, 1)),

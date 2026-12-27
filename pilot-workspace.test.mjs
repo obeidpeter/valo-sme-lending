@@ -116,10 +116,10 @@ const statement = {
 
 test('statements contain only posted payments and approved reversals for both roles', () => {
   const text = statementText({ sme: store, loan, servicing: statement })
-  assert.match(text, /Outstanding balance  ₦310/)
-  assert.match(text, /PAY-1   ₦20/)
-  assert.match(text, /Principal ₦10   Flat charge ₦10/)
-  assert.match(text, /PAY-2   ₦5/)
+  assert.ok(text.includes('Outstanding balance  ₦310'))
+  assert.ok(text.includes('PAY-1   ₦20'))
+  assert.ok(text.includes('Principal ₦10   Flat charge ₦10'))
+  assert.ok(text.includes('PAY-2   ₦5'))
   assert.match(text, /Reversed 27 Dec 2026, 10:32 WAT/)
   assert.doesNotMatch(text, /PRIVATE|PENDING|reversal_pending|rejection/)
 })

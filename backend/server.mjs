@@ -73,11 +73,14 @@ function route(method, url) {
     const params = new URLSearchParams(query)
     const from = params.get('from')
     const to = params.get('to')
+    const business = params.get('smeId')
+    if (business !== null) requireThat(uuid.test(business))
+    const size = business === null ? 2 : 3
     requireThat(
       extra === undefined &&
-        (!query || (path === '/v1/reports' && params.size === 2 && from && to)),
+        (!query || (path === '/v1/reports' && params.size === size && from && to)),
     )
-    return { operation: path.slice(4), from, to, write: false }
+    return { operation: path.slice(4), from, to, smeId: business?.toLowerCase(), write: false }
   }
   const scoped = /^\/v1\/smes\/([^/]+)\/(?:administration|loans\/([^/]+)\/collections)$/.exec(path)
   if (scoped) {

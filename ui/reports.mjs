@@ -1,5 +1,5 @@
 // Each export uses the same dated snapshot and explicit fields as the report, never the DOM.
-import { btn, card, esc, field, form, link, table } from './widgets.mjs'
+import { btn, card, esc, field, form, link, select, table } from './widgets.mjs'
 import { amount, group, time } from './pilot-views.mjs'
 import { date } from './funding.mjs'
 import { header, metrics } from './lender-desk.mjs'
@@ -57,23 +57,55 @@ export function downloadReport(report, kind) {
   const anchor = document.createElement('a')
   const url = URL.createObjectURL(blob)
   anchor.href = url
-  anchor.download = 'valo-' + kind + '-' + report.from + '-' + report.to + '.csv'
+  const scope = report.smeId ? '-' + report.smeId.slice(0, 8) : ''
+  anchor.download = `valo-${kind}-${report.from}-${report.to}${scope}.csv`
   anchor.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
-export function reportPath(text) {
+export function reportQuery({ from, to, smeId }) {
+  const params = new URLSearchParams({ from, to })
+  if (smeId) params.set('smeId', smeId)
+  return 'reports?' + params
+}
+
+export function reportPath(text, smeId = '') {
   const from = text('from')
   const to = text('to')
   if (from > to) throw Error('Choose an end date on or after the start date.')
-  return '#/reports?' + new URLSearchParams({ from, to })
+  return '#/' + reportQuery({ from, to, smeId })
 }
 
-function period({ from, to, asOf }) {
+// Calendar days come from PostgreSQL in Lagos time. UTC arithmetic keeps
+// shortcuts stable for reviewers whose device is in a different time zone.
+function shortcuts(asOf, smeId) {
+  const first = day => day.slice(0, 8) + '01'
+  const shift = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10)
+  const previous = shift(first(asOf), -1)
+  const period = (title, from, to) =>
+    link('#/' + esc(reportQuery({ from, to, smeId })), title, 'calendar')
+  return (
+    '<div class="row report-periods">' +
+    period('Month to date', first(asOf), asOf) +
+    period('Previous month', first(previous), previous) +
+    period('Last 30 days', shift(asOf, -29), asOf) +
+    '</div>'
+  )
+}
+
+function period({ from, to, asOf, smeId }, businesses) {
   const input = (label, name, value) =>
     field(label, name, value, { type: 'date', attrs: `min="1000-01-01" max="${asOf}"` })
+  const options = businesses.map(item => [item.id, esc(item.name) + ' · ' + item.id.slice(0, 8)])
+  const scope = select(
+    'Business',
+    'reportBusiness',
+    [['', 'All assigned businesses'], ...options],
+    smeId || '',
+  )
   return card(
-    form('period', input('From', 'from', from) + input('To', 'to', to), 'Run report') +
+    form('period', scope + input('From', 'from', from) + input('To', 'to', to), 'Run report') +
+      shortcuts(asOf, smeId) +
       '<p class="small">Inclusive Lagos dates. Only simulated disbursements, reconciled receipts and completed reversals count. ' +
       'Payments use the posting date, even when received earlier.</p>',
   )
@@ -160,14 +192,17 @@ function ledger(entries) {
   )
 }
 
-export function reportsPage(report) {
-  const { from, to, totals: t, asOf, loans, entries } = report
+export function reportsPage(report, businesses = []) {
+  const { from, to, totals: t, asOf, loans, entries, smeId } = report
+  const business = businesses.find(item => item.id === smeId)
+  if (smeId && !business) throw Error('This business is no longer assigned. Return home.')
+  const label = business ? esc(business.name) + ' · ' + smeId.slice(0, 8) : 'Assigned businesses'
   return (
     header('Financial reports', asOf) +
-    period(report) +
+    period(report, businesses) +
     group(
       '<h2>' + date(from) + ' – ' + date(to) + '</h2>',
-      '<p class="small">Assigned businesses · Simulated entries · NGN</p>',
+      '<p class="small">' + label + ' · Simulated entries · NGN</p>',
     ) +
     metrics([
       ['Disbursed', amount(t.disbursedKobo), 'Principal only'],
