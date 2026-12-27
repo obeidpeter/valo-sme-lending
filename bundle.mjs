@@ -28,12 +28,24 @@ export const slim = code =>
 
 const id = file => '$' + file.replace(/\W+/g, '_')
 
+const exportLine = /^export\s+(const|let|function|async function)\s+([\w$]+)/gm
+
 // Each module becomes `const $path=(()=>{ … return {its exports} })();`, after the modules it imports.
 // given names modules that another script already holds: file → the expression that stands for its exports.
 // Those are not joined in again, so both scripts share one copy.
-export function script(entry, given = {}, joined = []) {
+// source reads a module by its path. Only the tests replace it.
+export function script(entry, given = {}, joined = [], source = read) {
   const done = new Map()
   const out = []
+  // A name that the other module does not export would be undefined in the page, and fail only when used.
+  function known(file, list, target) {
+    const has = [...source(target).matchAll(exportLine)].map(m => m[2])
+    for (const part of list.split(',')) {
+      const name = part.trim().split(/\s+as\s+/)[0]
+      if (name && !has.includes(name))
+        throw Error(`${file} imports ${name}, which ${target} does not export`)
+    }
+  }
   function add(file) {
     if (Object.hasOwn(given, file)) return given[file]
     if (done.has(file)) {
@@ -43,11 +55,11 @@ export function script(entry, given = {}, joined = []) {
     done.set(file, '')
     const from = path => relative(root, join(root, dirname(file), path))
     const names = []
-    let code = read(file)
-      .replace(
-        /^import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"][ \t]*;?/gm,
-        (_, list, path) => `const {${list.replace(/\s+as\s+/g, ':')}}=${add(from(path))};`,
-      )
+    let code = source(file)
+      .replace(/^import\s*\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"][ \t]*;?/gm, (_, list, path) => {
+        known(file, list, from(path))
+        return `const {${list.replace(/\s+as\s+/g, ':')}}=${add(from(path))};`
+      })
       .replace(
         /^import\s*\*\s*as\s+([\w$]+)\s*from\s*['"](\.[^'"]+)['"][ \t]*;?/gm,
         (_, name, path) => `const ${name}=${add(from(path))};`,
@@ -57,13 +69,10 @@ export function script(entry, given = {}, joined = []) {
         return ''
       })
     if (/^import\s/m.test(code)) throw Error('Unsupported import in ' + file)
-    code = code.replace(
-      /^export\s+(const|let|function|async function)\s+([\w$]+)/gm,
-      (_, kind, name) => {
-        names.push(name)
-        return kind + ' ' + name
-      },
-    )
+    code = code.replace(exportLine, (_, kind, name) => {
+      names.push(name)
+      return kind + ' ' + name
+    })
     if (/^export\s/m.test(code)) throw Error('Unsupported export in ' + file)
     out.push(`const ${id(file)}=(()=>{\n${slim(code)}\nreturn {${names.join(',')}}\n})();`)
     joined.push(file)

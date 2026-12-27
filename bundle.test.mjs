@@ -52,6 +52,21 @@ test('A namespace import becomes the module itself', () => {
   assert.match(code, /^const frame=\$ui_app_mjs;$/m)
 })
 
+test('The bundler refuses a name that the other module does not export', () => {
+  const files = {
+    'a.mjs': "import { one, two as other } from './b.mjs'\nexport const three = one + other\n",
+    'b.mjs': 'export const one = 1\n',
+  }
+  const build = given => script('a.mjs', given, [], f => files[f])
+  const refused = /^a\.mjs imports two, which b\.mjs does not export$/
+  assert.throws(() => build(), { message: refused })
+  // A module that the script is given, and does not join, is checked the same way.
+  assert.throws(() => build({ 'b.mjs': 'given.b' }), { message: refused })
+  files['b.mjs'] += 'export function two() {}\n'
+  assert.doesNotThrow(() => new Script(build()))
+  assert.match(build({ 'b.mjs': 'given.b' }), /^const \{ one, two:other \}=given\.b;$/m)
+})
+
 test('The two demo files share the engine and the page frame instead of each holding a copy', () => {
   const first = []
   const second = []
