@@ -5,10 +5,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import DEMO, WIDTHS, Suite, chromium, h1, open_demo, overflow, shot
 s = Suite('tour')
 FILE = DEMO.parent / 'Valo-Tour.js'
-# Keeps the scene handle for its frame counter, and offers a link from the landing page if it has none yet.
+# Keeps the scene handle for its frame counter.
 HOOK = """
 Object.defineProperty(globalThis,'ValoTour',{configurable:true,get(){},set(v){const mount=v.mount;Object.defineProperty(globalThis,'ValoTour',{value:{mount:async(...a)=>globalThis.__scene=await mount(...a)}})}})
-new MutationObserver(()=>{const m=document.querySelector('#root main');if(m&&location.hash.length<3&&!document.querySelector('#root a[href="#/tour"]'))m.insertAdjacentHTML('beforeend','<a href="#/tour">Explore the order</a>')}).observe(document,{childList:true,subtree:true})
 """
 def tour(b, path='#/tour', width=1040, height=640, scripts=(), demo=None, **options):
     c = b.new_context(viewport={'width': width, 'height': height}, **options)
@@ -109,13 +108,14 @@ with chromium() as b:
         p.context.close()
     s.check('V17 Enter on Next reaches stop 4 and focus is always on screen', not lost, lost)
     twice = []
-    for w, h in ((1440, 900), (1536, 730), (1920, 1080)):
+    for w, h, across in ((1440, 900, 30), (1536, 730, 30), (1920, 1080, 30), (390, 844, 175), (844, 390, 330)):
         p = tour(b, width=w, height=h); p.locator('[data-act="tour:next"]').scroll_into_view_if_needed(); q = p.locator('[data-act="tour:next"]').bounding_box()
-        p.mouse.dblclick(q['x'] + 30, q['y'] + q['height'] / 2, delay=40); p.wait_for_timeout(100); twice.append(said(p)); p.context.close()
-    s.check('V17 a double click on Next moves one stop', all('Choose funding' in x for x in twice), twice)
+        p.mouse.dblclick(q['x'] + min(across, q['width'] - 20), q['y'] + q['height'] / 2, delay=40); p.wait_for_timeout(100); twice.append(said(p) + str(p.locator('[data-act="tour:set:accepted:true"][aria-pressed=true]').count())); p.context.close()
+    s.check('V17 a double click on Next moves one stop', all('Choose funding' in x and x[-1] == '0' for x in twice), twice)
     cut = []
-    for w, h, calm in ((640, 360, False), (667, 375, False), (780, 360, True), (844, 390, True)):
+    for w, h, calm in ((600, 340, False), (640, 360, False), (667, 375, False), (780, 360, True), (844, 390, True)):
         p = tour(b, width=w, height=h, reduced_motion='reduce' if calm else 'no-preference'); act(p, 'next'); p.wait_for_timeout(100)
+        cut += [(w, h, 'number', n) for n in p.locator('.tour-stops li > button span').all_inner_texts() if len(n) != 2] + [(w, h, 'number split', b['height']) for b in (x.bounding_box() for x in p.locator('.tour-stops li > button span').all()) if b['height'] > 30]
         for state in ('still', 'full'):
             if state == 'full': act(p, 'full'); p.wait_for_timeout(300)
             cut += [(w, h, state, x) for x in p.evaluate("[...document.querySelectorAll('.tour-tools button')].map(e=>[e.textContent.trim(),e.getBoundingClientRect(),e.closest('.tour-stage').getBoundingClientRect()]).filter(([,r,s])=>r.right>innerWidth+1||r.left<s.left-1||r.bottom>innerHeight+1||r.top<0).map(([n,r])=>[n,Math.round(r.left),Math.round(r.right),Math.round(r.bottom)])")]
@@ -137,6 +137,12 @@ with chromium() as b:
     p = tour(b, width=820, height=1180); load(p); p.locator('.tour-view').focus()
     for _ in range(3): p.keyboard.press('ArrowRight'); rest(p)
     s.check('V17 the arrow keys go on working in a narrow window', 'Reconcile' in said(p) and p.evaluate("document.activeElement.className") == 'tour-view', said(p)); p.context.close()
+    # At 200% zoom on a small screen the picture and its focus ring stay in view.
+    p = tour(b, width=512, height=384); load(p); p.locator('.tour-view').focus(); away = []
+    for _ in range(3):
+        p.keyboard.press('ArrowRight'); rest(p); x = p.locator('.tour-view').bounding_box()
+        if x['y'] + x['height'] <= 40 or x['y'] >= 384 - 40: away.append(x)
+    s.check('V10 arrow keys keep the focused scene on a very small screen', not away, away); p.context.close()
     # ---- The scene ----
     p = tour(b); load(p)
     s.check('V17 scene loads after consent from one local file', len(p.files) == 1 and not p.sent, p.files + p.sent)

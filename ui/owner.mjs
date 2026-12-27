@@ -86,9 +86,8 @@ const returned=()=>{
 }
 // A reply from Operations is news, so it sits above the next step.
 function news(){
-  const t=returned()||app.state.tickets.findLast(t=>/Answered|Resolved/.test(t.status)&&t.kind!=='return')
-  if(t?.kind==='return')return tell('Operations returned your last order.',esc(t.answer)+' Correct it, then share it again.','bad')
-  return t?tell(`${ticketNo(t)} is ${t.status.toLowerCase()}.`,`${outcomes[t.outcome||'answered']} <a href="#/app/support">Read the reply</a>`):''
+  const back=returned(),t=app.state.tickets.findLast(t=>/Answered|Resolved/.test(t.status)&&t.kind!=='return')
+  return (back?tell('Operations returned your last order.',esc(back.answer)+' Correct it, then share it again.','bad'):'')+(t?tell(`${ticketNo(t)} is ${t.status.toLowerCase()}.`,`${outcomes[t.outcome||'answered']} <a href="#/app/support">Read the reply</a>`):'')
 }
 function order(){
   const s=app.state,a=s.case,title=app.next.title,o=s.org
@@ -107,7 +106,7 @@ function order(){
 
 // Shop
 const blank=(title,sub,...go)=>({title,sub,body:open(...go)})
-const saveShop=({name,market,reg})=>app.act({action:'profile',name,market,reg},{note:'Sample shop saved',go:'order'})
+const saveShop=({name,market,reg})=>app.act({action:'profile',name:words(name,'name'),market:words(market,'market'),reg},{note:'Sample shop saved',go:'order'})
 function profile(){
   const o=app.state.org||{}
   if(app.state.case)return blank('Your sample shop',esc(o.name)+'. You cannot change the shop while an order is open.','order','Back to my order')
@@ -168,7 +167,7 @@ function apply(){
   if(!s.org)return blank('Add a sample shop first','An order needs a fictional shop.','profile','Add a sample shop')
   if(stop)return {title:'This statement cannot support a request',sub:'This is a rule applied to sample figures. It is not a lender’s decision.',body:stack(stop,box('How the limit was reached',sums(pair('Median adjusted receipts',ng(c.inflow*100)),steps(c),pair('Your limit',ng(c.max),'bad'))+open('cash','Check the statement')))}
   // A changed or returned order opens with the owner's own figures.
-  const back=returned()?.file,o=last?.reg===s.org.reg&&last||back?.reg===s.org.reg&&{...noOrder,...back},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
+  const back=returned()?.file,o=last?.reg===s.org.reg&&last||(back?.reg===s.org.reg||back?.shop===s.org.name)&&{...noOrder,...back},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
   return {title:'Start your stock order',sub:esc(s.org.name)+' · Use invented figures only.',body:wide(card(form('ownApply',money('Order value','amount',typed(sum),{hint:`From ${ng(minAmount)} to ${ng(c.max)}. You borrow this amount.`})
     +field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{hint:'Use invented details.',attrs:limit(120)})
     +orderFields(o||{sales:part(1.12),costs:part(.04),saleDay:45})
@@ -227,7 +226,7 @@ function payments(){
   const s=app.state,a=s.case,m=s.stats,o=m.overdue,n=o.count
   if(!a?.funded)return blank('Payments','Payments appear here after a lender releases the sample funds.','order','Back to my order')
   const p=m.plan.find(p=>p.open),got=a.receipts||[],bank=users[a.chosen].name
-  const receipts=got.length?sheet('Receipts',['Reference','Received','Amount','Interest','Principal'],got.map(r=>[written(r.ref),date(r.day),...exact(r.amount,r.interest,r.principal)])):''
+  const receipts=got.length?sheet('Receipts',['Reference','Received','Amount','Interest','Principal'],got.map(r=>[written(r.ref),date(r.day),...exact(r.amount,r.interest,r.principal)]),'','five'):''
   if(!p)return {title:app.next.title,sub:`You repaid ${ng(m.paid)} to ${bank}.`,body:stack(tell('Settled.','The balance is ₦0. Nothing more is due.','good'),receipts)}
   const [rows,words]=split(typed(p.open))
   return {title:n?app.next.title:'Payments',sub:`${bank} · Today is ${date(s.day)}. ${n?'The oldest payment is settled first.':'Nothing is overdue.'}`,body:stack(past(),m.disputes?tell('You have an open payment query.','The balance stays the same until Operations matches the payment. <a href="#/app/support">See the query</a>'):'',
@@ -260,6 +259,7 @@ const sure={
   cancel:['Cancel your acceptance?','No sample funds have moved, so there is nothing to repay. Open quotes become available again.','Cancel my acceptance']
 }
 app.use({
+  leave(all){if(all){last=null;shock=10}},
   pages:{sme:{order,cash,apply,loan,payments,support,profile}},
   actions:{
     ownShop:i=>saveShop(businesses[i]),

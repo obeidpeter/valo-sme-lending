@@ -71,6 +71,6 @@ export const lender=k=>`<span class="lender"><span class="mark ${k}">${ico(k,18)
 // Monthly bars with the figure inside each bar. The matching table carries the same numbers for everyone else.
 export const bars=(rows)=>{
   const c=assess(rows),max=Math.max(...c.sales,1)
-  return `<div class="bars" role="img" aria-label="Adjusted receipts by month. ${c.sales.map((v,i)=>months[i]+' '+ng(v*100)).join(', ')}.">${c.sales.map((v,i)=>`<div><i style="height:${Math.max(26,Math.round(118*v/max))}px"><b>${(v/1e6).toFixed(1)}m</b></i><span>${months[i]}</span></div>`).join('')}</div>`
+  return `<div class="bars" role="img" aria-label="Adjusted receipts by month. ${c.sales.map((v,i)=>months[i]+' '+ng(v*100)).join(', ')}.">${c.sales.map((v,i)=>`<div><i style="height:${Math.max(26,Math.round(118*v/max))}px"><b>${(v/1e6).toFixed(v<1e8?1:0)}m</b></i><span>${months[i]}</span></div>`).join('')}</div>`
 }
 export const crumbs=(...parts)=>`<p class="crumbs">${parts.filter(Boolean).map(p=>`<span>${p}</span>`).join('<i aria-hidden="true">·</i>')}</p>`

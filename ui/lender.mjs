@@ -123,7 +123,7 @@ function collections(){
     !m.claim?'':fell?panel('The claim stays open',`<p>${m.loss?'A write-off changes the accounts, not the debt.':'No loss is booked. Operations can now review a write-off.'} The buyer still owes ${ng(m.claim)}, and each payment reduces it.</p>${pairs(pair('Principal written off',ng(m.loss)),pair('Principal recovered since',ng(m.recovered)))}`)
       :late>=90?panel('Record a default',`<p>The oldest payment is ${late} days late. A default is your decision. It does not change the debt or book a loss.</p>${form('lenddefault',reason('Reason','cause','Say what you checked.')+(m.disputes?tick('I have checked the open payment query with Operations.','reviewed'):''),'Record a default',{kind:'danger'})}`)
       :late?panel('Too early for a default',`<p>A payment must be at least 90 days late. The oldest is ${late} days late.</p>`):'',
-    !got.length?'':sheet('Receipts',['Reference','Date','Interest','Principal','Received'],got.map(r=>[`<p>${esc(r.ref)}</p>`,date(r.day),ng(r.interest),ng(r.principal),ng(r.amount)]),'',{foot:['Total','',ng(m.earned),ng(m.paid-m.earned),ng(m.paid)]}),fell?record():'')
+    !got.length?'':sheet('Receipts',['Reference','Date','Interest','Principal','Received'],got.map(r=>[`<p>${esc(r.ref)}</p>`,date(r.day),ng(r.interest),ng(r.principal),ng(r.amount)]),'',{foot:['Total','',ng(m.earned),ng(m.paid-m.earned),ng(m.paid)]},'lend-wide five'),fell?record():'')
 }
 let checks='',speak
 app.use({

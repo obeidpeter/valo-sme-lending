@@ -88,7 +88,7 @@ test('V06 each statement remedy fixes the row it names',()=>{
  assert.deepEqual(at(2,x=>x.replace(/,\d+/,',')),[[3,'Enter 0 if there is nothing to record.']])
  for(const f of [x=>x.replaceAll(',','\t'),x=>x.replaceAll(',',';'),x=>x.split(',').map(y=>'"'+y+'"').join()])assert.match(at(0,f)[0][1],/Put one comma between amounts/)
  assert.match(at(0,x=>x.replace('Jul','July'))[0][1],/Write the month as Jul/)
- assert.deepEqual(at(3,x=>x.replace('Oct','Nov')),[[4,'If this row is for Oct, start it with Oct and a comma.']])
+ assert.deepEqual(at(3,x=>x.replace('Oct','Nov')),[[4,'If this row is for Oct, start it with Oct and a comma. If not, delete this row.']])
  assert.equal(one(Array(500).fill('')
   .concat('x')).length,1)
  assert.deepEqual(readStatement('\uFEFF'+good.join('\r\n')+'\r\n\r\n').rows,sample)
@@ -293,13 +293,31 @@ test('V06 rows in the wrong place are moved, never deleted',()=>{
  assert.deepEqual(read(['','Month,Gross',...good]).errors.map(e=>[e.line,e.fix]),[[1,'Delete it.'],[2,'Delete it.']])
  // Dates or bare figures in place of a month name get the name to write.
  for(const f of [(x,i)=>`2026-${String(i+7).padStart(2,'0')},`+x.slice(4),x=>x.slice(4)]){
-  const {errors}=read(good.map(f));assert.deepEqual(errors.map(e=>e.fix),names.map(m=>`If this row is for ${m}, start it with ${m} and a comma.`))
+  const {errors}=read(good.map(f));assert.deepEqual(errors.map(e=>e.fix),names.map(m=>`Start it with ${m}, or the month it is for, and a comma. If it is not for a missing month, delete this row.`))
  }
+})
+test('V06 a row that may hold a missing month is never simply deleted',()=>{
+ const names=['Jul','Aug','Sep','Oct','Nov','Dec'],good=sample.map((r,i)=>names[i]+','+r.join(',')),read=l=>readStatement(l.join('\n')).errors
+ const row=m=>good[names.indexOf(m)],as=(m,label)=>row(m).replace(m,label),at=(l,n)=>read(l).find(e=>e.line===n).fix
+ // Two months swapped, plus one more fault: a month that appears once is never called a repeat.
+ const extra=[l=>[...l,'Total,34000000,1200000,600000,300000,900000,18000000,1200000'],l=>['',...l],l=>['Jun,5000000,0,0,0,0,3000000,0',...l],l=>[l[2],...l]]
+ for(let a=0;a<6;a++)for(let b=a+1;b<6;b++)for(const add of extra){
+  const l=[...good];[l[a],l[b]]=[l[b],l[a]];const list=add(l),count=i=>list.filter(x=>x.slice(0,3)===list[i].slice(0,3)).length
+  for(const e of read(list)){
+   if(/twice/.test(e.problem))assert.equal(list[e.fix.match(/in row (\d+)/)[1]-1].slice(0,3),list[e.line-1].slice(0,3))
+   if(/delete this row/i.test(e.fix)&&names.includes(list[e.line-1].slice(0,3)))assert.equal(count(e.line-1),2,list.join('\n'))
+  }
+ }
+ const either=(m,then='delete this row.')=>`If this row is for ${m}, start it with ${m.includes(' or ')?'that month':m} and a comma. If not, ${then}`
+ assert.equal(at([...good.slice(0,4),row('Oct'),as('Nov','11/2026'),row('Dec')],6),either('Nov'))
+ assert.equal(at([row('Jul'),row('Aug'),row('Aug'),...good.slice(3)],3),either('Sep'))
+ assert.equal(at([...good.slice(0,4),row('Dec'),as('Nov','2026-11')],6),either('Nov'))
+ assert.equal(at([row('Jul'),row('Aug'),as('Oct','2026-10'),row('Nov'),row('Dec')],3),either('Sep or Oct'))
 })
 test('V01 a typed email address or long number is refused in every free text',()=>{
  const s=seed('review'),no=/Use invented details only/
- for(const reason of ['Write to ada@shop.example','Call 0803 123 4567 today','Account 0123456789','Pay 0803-123-4567','Call (0803) 123 4567','0803.123.4567','0803/123/4567','+234 (0) 803 123 4567','4111.1111.1111.1111','０８０３１２３４５６７','0803\u00a0123\u00a04567'])assert.throws(()=>edit(s,'cedar','request',{reason}),no,reason)
- for(const reason of ['Send invoice 2027-014 for ₦2,000,000','Missed on 2027-01-31 2027-03-02','Due 31/01/2027 and 2/3/2027 at 12:30','₦2,000,000 and ₦2,180,000.00'])edit(s,'cedar','request',{reason})
+ for(const reason of ['Write to ada@shop.example','Call 0803 123 4567 today','Account 0123456789','Pay 0803-123-4567','Call (0803) 123 4567','0803.123.4567','0803/123/4567','+234 (0) 803 123 4567','4111.1111.1111.1111','ada @ example.com please','ada(at)example.com','0123 456 789','0803,123,4567','0803:123:4567','0803\u200b123\u200b4567','+234 803 123 4567','4111 1111 1111 1111','０８０３１２３４５６７','0803\u00a0123\u00a04567'])assert.throws(()=>edit(s,'cedar','request',{reason}),no,reason)
+ for(const reason of ['Send invoice 2027-014 for ₦2,000,000','Missed on 2027-01-31 2027-03-02','Due 31/01/2027 and 2/3/2027 at 12:30','₦2,000,000 and ₦2,180,000.00','I paid 31.01.2027 - 02.03.2027, both missing','Paid 60000.00 666666.67 on 31/01/2027','2027/01/31 2027/03/02','31/01/27 02/03/27','Sales 5 300 000 - 3 000 000','50 bags @ 12000. Thanks','0, 100,000, 200,000 and 0.50','DEMO-0048 200000','Cartons by month: 12/15/18/20/22/25','Paid 2.000.000 (2027)','2027/01/15 - 100000','Ref 20270115/001'])edit(s,'cedar','request',{reason})
  for(const ref of ['REC-20270302-01','REC-101'])edit(seed('active'),'sme','payment',{ref,amount:100})
 })
 test('V02 one lender can still reply while the other lender’s quote is on hold',()=>{
@@ -315,6 +333,6 @@ test('V02 saving the same figures again never tells a lender that the order chan
 test('V07 a returned order keeps its figures for the owner alone',()=>{
  let s=edit(seed('draft'),'sme','apply',{purpose:'Restock lamps',amount:naira(1.5e6),selected:['grove'],consent:true,sales:naira(1.9e6),costs:naira(5e4),saleDay:60})
  s=edit(s,'ops','return',{reason:'Check the shop name'})
- assert.deepEqual(project(s,'sme').tickets.at(-1).file,{amount:naira(1.5e6),purpose:'Restock lamps',sales:naira(1.9e6),costs:naira(5e4),saleDay:60,selected:['grove'],reg:'DEMO-2048'})
+ assert.deepEqual(project(s,'sme').tickets.at(-1).file,{amount:naira(1.5e6),purpose:'Restock lamps',sales:naira(1.9e6),costs:naira(5e4),saleDay:60,selected:['grove'],reg:'DEMO-2048',shop:'Wuse Stockroom'})
  for(const k of ['ops','cedar','grove','fund'])assert.ok(!JSON.stringify(project(s,k)).includes('Restock lamps'),k)
 })

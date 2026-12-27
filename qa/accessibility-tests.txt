@@ -3,6 +3,9 @@ axe-core 4.10.3 with the WCAG 2.2 A and AA rules, plus contrast, target, text si
 
 PASS V10 no word or amount is split, and nothing spills, from 320 to 1440 px
 PASS V10 the longest text and largest figures split and spill nothing
+PASS V10 the labels of the largest monthly bars stay apart at 320 px
+PASS V10 Close stays 44 px wide beside a long title at 320 px
+PASS V10 the first column lines up with its heading
 PASS V10 the lab shows whole amounts at 320 px
 PASS V10 axe home 1440
 PASS V10 control contrast home 1440
@@ -290,7 +293,7 @@ PASS V10 a chosen tab or chip stays readable under the pointer 1440
 PASS V10 Escape returns focus to the button that opened the dialog 1440
 PASS V10 keyboard focus is always on screen after an action 1440
 PASS V10 closing a dialog keeps the control and the place on the page 1440
-accessibility: 289 passed, 0 failed
+accessibility: 292 passed, 0 failed
 
 PASS V10 axe home 390
 PASS V10 control contrast home 390

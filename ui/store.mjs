@@ -14,9 +14,9 @@ const blank=()=>({format:3,slots:{}})
 const usable=s=>{
   try{
     const f=s.full,a=f.case,whole=(...x)=>x.every(Number.isSafeInteger)
-    if(!s.rev||!whole(f.day,f.version)||Math.abs(f.day)>1e5||!['paused','tickets','audit','journal','rows','selected'].every(k=>Array.isArray(f[k]))||!f.audit.every(x=>Object.hasOwn(users,x.actor)))return false
+    if(!s.rev||!whole(f.day,f.version)||Math.abs(f.day)>1e5||!['paused','tickets','audit','journal','rows','selected'].every(k=>Array.isArray(f[k]))||!f.audit.every(x=>Object.hasOwn(users,x.actor))||f.rows.length!==6||!f.rows.every(r=>r.length===7&&whole(...r)))return false
     if(/[<>]/.test(JSON.stringify(s)))return false // No form accepts these signs.
-    if(a&&!(whole(a.amount,a.inputs,a.paid)&&(!a.order||whole(a.order.sales,a.order.costs,a.order.saleDay))&&a.amount>=minAmount&&Object.values(a.offers).every(o=>whole(o.amount,o.bps,o.total,o.charge,o.day)&&o.instalments.length===3&&o.instalments.every(i=>whole(i.day,i.amount,i.interest)))&&(a.chosen?a.offers[a.chosen]:!a.funded&&a.status!=='Accepted')))return false
+    if(a&&!(f.org?.name&&(a.receipts||[]).every(r=>r.ref&&whole(r.day,r.amount,r.principal,r.interest))&&whole(a.amount,a.inputs,a.paid)&&(!a.order||whole(a.order.sales,a.order.costs,a.order.saleDay))&&a.amount>=minAmount&&Object.values(a.offers).every(o=>whole(o.amount,o.bps,o.total,o.charge,o.day)&&o.instalments.length===3&&o.instalments.every(i=>whole(i.day,i.amount,i.interest)))&&(a.chosen?a.offers[a.chosen]:!a.funded&&a.status!=='Accepted')))return false
     summary(s.full);for(const role of Object.keys(users))next(project(s.full,role))
     return true
   }catch{return false}

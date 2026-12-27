@@ -114,6 +114,18 @@ def journey(b):
         sme.locator('#f-account').wait_for(); t = body(sme); sign(sme, who)
         if not n: s.check('S11 after an ended session the same account finds its page and its words', 'with the words you typed' in t and sme.locator('#f-text').input_value() == 'When is the first payment due?' and sme.input_value('#f-kind') == 'other', (t[-300:], h1(sme)))
         else: s.check('S11 another account finds neither', 'first payment due' not in sme.content() and 'Grove Credit' in sme.locator('.who').inner_text() and sme.locator('#f-text').count() == 0, h1(sme))
+    # Back to the sign-in page, over a session that is still open.
+    p = sme.context.new_page(); p.set_default_timeout(6000); p.problems = []; p.goto(URL); p.locator('.work').wait_for(); press(p, 'signout'); sign(p, 'sme'); go(p, 'loan'); press(p, 'ownReview:cedar'); p.locator('#modal[open]').wait_for(); p.keyboard.press('Escape')
+    p.evaluate("location.hash = '#/'"); p.locator('#f-account').wait_for(); p.fill('#f-account', 'sme'); p.fill('#f-pass', 'wrong-word'); send(p, 'login'); p.locator('.error:visible,.wrong').first.wait_for(); t = body(p)
+    s.check('V04 a wrong password is called wrong, also over an open session', 'Check your account and password' in t and 'session has ended' not in t, t[-300:])
+    sign(p, 'sme'); s.check('V04 the right password then opens the workspace', p.locator('.work').count() == 1 and 'Sign in' not in h1(p), h1(p))
+    # An older page finds out about the ended session only when it reloads.
+    go(p, 'loan'); p.fill('#f-sales', '2,111,000'); press(ops, 'close') if ops.locator('#modal[open]').count() else None; fresh(ops, 'access')
+    for _ in range(2): press(ops, 'ops-access:grove'); press(ops, 'ops-set:grove'); ops.locator('#modal[open]').wait_for(state='detached'); ops.wait_for_timeout(100)
+    p.evaluate("dispatchEvent(new Event('focus'))"); p.wait_for_timeout(300); older = p.locator('[data-act="reload"]:visible').count(); p.context.clear_cookies(); press(p, 'reload') if older else p.evaluate("dispatchEvent(new Event('focus'))")
+    p.locator('#f-account').wait_for(); t = body(p); sign(p, 'sme'); s.check('S11 Reload after an ended session says so, and returns to the same page and words', 'session has ended' in t and 'saved on this device' not in t and p.locator('#f-sales').count() == 1 and p.input_value('#f-sales') == '2,111,000', (older, t[-250:], h1(p)))
+    press(p, 'ownReview:cedar'); p.locator('#modal[open]').wait_for(); p.keyboard.press('Escape'); press(p, 'signout'); sign(p, 'grove')
+    s.check('V07 the page source keeps no dialog of the previous account', '2,180,000' not in p.locator('#modal').inner_html() and not p.problems, p.locator('#modal').inner_html()[:200]); p.close(); fresh(sme, 'order')
     # A pause by Operations holds up every role, and each one says so.
     press(ops, 'close') if ops.locator('#modal[open]').count() else None; fresh(ops, 'access'); press(ops, 'ops-access:sme'); press(ops, 'ops-set:sme'); ops.locator('#modal[open]').wait_for(state='detached'); fresh(cedar, 'queue')
     s.check('V05 a lender waiting for a paused owner waits for Operations', 'Waiting for Operations' in main(cedar), main(cedar)[:300]); press(ops, 'ops-access:sme'); press(ops, 'ops-set:sme'); ops.locator('#modal[open]').wait_for(state='detached')

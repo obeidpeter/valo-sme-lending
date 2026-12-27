@@ -71,13 +71,13 @@ def whole(b):
     del broken[:]
     def wide(page, label):
         page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
-        for w in (*range(320, 640, 32), *range(640, 760, 12), *range(760, 1441, 32), 1024, 1200, 1210):
+        for w in (*range(320, 640, 32), *range(640, 760, 12), *range(760, 1441, 32), 908, 920, 1024, 1200, 1210):
             page.set_viewport_size({'width': w, 'height': 900}); x = page.evaluate(WHOLE)
             if x or overflow(page) > 0: broken.append((label, w, x[:3], overflow(page)))
         page.set_viewport_size({'width': 1440, 'height': 900})
     page = open_demo(b, reduced_motion='reduce')
     for path in ('triage', 'facilities'): page.evaluate("p => { location.hash = '#/library/' + p }", path); page.wait_for_timeout(100); wide(page, path)
-    page.evaluate("location.hash = ''"); page.locator('.land-foot').wait_for(); enter(page, stage='late'); go(page, 'support')
+    page.evaluate("location.hash = ''"); page.locator('.land-foot').wait_for(); wide(page, 'landing'); enter(page, stage='late'); go(page, 'support')
     page.fill('#f-ref', 'TRANSFER' * 5 + 'ACCOU'); page.fill('#f-amount', '9,999,999.99'); page.fill('#f-text', 'W' * 200); page.locator('form[data-form="ownTicket"] [type=submit]').click(); page.wait_for_timeout(150); wide(page, 'owner query')
     role(page, 'ops'); wide(page, 'exception queue'); go(page, 'complaints')
     for _ in range(2): page.locator('.now button').first.click(); page.wait_for_timeout(120)
@@ -88,6 +88,15 @@ def whole(b):
     role(page, 'cedar'); go(page, 'offers'); wide(page, 'price with kobo'); page.fill('#f-reason', 'Warehouse receipts and transportation costs reviewed.'); page.locator('[name=reviewed]').check(); page.locator('form[data-form="lendoffer"] [type=submit]').click(); page.wait_for_timeout(150); wide(page, 'decision record')
     role(page, 'sme'); go(page, 'loan'); page.fill('#f-sales', '999999999.99'); wide(page, 'largest sales'); page.context.close()
     s.check('V10 the longest text and largest figures split and spill nothing', not broken, broken)
+    # The largest receipts, and every dialog's Close button, on a narrow phone.
+    page = open_demo(b, 320, 800, reduced_motion='reduce'); page.locator('[data-act="landmethod"]').click(); small = [page.locator('#modal .icon').bounding_box()['width']]; page.keyboard.press('Escape'); enter(page, stage='draft'); go(page, 'cash')
+    page.locator('[data-act="ownEdit"]').click(); small.append(page.locator('#modal .icon').bounding_box()['width']); page.evaluate("x => { document.querySelector('#f-csv').value = x }", '\n'.join(m + ',1000000000,0,0,0,0,300000000,0' for m in ('Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'))); page.wait_for_timeout(560); page.locator('#modal [type=submit]').click(); page.wait_for_timeout(200)
+    over = page.evaluate("[...document.querySelectorAll('.bars')].filter(x => x.checkVisibility()).map(x => [...x.querySelectorAll('b')].map(b => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect() }).some((r, i, a) => i && r.left < a[i - 1].right))")
+    s.check('V10 the labels of the largest monthly bars stay apart at 320 px', over and not any(over), over)
+    page.evaluate("location.hash = '#/app/order'"); sample(page, 'offers'); go(page, 'loan'); page.locator('main [data-act="ownReview:cedar"]:visible').first.click(); small.append(page.locator('#modal .icon').bounding_box()['width']); page.context.close()
+    s.check('V10 Close stays 44 px wide beside a long title at 320 px', min(small) >= 44, small)
+    page = open_demo(b, 680, 900); page.evaluate("location.hash = '#/library/facilities'"); page.wait_for_timeout(120)
+    s.check('V10 the first column lines up with its heading', page.evaluate("[...document.querySelectorAll('.card')].filter(c => c.querySelector('h2') && c.querySelector('.table td')).every(c => { const x = e => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft); return Math.abs(x(c.querySelector('.table td,.table tbody th')) - x(c.querySelector('h2'))) < 2 })")); page.context.close()
     lab = b.new_context(viewport={'width': 320, 'height': 800}).new_page(); lab.goto((ROOT / 'ethereum/Valo-Ethereum-Lab.html').as_uri()); lab.wait_for_timeout(300)
     s.check('V10 the lab shows whole amounts at 320 px', lab.evaluate("[...document.querySelectorAll('.stat dd')].every(e => e.getClientRects().length === 1 && e.offsetHeight < 34)") and overflow(lab) <= 0, lab.locator('.stats').inner_text()); lab.context.close()
 with chromium() as b:

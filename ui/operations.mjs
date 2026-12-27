@@ -116,6 +116,7 @@ function access(){
   ${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo?'this example':'the case for all five accounts'}, with its tickets, journal and audit trail. ${demo?'Nothing from it is kept.':'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`,'mint')}</div>`}
 }
 app.use({
+  leave(all){if(all)draft={}},
   pages:{ops:{queue,verification,complaints,reconciliation,access}},
   actions:{
     'ops-do'(arg){

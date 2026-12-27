@@ -69,7 +69,9 @@ app.use({
     keep(el,ev){
       if(ev.type==='input')return
       try{store.remember(el.checked)}catch(e){return app.fail(e)}finally{el.checked=store.remembered}
-      app.stale=false;app.state=show();app.render({keep:true})
+      // Coming from an older copy, only typed words stay. Untouched fields and confirmations follow the newest one.
+      const words=app.stale&&app.unsent()
+      app.stale=false;app.state=show();app.render({keep:!words}).then(()=>{if(words)app.retype(words)})
       app.say(store.remembered?'Saved on this device':'No longer saved on this device')
       el.closest('section').querySelector('.small').textContent=store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'
     }
@@ -77,7 +79,10 @@ app.use({
   actions:{
     controls,
     persona(role){
-      if(app.stale&&app.stale!=='cleared'){store.reload();app.stale=false} // The next role opens the latest copy.
+      if(app.stale&&app.stale!=='cleared'){
+        store.reload();app.stale=false // The next role opens the latest copy.
+        if(!store.has(visit.slot)){app.leave();app.close(false);app.say('This example is no longer saved on this device');return app.go('login')}
+      }
       visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)
     },
     sample(stage){
@@ -92,8 +97,9 @@ app.use({
 async function load(stage){
   const p=store.profile(visit.slot)||{},shop=businesses.find(b=>b.name===p.shop)||businesses[0]
   store.create(visit.slot,{full:seed(stage,shop),profile:{...p,stage},at:now(),replace:true})
-  app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
+  app.fresh();app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
 }
+const saved=/^(clear|login|register|data)$/ // Pages that say what is saved
 addEventListener('storage',ev=>{
   if(ev.key!==KEY&&ev.key!==null)return
   const view=app.route?.view,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
@@ -101,7 +107,7 @@ addEventListener('storage',ev=>{
     // With an older copy in hand, keep it. Start fresh then still refuses to replace a decision this page never showed.
     if(view==='clear'||cleared||ev.newValue===null||!store.list().length)store.reload()
     // These pages say what is saved, so they follow at once. Choices already made on them stay.
-    return /^(clear|login|register|data)$/.test(view)?app.render({keep:true}):undefined
+    return saved.test(view)?app.render({keep:true}):undefined
   }
   const was=store.status
   if(store.changed(visit.slot,cleared)&&cleared){app.stale='cleared';app.close(false)}
@@ -109,11 +115,12 @@ addEventListener('storage',ev=>{
   const latest=app.stale&&!cleared&&menus[visit.role].label==='Lender'&&app.state.case&&store.latest(visit.slot)
   if(latest&&!project(latest,visit.role).case){
     store.reload();app.stale=false;app.cache={};app.state=show();app.close(false)
-    if(view!=='app')return
+    if(view!=='app')return saved.test(view)?app.render({keep:true}):undefined
     app.say('Another tab changed this example. This file is no longer open to you.')
     return app.render({moved:true})
   }
-  if(view==='clear'||(app.stale||store.status!==was)&&view==='app')app.render({keep:true})
+  if(app.stale==='cleared'&&saved.test(view))host.reload() // Nothing is left to return to, so these pages must not offer it.
+  if(saved.test(view)||(app.stale||store.status!==was)&&view==='app')app.render({keep:true})
 })
 // A page brought back by the Back button may hold an older copy.
 addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})

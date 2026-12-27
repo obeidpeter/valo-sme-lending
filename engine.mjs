@@ -31,8 +31,11 @@ export function check(ok,msg='Action unavailable',status=400) {
 function requireRole(ok){check(ok,'Permission denied',403)}
 // Everything here is invented, so an email address or a phone, bank or identity number has no place in it. Dates are fine.
 export const contact=s=>{
-  const t=String(s).normalize('NFKC').replace(/\b(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b|\b(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])\/(19|20)\d\d\b/g,'date')
-  return /\S@\S|\d{10}|(\d[\s().\/_\p{Pd}]*){11}/u.test(t)
+  const t=String(s).normalize('NFKC').replace(/\p{Cf}/gu,'')
+    .replace(/(?<![\d.\/-])((19|20)\d\d([-.\/])(0?[1-9]|1[0-2])\3(0?[1-9]|[12]\d|3[01])|(0?[1-9]|[12]\d|3[01])([-.\/])(0?[1-9]|1[0-2])\7((19|20)?\d\d))(?![.\/-]?\d)/g,'date')
+    .replace(/(?<![\d.])[1-9]\d{0,8}\.\d\d(?!\.?\d)|(?<![+\d] ?)[1-9]\d{0,2}( \d{3}){1,2}(?![ \p{Pd}]?\d)/gu,'amount')
+  // An address. Then ten digits in a row, eleven in groups, sixteen in fours, a mobile number with any marks between, or an account number that starts with 0.
+  return /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t)||/\d{10}|(\d[\s()_\p{Pd}]*){11}|(\d{4}[.,\/]){3}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01]([\s.,:;()\/_\p{Pd}]*\d){8}|(?<![\p{L}\p{Pd}\d.,])0([\s\p{Pd}]?\d){9}/u.test(t)
 }
 function line(s,n=120){
   check(typeof s==='string'&&s.trim().length>1&&s.length<=n&&!/[<>\x00-\x1f]/.test(s),'Enter a short, plain-text description.')
@@ -69,8 +72,8 @@ export function readStatement(text) {
   const word=x=>(x.trim().replace(/^["']/,'').match(/^[a-z]+/i)?.[0]||'').slice(0,3).toLowerCase()
   const named=lines.map(x=>months.findIndex(m=>word(x)===m.toLowerCase())),empty=lines.map(x=>!x.trim())
   // Lines the rows up with the six months at the lowest cost. A row in its place costs nothing. Leaving out a row or a month costs 1.
-  // A row stands for another month only when it is empty, or has no month name of its own, or repeats one.
-  const fit=(i,j)=>named[i]===j?0:named[i]<0?(empty[i]||/\d/.test(lines[i])?1.5:9):named.filter(x=>x===named[i]).length>1?1.5:9
+  // A row stands for another month only when no row names that month, and the row is empty, has no month name or repeats one.
+  const fit=(i,j)=>named[i]===j?0:named.includes(j)?9:named[i]<0?(empty[i]||/\d/.test(lines[i])?1.5:9):named.filter(x=>x===named[i]).length>1?1.5:9
   const cost=[...lines,''].map((_,i)=>[0,0,0,0,0,0,count-i]),at=[],home=[]
   cost[count]=[6,5,4,3,2,1,0]
   for(let i=count-1;i>=0;i--)for(let j=5;j>=0;j--)cost[i][j]=Math.min(fit(i,j)+cost[i+1][j+1],1+cost[i+1][j],1+cost[i][j+1])
@@ -78,17 +81,25 @@ export function readStatement(text) {
     if(fit(i,j)+cost[i+1][j+1]===cost[i][j]){home[j]=i;at[i++]=j++}else if(1+cost[i+1][j]===cost[i][j])i++;else j++
   }
   const placed=[...home] // Rows already in their place
+  // A row with figures may hold a month that no row names, so it is never simply deleted.
+  const lost=months.filter((_,j)=>!named.includes(j))
+  const unless=(fix,first=lost[0])=>{
+    if(!lost.length)return fix
+    const last=fix[0].toLowerCase()+fix.slice(1)
+    if(lost.length>2)return 'Start it with '+first+', or the month it is for, and a comma. If it is not for a missing month, '+last
+    return 'If this row is for '+lost.join(' or ')+', start it with '+(lost[1]?'that month':first)+' and a comma. If not, '+last
+  }
   lines.forEach((full,i)=>{
     const raw=full.trim(),n=i+1,own=named[i],mine=months[own],month=months[at[i]]??mine,[mo,...cells]=raw.split(',').map(x=>x.trim()),found='“'+mo.slice(0,12)+'”'
     if(at[i]===undefined){
       if(!raw)return say(n,'Empty line','This line has no figures.','Delete it.')
-      if(own<0)return /\d/.test(raw)?say(n,'Extra',found+' is not one of the six months.','Delete this row.'):say(n,'Heading','This line has no figures.','Delete it.')
-      if(home[own]!==undefined)return say(n,mine,'This month is listed twice.','Keep the right figures in row '+(home[own]+1)+' and delete this row.')
+      if(own<0)return /\d/.test(raw)?say(n,'Extra',found+' is not one of the six months.',unless('Delete this row.')):say(n,'Heading','This line has no figures.','Delete it.')
+      if(home[own]!==undefined)return say(n,mine,'This month is listed twice.',unless('Keep the right figures in row '+(home[own]+1)+' and delete this row.'))
       home[own]=i
       return say(n,mine,'This row is out of order.',own?own<5?'Move it between '+months[own-1]+' and '+months[own+1]+'.':'Move it to the end, below Nov.':'Move it to the top, above Aug.')
     }
     if(!raw)return say(n,month,'This row is empty.','Add '+month+' followed by 7 amounts.')
-    if(own!==at[i])return say(n,month,'Expected '+month+' but found '+found+'.','If this row is for '+month+', start it with '+month+' and a comma.')
+    if(own!==at[i])return say(n,month,'Expected '+month+' but found '+found+'.',unless('Delete this row.',month))
     if(/[\t;"']/.test(raw))return say(n,month,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
     if(mo!==month)return say(n,month,'Expected '+month+' but found '+found+'.','Write the month as '+month+', followed by a comma.')
     if(cells.length!==7)return say(n,month,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
@@ -284,7 +295,7 @@ export function change(previous,actor,d,at=null) {
       a.status='Review';event='Business verified for demo';break
     case 'return':
       requireRole(op&&a?.status==='Verification')
-      {const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';t.file={amount:a.amount,purpose:a.purpose,...a.order,selected:s.selected,reg:s.org.reg};note(t,'Returned with a reason')}
+      {const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';t.file={amount:a.amount,purpose:a.purpose,...a.order,selected:s.selected,reg:s.org.reg,shop:s.org.name};note(t,'Returned with a reason')}
       s.case=null;event='Application returned for correction';break
     case 'request':
       requireRole(review&&!a.declines[actor]&&!a.offers[actor])

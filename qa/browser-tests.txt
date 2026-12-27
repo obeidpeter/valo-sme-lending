@@ -1,5 +1,5 @@
 Chromium 159.0.8154.112, headless, desktop software rendering. No phone, screen reader or other browser was used.
-Valo-Demo.html: 432,262 bytes, 196,355 compressed
+Valo-Demo.html: 434,873 bytes, 197,239 compressed
 Valo-Tour.js: 1,006,854 bytes, 467,125 compressed
 
 PASS V01 demo label is in the first view before any field at 320
@@ -101,6 +101,7 @@ PASS section links work from an information page
 PASS accessibility page states limits and claims no conformance
 PASS information pages have one h1 and no errors
 PASS without JavaScript the text, pictures and links still work
+PASS V03 photograph and first action fit a phone on its side at 568 by 320
 PASS V03 photograph and first action fit a phone on its side at 640 by 360
 PASS V03 photograph and first action fit a phone on its side at 667 by 375
 PASS V03 photograph and first action fit a phone on its side at 698 by 400
@@ -115,7 +116,7 @@ PASS axe-core finds nothing at 1440 #/
 PASS axe-core finds nothing at 1440 #/limits
 PASS axe-core finds nothing at 1440 #/data
 PASS axe-core finds nothing at 1440 #/accessibility
-landing: 113 passed, 0 failed
+landing: 114 passed, 0 failed
 
 PASS V04 login shows the demo notice before the first field
 PASS V04 login starts on “Choose a demo profile” and lists five invented profiles
@@ -463,7 +464,9 @@ PASS V12 controls are at least 44px high
 PASS V05 every page has its own help
 PASS V12 no script errors
 PASS V12 no external requests
-operations: 59 passed, 0 failed
+PASS V04 a draft reply is gone after a sample
+PASS V04 a draft reply is gone after a signout
+operations: 61 passed, 0 failed
 
 PASS V09 the page has a clear title
 PASS V09 all four records are labelled as Cedar examples
@@ -672,6 +675,13 @@ PASS V14 a typed price comes back with its reason and its total, and must be con
 PASS V07 the recorded reason belongs to the recorded price
 PASS V14 a question keeps its subject after Reload
 PASS V12 an answer that was not sent is still there after Reload, with a warning
+PASS V14 opting out in an older tab keeps the reason and asks for the confirmation again
+PASS V14 opting out in an older tab leaves no old figure in a field nobody touched
+PASS V07 the page source keeps no dialog of the previous role
+PASS V14 the message fits the page when a role is chosen after the example is gone
+PASS V14 the Clear page follows for a lender that loses the file
+PASS V04 a login page with an example open stops saying “Saved” when another tab clears the example
+PASS V04 a login page with an example open stops saying “Saved” when another tab stops saving
 PASS V14 an older tab cannot save a cleared example again
 PASS V04 an open login page follows what another tab saved
 PASS V04 an open profile page says where the profile will be saved
@@ -693,7 +703,7 @@ PASS V14 refused storage is announced
 PASS V14 the demo still works in memory when storage is refused
 PASS V14 storage that cannot be opened at all does not stop the demo
 PASS V14 the page states what a reset removes and what stays, including server receipts
-tabs: 72 passed, 0 failed
+tabs: 79 passed, 0 failed
 
 PASS V04 five authenticated workspaces open
 PASS V04 no account can switch persona
@@ -742,12 +752,16 @@ PASS V11 nothing was posted for it
 PASS an ended session returns to sign-in and hides the case
 PASS S11 after an ended session the same account finds its page and its words
 PASS S11 another account finds neither
+PASS V04 a wrong password is called wrong, also over an open session
+PASS V04 the right password then opens the workspace
+PASS S11 Reload after an ended session says so, and returns to the same page and words
+PASS V07 the page source keeps no dialog of the previous account
 PASS V05 a lender waiting for a paused owner waits for Operations
 PASS S11 the final reset prompt says what stays
 PASS sign out works after the session has ended
 PASS no script errors in five workspaces
 PASS nothing leaves the local server
-local: 52 passed, 0 failed
+local: 56 passed, 0 failed
 
 PASS V17 scene file is at most 1.5 MB compressed
      Valo-Tour.js: 1006854 bytes, 467125 gzip
@@ -784,6 +798,7 @@ PASS V17 stops work by keyboard alone
 PASS V17 Escape returns to the page and the link used
 PASS V17 Back does not reopen a closed tour
 PASS V17 the arrow keys go on working in a narrow window
+PASS V10 arrow keys keep the focused scene on a very small screen
 PASS V17 scene loads after consent from one local file
 PASS V17 scene has a text alternative
 PASS V17 pixel ratio is capped
@@ -796,13 +811,13 @@ PASS V17 keyboard zoom and turn
 PASS V17 dragging turns within limits and keeps the stop
 PASS V17 scrolling over the scene scrolls the page, not the scene
 PASS V17 a camera move ends within about 600 ms
-     one camera move: 560 ms, including the last software-drawn frame
+     one camera move: 590 ms, including the last software-drawn frame
 PASS V17 full screen fills the window and names its exit
 PASS V17 full screen keeps the scene clear of the stops
 PASS V17 full screen can be left
 PASS V17 closing frees the scene
 PASS V17 nothing is drawn after closing
-     software rendering: worst frame 251 ms on the main thread, 63455 triangles, 44 draw calls
+     software rendering: worst frame 219 ms on the main thread, 63455 triangles, 44 draw calls
 PASS V17 small screens draw one pixel per point
 PASS V17 nothing is drawn out of sight, and it catches up on return
 PASS V17 the scene file is asked for once, beside the page
@@ -816,12 +831,12 @@ PASS V17 without browser full screen it fills the window, and Escape leaves that
 PASS V17 data saving keeps the still tour and says so
 PASS V17 less motion keeps the still tour until asked
 PASS V17 less motion changes the view in one cut
-tour: 64 passed, 0 failed
+tour: 65 passed, 0 failed
 
-PASS V10 compressed first view is 196,355 bytes, limit 200,000
-PASS V10 4G phone, 9 Mbps, 170 ms round trip: p75 largest paint 477 ms over 10 cold runs, limit 2500 ms (max 492 ms, IMG Illustrative picture of a woma)
+PASS V10 compressed first view is 197,239 bytes, limit 200,000
+PASS V10 4G phone, 9 Mbps, 170 ms round trip: p75 largest paint 520 ms over 10 cold runs, limit 2500 ms (max 584 ms, IMG Illustrative picture of a woma)
 PASS V10 4G phone, 9 Mbps, 170 ms round trip: layout shift 0.000 stays under 0.1
-PASS V10 slow phone, 500 kbps, 150 ms round trip: p75 largest paint 1459 ms over 10 cold runs, limit 4000 ms (max 1468 ms, IMG Illustrative picture of a woma)
+PASS V10 slow phone, 500 kbps, 150 ms round trip: p75 largest paint 1479 ms over 10 cold runs, limit 4000 ms (max 1484 ms, IMG Illustrative picture of a woma)
 PASS V10 slow phone, 500 kbps, 150 ms round trip: layout shift 0.000 stays under 0.1
 PASS V17 the first view asks for no 3D file and nothing else
 loading: 6 passed, 0 failed

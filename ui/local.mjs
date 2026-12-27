@@ -14,7 +14,8 @@ async function call(path,body){
   try{r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Valo':'local'},body:JSON.stringify(body)}:{cache:'no-store'})}
   catch{throw Error('No connection to the local server. Reconnect, then try again. A repeated request is recorded once.')}
   const result=await r.json()
-  if(r.status===401&&app.role){await ended();throw Object.assign(Error(result.error),{status:401,code:'ended'})}
+  // A wrong password is not an ended session, even when the sign-in page opens over a live one.
+  if(r.status===401&&app.role&&!/^(login|register)$/.test(path))await ended()
   if(!r.ok)throw Object.assign(Error(result.error),{status:r.status,code:r.status===409&&/^Information changed/.test(result.error)?'conflict':undefined})
   return result
 }
@@ -24,17 +25,18 @@ let left=null
 const endedText=words=>'Your session has ended, or you signed out in another tab. Sign in to the same account to return to your page'+(words?' with the words you typed.':'.')
 async function ended(){
   const words=app.unsent()
-  left={account:app.state.account,hash:location.hash,words}
+  left={account:app.state.account,reset:app.state.reset,hash:location.hash,words}
   set({enrol:false});app.told=endedText(words.length);app.close(false);history.replaceState(null,'','#/');await app.go('')
+  throw Object.assign(Error('Your session has ended.'),{code:'ended'}) // Whatever was under way stops here.
 }
 const taken='Another account signed in to this browser. Anything you had not sent was not recorded.'
 const replaced='Operations loaded a new sample. The earlier case is gone for every account.'
 // What a newer copy means for the person at this page. Both messages stay until another page opens.
 const news=s=>s.actor&&s.actor!==app.role?taken:s.actor&&s.reset!==app.state.reset?replaced:''
 const same=(a,b)=>JSON.stringify({...a,version:0,since:0})===JSON.stringify({...b,version:0,since:0})
-const set=s=>{app.state=s.actor?s:{actor:null,enrol:s.enrol};app.cache={};app.stale=false;return app.state}
+const set=s=>{if(s.actor&&app.role&&s.reset!==app.state.reset)app.fresh();app.state=s.actor?s:{actor:null,enrol:s.enrol};app.cache={};app.stale=false;return app.state}
 // Another account can change the case at any time. Pages load the latest copy when they open, on focus and every 15 seconds.
-const changed=s=>s.actor!==app.state.actor||s.version!==app.state.version||!!s.denied!==!!app.state.denied
+const changed=s=>s.actor!==app.state.actor||s.version!==app.state.version||!!s.denied!==!!app.state.denied||s.owner!==app.state.owner
 const typed=()=>[...document.querySelectorAll(':is(#root,#modal[open]) form :is(input,textarea)')].some(x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.value!==x.defaultValue)
 let busy=0
 async function check(){
@@ -48,7 +50,7 @@ async function check(){
     if(was){await app.render({keep:true});app.say('This page is up to date again. Nothing was sent, so you can try again.')}
     return
   }
-  if(!s.actor)return ended()
+  if(!s.actor)return ended().catch(()=>{})
   // A lender who loses the file loses it at once. Otherwise unfinished typing stays on screen, in a read-only page.
   const open=document.getElementById('modal').open,other=s.actor!==app.role,lost=other||s.denied||menus[app.role].label==='Lender'&&app.state.case&&!s.case
   app.told=news(s)||app.told
@@ -64,7 +66,7 @@ const host={
     if(!app.role)return
     try{
       const s=await call('state')
-      if(!s.actor){left={account:app.state.account,hash:location.hash,words:[]};app.told=endedText(0)}else app.told=news(s)
+      if(!s.actor){left={account:app.state.account,reset:app.state.reset,hash:location.hash,words:[]};app.told=endedText(0)}else app.told=news(s)
       if(changed(s))set(s)
     }catch{}
   },
@@ -82,7 +84,7 @@ const host={
       app.forget();return s
     }finally{busy--}
   },
-  reload:()=>call('state').then(set),
+  reload:async()=>{const s=await call('state');return s.actor||!app.role?set(s):ended()},
   // Another tab may have signed in as someone else, or Operations may have paused this account. Show what is true now.
   data:name=>call('data/'+name+'?role='+app.role).catch(async e=>{
     if(e.status!==403&&e.code!=='conflict')throw e
@@ -92,14 +94,15 @@ const host={
 }
 app.login=async(path,data)=>{
   set(await call(path,data));app.told=''
-  const back=left?.account===app.state.account&&left;left=null
+  const back=left?.account===app.state.account&&left.hash.startsWith('#/app/')&&left;left=null
+  if(back&&back.reset!==app.state.reset){app.told=replaced;return app.go('app/'+menus[app.role].home)}
   if(!back)return app.go('app/'+menus[app.role].home)
   history.replaceState(null,'',back.hash);await app.go(back.hash);app.retype(back.words)
 }
 export const survives='<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account. It also lifts any access pause.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
 function controls(){
   const s=app.state,m=s.stats||{},ops=app.role==='ops',moves=ops&&m.outstanding>0
-  app.popup('Demo controls',`<div class="stack controls"><p class="small">You are signed in as ${users[app.role].name} with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>
+  app.popup('Demo controls',`<div class="stack controls"><p class="small">You are signed in as ${app.role==='sme'&&s.account!=='sme'?'the owner':users[app.role].name} with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>
   ${ops?`<section><h3>Load a sample</h3><p class="small">This replaces the case for all five accounts.</p><div class="chips">${Object.entries(samples).map(([k,l])=>`<button type="button" class="chip" data-act="sample:${k}">${l}</button>`).join('')}</div></section>
   <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this case.</p><div class="chips">${[1,30,91].map(n=>`<button type="button" class="chip" data-act="advance:${n}" ${moves?'':'disabled'}>+ ${n} day${n>1?'s':''}</button>`).join('')}</div></section>`:notice('Only Operations can load a sample or move the date.')}
   <section><details><summary>What survives a reset?${ico('plus',16)}</summary><div class="inner">${survives}</div></details></section>

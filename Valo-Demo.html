@@ -69,7 +69,7 @@ h1:focus,h2:focus,main:focus,.error:focus{outline:none}
 .btn[disabled],.chip[disabled]{opacity:.5;cursor:not-allowed}
 .link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--emerald);font-weight:600;text-decoration:none;text-align:left}
 .link:hover{text-decoration:underline;text-underline-offset:4px}
-.icon{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:none;color:var(--pine)}
+.icon{display:grid;flex:none;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:none;color:var(--pine)}
 .icon:hover{background:var(--mint)}
 .card{background:var(--white);border:1px solid var(--line);border-radius:var(--big);padding:28px;min-width:0}
 .card>*+*{margin-top:16px}
@@ -111,6 +111,7 @@ details[open]>summary .ico{transform:rotate(45deg)}
 .table th,.table td{padding:12px 0 12px 16px;border-bottom:1px solid var(--line);text-align:left;font-weight:400;vertical-align:top}
 .table th:first-child,.table td:first-child{padding-left:0}
 .table thead th{font-size:14px;font-weight:600;color:var(--soft)}
+.whole{white-space:nowrap}
 .table .num{text-align:right;white-space:nowrap}
 .table thead .num{white-space:normal}
 .table td{color:var(--pine)}
@@ -126,8 +127,8 @@ details[open]>summary .ico{transform:rotate(45deg)}
 .table td,.table td.num{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:4px 0;border:0;text-align:right}
 .table td::before{content:attr(data-label);color:var(--soft);text-align:left;font-weight:400;margin-right:auto}
 }
-@media(min-width:640px) and (max-width:720px){.table :is(th,td){padding-left:10px}}
-@media(min-width:640px) and (max-width:720px),(min-width:1024px) and (max-width:1100px){.five .table{font-size:14px}.five .table :is(th,td){padding-left:10px}}
+@media(min-width:640px) and (max-width:720px){.table :is(th,td):not(:first-child){padding-left:10px}}
+@media(min-width:640px) and (max-width:720px),(min-width:1024px) and (max-width:1100px){.five .table{font-size:14px}.five .table :is(th,td):not(:first-child){padding-left:10px}}
 .field{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0}
 .field label,fieldset legend{font-weight:600;color:var(--pine);font-size:15px}
 .hint{font-size:14px;color:var(--soft);line-height:1.45}
@@ -159,7 +160,7 @@ dialog.wide{width:min(760px,calc(100vw - 32px))}
 dialog::backdrop{background:#052923b8}
 dialog>.between{align-items:center;margin-bottom:16px}
 dialog h2{font:400 28px/1.2 var(--serif)}
-@media(max-width:760px){dialog.wide .table{font-size:14px}dialog.wide .table :is(th,td){padding-left:7px}}
+@media(max-width:760px){dialog.wide .table{font-size:14px}dialog.wide .table :is(th,td):not(:first-child){padding-left:7px}}
 dialog>.error{margin-bottom:16px}
 .controls section>h3{margin-bottom:4px}
 .roles{display:grid;gap:10px;margin-top:10px;grid-template-columns:minmax(0,1fr)}
@@ -286,6 +287,7 @@ html:has(.bar){scroll-padding-top:110px}
 .land-view>*{margin:0!important}.land-view .pine{border-radius:14px}
 .land-view .pairs{padding:0 12px;align-self:center}
 #lenders .bars{margin-top:24px}
+@media(min-width:900px) and (max-width:990px){#lenders .table{font-size:14px}#lenders .table :is(th,td)+*{padding-left:8px}}
 .land-faqs>div{display:grid;gap:4px 24px;padding:20px 0;border-bottom:1px solid var(--line)}
 .land-faqs dt{font-weight:600;font-size:18px;color:var(--pine)}
 .land-faqs dd{color:var(--soft);font-size:17px}
@@ -294,7 +296,7 @@ html:has(.bar){scroll-padding-top:110px}
 .land-foot nav{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 28px}
 .land-info{display:grid;gap:16px;padding-top:20px}.land-info .pill,.land-info>.link{justify-self:start}.land-info>.link{flex-direction:row-reverse}
 @media(max-width:699px){.land-do .light{border:0;background:none;justify-content:center;text-decoration:underline;text-underline-offset:4px}.land-do .light .ico{transform:rotate(90deg)}.land-do .light span{flex:none}}
-@media(max-width:639px) and (max-height:700px),(max-width:699px) and (min-height:500px) and (max-height:700px){
+@media(max-width:559px) and (max-height:700px),(max-width:699px) and (min-height:500px) and (max-height:700px){
 .land-top{min-height:60px}.land-hero{padding-top:10px;gap:0}
 .land-hero>div:first-child{display:contents}.land-hero .eyebrow,.land-note{display:none}
 .land-hero h1{font-size:36px;margin:10px 0 12px}
@@ -328,11 +330,12 @@ html:has(.bar){scroll-padding-top:110px}
 .land-top .home{margin-right:32px}
 }
 @media(scripting:none){.land-top{flex-wrap:wrap}.land-top nav{display:flex;flex-wrap:wrap;gap:0 20px;order:9}.land-top .icon,.land-tabs{display:none}.land-view[hidden]{display:grid}}
-@media(min-width:640px) and (max-width:959px) and (max-height:499px){
+@media(min-width:560px) and (max-width:959px) and (max-height:499px){
 .land-top{min-height:56px}.land-hero{grid-template-columns:3fr 2fr;gap:28px;padding-top:12px;align-items:start}
 .land-hero h1{font-size:36px;margin:10px 0 8px;max-width:none}.land-hero .land-lead{font-size:16px;line-height:1.4}.land-do{margin:12px 0 8px}
 .land-hero .eyebrow,.land-photo .card{display:none}
 @media(max-width:739px){.land-hero h1{font-size:30px}.land-do{display:flex;flex-wrap:nowrap;gap:8px}.land-do .btn{width:auto;padding-inline:16px;white-space:nowrap}}
+@media(max-width:639px){.land-hero{column-gap:20px}.land-hero h1{font-size:26px;margin:8px 0 6px}.land-hero .land-lead{font-size:15px}.land-do .btn{padding-inline:13px}.land-note{display:none}}
 }
 .access [hidden],.access-wide,.access-art,.access-steps{display:none}
 .access-side{padding:0 20px 40px;max-width:620px;margin:0 auto}
@@ -530,7 +533,7 @@ html:has(.bar){scroll-padding-top:110px}
 .tour-stops .on{border-radius:var(--r);background:var(--moss)}
 .tour-stops li>button{display:flex;align-items:center;gap:22px;width:100%;min-height:52px;padding:10px 18px;border:0;border-radius:var(--r);background:none;color:#fff;font-size:17px;text-align:left}
 .tour-stops .on>button{font-weight:600}
-.tour-stops li>button span{font:16px var(--mono);color:var(--leaf)}
+.tour-stops li>button span{flex:none;font:16px var(--mono);color:var(--leaf)}
 .tour-stops li:not(.on)>button:hover{background:#14594b}
 .tour-proof{display:grid;gap:14px;padding:2px 18px 20px}
 .tour .facts{gap:0}
@@ -569,7 +572,7 @@ html:has(.tour){scroll-padding-top:44dvh}
 html:has(.tour),.full{scroll-padding-top:12px}
 .tour main{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(340px,1fr);gap:0 20px;align-items:start}
 .tour-stage{display:block;grid-area:1/2/3/3;position:sticky;top:0;max-height:100dvh;overflow:auto}.tour-side,#tour-steps{grid-column:1}
-.tour-view,.full .tour-view{--h:calc(100dvh - 144px);margin:0}.tour-load{order:1}
+.tour-view,.full .tour-view{--h:calc(100dvh - 144px);margin:0}
 .tour-tools{flex-wrap:nowrap;gap:4px}.tour-tools .btn{padding-inline:8px;white-space:nowrap}
 #tour-keys{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
@@ -669,8 +672,10 @@ if(!ok) throw Object.assign(new Error(msg),{status})
 }
 function requireRole(ok){check(ok,'Permission denied',403)}
 const contact=s=>{
-const t=String(s).normalize('NFKC').replace(/\b(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b|\b(0?[1-9]|[12]\d|3[01])\/(0?[1-9]|1[0-2])\/(19|20)\d\d\b/g,'date')
-return /\S@\S|\d{10}|(\d[\s().\/_\p{Pd}]*){11}/u.test(t)
+const t=String(s).normalize('NFKC').replace(/\p{Cf}/gu,'')
+.replace(/(?<![\d.\/-])((19|20)\d\d([-.\/])(0?[1-9]|1[0-2])\3(0?[1-9]|[12]\d|3[01])|(0?[1-9]|[12]\d|3[01])([-.\/])(0?[1-9]|1[0-2])\7((19|20)?\d\d))(?![.\/-]?\d)/g,'date')
+.replace(/(?<![\d.])[1-9]\d{0,8}\.\d\d(?!\.?\d)|(?<![+\d] ?)[1-9]\d{0,2}( \d{3}){1,2}(?![ \p{Pd}]?\d)/gu,'amount')
+return /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t)||/\d{10}|(\d[\s()_\p{Pd}]*){11}|(\d{4}[.,\/]){3}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01]([\s.,:;()\/_\p{Pd}]*\d){8}|(?<![\p{L}\p{Pd}\d.,])0([\s\p{Pd}]?\d){9}/u.test(t)
 }
 function line(s,n=120){
 check(typeof s==='string'&&s.trim().length>1&&s.length<=n&&!/[<>\x00-\x1f]/.test(s),'Enter a short, plain-text description.')
@@ -703,7 +708,7 @@ const count=lines.length
 if(count>40){say(1,'Statement','Found '+count+' rows.','Keep six rows, one for each month from Jul to Dec.');return {rows:null,errors}}
 const word=x=>(x.trim().replace(/^["']/,'').match(/^[a-z]+/i)?.[0]||'').slice(0,3).toLowerCase()
 const named=lines.map(x=>months.findIndex(m=>word(x)===m.toLowerCase())),empty=lines.map(x=>!x.trim())
-const fit=(i,j)=>named[i]===j?0:named[i]<0?(empty[i]||/\d/.test(lines[i])?1.5:9):named.filter(x=>x===named[i]).length>1?1.5:9
+const fit=(i,j)=>named[i]===j?0:named.includes(j)?9:named[i]<0?(empty[i]||/\d/.test(lines[i])?1.5:9):named.filter(x=>x===named[i]).length>1?1.5:9
 const cost=[...lines,''].map((_,i)=>[0,0,0,0,0,0,count-i]),at=[],home=[]
 cost[count]=[6,5,4,3,2,1,0]
 for(let i=count-1;i>=0;i--)for(let j=5;j>=0;j--)cost[i][j]=Math.min(fit(i,j)+cost[i+1][j+1],1+cost[i+1][j],1+cost[i][j+1])
@@ -711,17 +716,24 @@ for(let i=0,j=0;i<count&&j<6;){
 if(fit(i,j)+cost[i+1][j+1]===cost[i][j]){home[j]=i;at[i++]=j++}else if(1+cost[i+1][j]===cost[i][j])i++;else j++
 }
 const placed=[...home] // Rows already in their place
+const lost=months.filter((_,j)=>!named.includes(j))
+const unless=(fix,first=lost[0])=>{
+if(!lost.length)return fix
+const last=fix[0].toLowerCase()+fix.slice(1)
+if(lost.length>2)return 'Start it with '+first+', or the month it is for, and a comma. If it is not for a missing month, '+last
+return 'If this row is for '+lost.join(' or ')+', start it with '+(lost[1]?'that month':first)+' and a comma. If not, '+last
+}
 lines.forEach((full,i)=>{
 const raw=full.trim(),n=i+1,own=named[i],mine=months[own],month=months[at[i]]??mine,[mo,...cells]=raw.split(',').map(x=>x.trim()),found='“'+mo.slice(0,12)+'”'
 if(at[i]===undefined){
 if(!raw)return say(n,'Empty line','This line has no figures.','Delete it.')
-if(own<0)return /\d/.test(raw)?say(n,'Extra',found+' is not one of the six months.','Delete this row.'):say(n,'Heading','This line has no figures.','Delete it.')
-if(home[own]!==undefined)return say(n,mine,'This month is listed twice.','Keep the right figures in row '+(home[own]+1)+' and delete this row.')
+if(own<0)return /\d/.test(raw)?say(n,'Extra',found+' is not one of the six months.',unless('Delete this row.')):say(n,'Heading','This line has no figures.','Delete it.')
+if(home[own]!==undefined)return say(n,mine,'This month is listed twice.',unless('Keep the right figures in row '+(home[own]+1)+' and delete this row.'))
 home[own]=i
 return say(n,mine,'This row is out of order.',own?own<5?'Move it between '+months[own-1]+' and '+months[own+1]+'.':'Move it to the end, below Nov.':'Move it to the top, above Aug.')
 }
 if(!raw)return say(n,month,'This row is empty.','Add '+month+' followed by 7 amounts.')
-if(own!==at[i])return say(n,month,'Expected '+month+' but found '+found+'.','If this row is for '+month+', start it with '+month+' and a comma.')
+if(own!==at[i])return say(n,month,'Expected '+month+' but found '+found+'.',unless('Delete this row.',month))
 if(/[\t;"']/.test(raw))return say(n,month,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
 if(mo!==month)return say(n,month,'Expected '+month+' but found '+found+'.','Write the month as '+month+', followed by a comma.')
 if(cells.length!==7)return say(n,month,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
@@ -903,7 +915,7 @@ check(d.verified===true,'Review the simulated business file first.')
 a.status='Review';event='Business verified for demo';break
 case 'return':
 requireRole(op&&a?.status==='Verification')
-{const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';t.file={amount:a.amount,purpose:a.purpose,...a.order,selected:s.selected,reg:s.org.reg};note(t,'Returned with a reason')}
+{const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';t.file={amount:a.amount,purpose:a.purpose,...a.order,selected:s.selected,reg:s.org.reg,shop:s.org.name};note(t,'Returned with a reason')}
 s.case=null;event='Application returned for correction';break
 case 'request':
 requireRole(review&&!a.declines[actor]&&!a.offers[actor])
@@ -1083,7 +1095,7 @@ return {users,banks,months,fields,maxBps,minAmount,businesses,stages,reviewers,d
 const $ui_guide_mjs=(()=>{
 const {users,choices,assess,minAmount}=$engine_mjs;
 const name=k=>users[k].name
-const ownerName=view=>!view.owner||view.owner==='sme'?name('sme'):'Owner account '+view.owner
+const ownerName=({owner='sme'})=>owner==='sme'?name('sme'):owner?'Owner account '+owner:'No owner account yet'
 const names=list=>list.map(name).join(' and ')
 const plural=(n,word)=>['No','One','Two','Three'][n]+' '+word+(n===1?'':'s')
 const calendar=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(Date.UTC(2027,0,1+d))
@@ -1195,9 +1207,9 @@ const blank=()=>({format:3,slots:{}})
 const usable=s=>{
 try{
 const f=s.full,a=f.case,whole=(...x)=>x.every(Number.isSafeInteger)
-if(!s.rev||!whole(f.day,f.version)||Math.abs(f.day)>1e5||!['paused','tickets','audit','journal','rows','selected'].every(k=>Array.isArray(f[k]))||!f.audit.every(x=>Object.hasOwn(users,x.actor)))return false
+if(!s.rev||!whole(f.day,f.version)||Math.abs(f.day)>1e5||!['paused','tickets','audit','journal','rows','selected'].every(k=>Array.isArray(f[k]))||!f.audit.every(x=>Object.hasOwn(users,x.actor))||f.rows.length!==6||!f.rows.every(r=>r.length===7&&whole(...r)))return false
 if(/[<>]/.test(JSON.stringify(s)))return false // No form accepts these signs.
-if(a&&!(whole(a.amount,a.inputs,a.paid)&&(!a.order||whole(a.order.sales,a.order.costs,a.order.saleDay))&&a.amount>=minAmount&&Object.values(a.offers).every(o=>whole(o.amount,o.bps,o.total,o.charge,o.day)&&o.instalments.length===3&&o.instalments.every(i=>whole(i.day,i.amount,i.interest)))&&(a.chosen?a.offers[a.chosen]:!a.funded&&a.status!=='Accepted')))return false
+if(a&&!(f.org?.name&&(a.receipts||[]).every(r=>r.ref&&whole(r.day,r.amount,r.principal,r.interest))&&whole(a.amount,a.inputs,a.paid)&&(!a.order||whole(a.order.sales,a.order.costs,a.order.saleDay))&&a.amount>=minAmount&&Object.values(a.offers).every(o=>whole(o.amount,o.bps,o.total,o.charge,o.day)&&o.instalments.length===3&&o.instalments.every(i=>whole(i.day,i.amount,i.interest)))&&(a.chosen?a.offers[a.chosen]:!a.funded&&a.status!=='Accepted')))return false
 summary(s.full);for(const role of Object.keys(users))next(project(s.full,role))
 return true
 }catch{return false}
@@ -1368,7 +1380,7 @@ const form=(name,inside,label,{kind='',icon='',extra=''}={})=>`<form data-form="
 const lender=k=>`<span class="lender"><span class="mark ${k}">${ico(k,18)}</span>${users[k].name}</span>`
 const bars=(rows)=>{
 const c=assess(rows),max=Math.max(...c.sales,1)
-return `<div class="bars" role="img" aria-label="Adjusted receipts by month. ${c.sales.map((v,i)=>months[i]+' '+ng(v*100)).join(', ')}.">${c.sales.map((v,i)=>`<div><i style="height:${Math.max(26,Math.round(118*v/max))}px"><b>${(v/1e6).toFixed(1)}m</b></i><span>${months[i]}</span></div>`).join('')}</div>`
+return `<div class="bars" role="img" aria-label="Adjusted receipts by month. ${c.sales.map((v,i)=>months[i]+' '+ng(v*100)).join(', ')}.">${c.sales.map((v,i)=>`<div><i style="height:${Math.max(26,Math.round(118*v/max))}px"><b>${(v/1e6).toFixed(v<1e8?1:0)}m</b></i><span>${months[i]}</span></div>`).join('')}</div>`
 }
 const crumbs=(...parts)=>`<p class="crumbs">${parts.filter(Boolean).map(p=>`<span>${p}</span>`).join('<i aria-hidden="true">·</i>')}</p>`
 return {esc,ng,kobo,art,pct,date,naira,typed,oneLine,words,ticketNo,simulation,ico,logo,btn,goto,link,act,eyebrow,tag,card,pair,pairs,facts,notice,details,table,field,money,area,select,tick,form,lender,bars,crumbs}
@@ -1394,7 +1406,7 @@ const add=(to,from,kind)=>{for(const [k,v] of Object.entries(from||{})){if(to[k]
 for(const [r,set] of Object.entries(m.pages||{}))for(const role of r==='lender'?['cedar','grove']:[r])add(pages[role],set,'page '+role)
 add(views,m.views,'view');add(actions,m.actions,'action');add(forms,m.forms,'form');add(inputs,m.inputs,'input');add(helps,m.help,'help')
 if(m.after)after.push(m.after)
-if(m.leave)leave.push(m.leave) // runs when another account, or nobody, takes over the page
+if(m.leave)leave.push(m.leave) // runs when another role takes over the page. True means nothing typed may stay
 },
 get role(){return app.state.actor},
 get next(){return next(app.state)},
@@ -1416,6 +1428,7 @@ if(go)app.go('app/'+go);else{await app.render();app.retype(unsent)}
 },
 async need(names){for(const n of names||[])if(!app.cache[n]){const file=await app.host.data(n);app.cache[n]=file}},
 forget(){delete app.cache.facilities},
+fresh(all=true){for(const f of leave)f(all)},
 unsent:()=>typed($('#root')).filter(x=>x.words),retype:list=>retype($('#root'),list),
 say(text){
 const box=$('#message');clearTimeout(timer);box.textContent=text;box.classList.add('on')
@@ -1453,16 +1466,20 @@ d.querySelector('h2').focus()
 },
 close(back=true){const d=$('#modal');if(d.open){d.close();if(back&&!$('#root').contains(document.activeElement))find(opener)?.focus()}},
 async render({moved=false,keep=false}={}){
-if(app.role!==seen){seen=app.role;for(const f of leave)f()}
+if(app.role!==seen){
+seen=app.role;app.fresh(!seen)
+if(!$('#modal').open)$('#modal').innerHTML='' // The last dialog held what the previous role could see.
+}
 const root=$('#root'),r=app.route
 let html,title
 if(r.view==='app'&&app.role){
 const page=pick(r.page)
-if(!app.state.denied)await app.need(page.fn.needs)
+if(!app.state.denied&&!await ready(page.fn.needs))return
 ;({html,title}=frame(page))
 }else{
 const fn=Object.hasOwn(views,r.view)?views[r.view]:views.home
-await app.need(fn.needs);const v=fn(r.arg);html=v.html;title=v.title
+if(!await ready(fn.needs))return
+const v=fn(r.arg);html=v.html;title=v.title
 }
 if(r!==app.route)return // The visitor opened another page while the data was loading.
 const from=mark(document.activeElement),here=r.view+'/'+r.page+'/'+r.arg
@@ -1478,6 +1495,7 @@ if(moved){window.scrollTo(0,0);heading()?.focus({preventScroll:true})}
 else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus()}
 }
 }
+const ready=async names=>{try{await app.need(names);return true}catch(e){if(e.code==='ended')return false;throw e}}
 const typed=root=>[...root.querySelectorAll('main form [name]:not([type=file],[name=remember])')].map(x=>({form:x.form.dataset.form,name:x.name,value:x.value,checked:x.checked,
 words:/checkbox|radio/.test(x.type)?!x.required&&x.checked!==x.defaultChecked:x.matches('select')?x.selectedIndex!==Math.max(0,[...x.options].findIndex(o=>o.defaultSelected)):x.value!==x.defaultValue}))
 const retype=(root,list)=>{
@@ -2008,7 +2026,7 @@ function method(){
 const {e:x,bad}=figures()
 app.popup('How it’s calculated',`<div class="stack">${Object.keys(bad).length?notice('These are the sample figures. Correct the marked amount to see your own.'):''}<p><b>The 90-day charge is flat.</b> ${x.bps/100}% of the ${ng(x.amount)} you borrow is ${ng(x.charge)}. It does not fall as you repay.</p>
 <p><b>The effective annual cost is a yearly rate.</b> You start repaying after 30 days, so you never hold the full loan for 90 days. Compounded over a year, that is ${pct(x.annual)}. Use it to compare loans of different lengths. It is not what you pay here, and not an official APR.</p>
-<p><b>Profit after financing</b> is expected sales less the order value, other costs and the charge: ${ng(x.sales)} − ${ng(x.amount)} − ${ng(x.costs)} − ${ng(x.charge)} = ${ng(x.profit)}.</p>
+<p><b>Profit after financing</b> is expected sales less the order value, other costs and the charge: ${ng(x.sales)} − ${ng(x.amount)} − ${ng(x.costs)} − ${ng(x.charge)} = <span class="whole">${ng(x.profit)}</span>.</p>
 <h3>This example assumes</h3><ul><li>The loan covers the whole order and arrives in full on ${date(0)}.</li><li>There are no late charges and no discount for paying early.</li><li>Sales are your own estimate, before tax. If the stock sells after ${date(30)}, the first payment must come from other cash.</li></ul></div>`,{wide:true})
 }
 const receipts=assess(sample)
@@ -2372,9 +2390,8 @@ const s=app.state,x=!s.case&&s.audit.findLast(x=>/^Application (submitted|return
 return x&&/returned/.test(x.event)?s.tickets.findLast(t=>t.kind==='return'):null
 }
 function news(){
-const t=returned()||app.state.tickets.findLast(t=>/Answered|Resolved/.test(t.status)&&t.kind!=='return')
-if(t?.kind==='return')return tell('Operations returned your last order.',esc(t.answer)+' Correct it, then share it again.','bad')
-return t?tell(`${ticketNo(t)} is ${t.status.toLowerCase()}.`,`${outcomes[t.outcome||'answered']} <a href="#/app/support">Read the reply</a>`):''
+const back=returned(),t=app.state.tickets.findLast(t=>/Answered|Resolved/.test(t.status)&&t.kind!=='return')
+return (back?tell('Operations returned your last order.',esc(back.answer)+' Correct it, then share it again.','bad'):'')+(t?tell(`${ticketNo(t)} is ${t.status.toLowerCase()}.`,`${outcomes[t.outcome||'answered']} <a href="#/app/support">Read the reply</a>`):'')
 }
 function order(){
 const s=app.state,a=s.case,title=app.next.title,o=s.org
@@ -2390,7 +2407,7 @@ body:stack(news(),nextCard({label,big,text}),a.funded?s.stats.overdue.count?over
 :box('Where each lender stands',pairs(s.selected.map(k=>pair(lender(k),tag(...standing(k)))),pair('Active quotes',0)))}${e?box('Will this order pay off?',facts(['Sales you expect',ng(e.sales)],['Other costs',ng(e.costs)],[c.state==='tie'?'After either charge':one?`After ${one}’s charge`:'Before any lender’s charge',result(p),p<0?'bad':''])+(t[0]&&early(t[0],e)?`<p class="small">${early(t[0],e)}</p>`:'')+(one&&!a.chosen?to('loan','Change the assumptions'):''),'mint'):''}</div>`)}
 }
 const blank=(title,sub,...go)=>({title,sub,body:open(...go)})
-const saveShop=({name,market,reg})=>app.act({action:'profile',name,market,reg},{note:'Sample shop saved',go:'order'})
+const saveShop=({name,market,reg})=>app.act({action:'profile',name:words(name,'name'),market:words(market,'market'),reg},{note:'Sample shop saved',go:'order'})
 function profile(){
 const o=app.state.org||{}
 if(app.state.case)return blank('Your sample shop',esc(o.name)+'. You cannot change the shop while an order is open.','order','Back to my order')
@@ -2442,7 +2459,7 @@ const s=app.state,c=assess(s.rows),stop=blocked()
 if(s.case)return blank('Your order is already open','Withdraw it first if you want to change it.','loan','See my order')
 if(!s.org)return blank('Add a sample shop first','An order needs a fictional shop.','profile','Add a sample shop')
 if(stop)return {title:'This statement cannot support a request',sub:'This is a rule applied to sample figures. It is not a lender’s decision.',body:stack(stop,box('How the limit was reached',sums(pair('Median adjusted receipts',ng(c.inflow*100)),steps(c),pair('Your limit',ng(c.max),'bad'))+open('cash','Check the statement')))}
-const back=returned()?.file,o=last?.reg===s.org.reg&&last||back?.reg===s.org.reg&&{...noOrder,...back},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
+const back=returned()?.file,o=last?.reg===s.org.reg&&last||(back?.reg===s.org.reg||back?.shop===s.org.name)&&{...noOrder,...back},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
 return {title:'Start your stock order',sub:esc(s.org.name)+' · Use invented figures only.',body:wide(card(form('ownApply',money('Order value','amount',typed(sum),{hint:`From ${ng(minAmount)} to ${ng(c.max)}. You borrow this amount.`})
 +field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{hint:'Use invented details.',attrs:limit(120)})
 +orderFields(o||{sales:part(1.12),costs:part(.04),saleDay:45})
@@ -2494,7 +2511,7 @@ function payments(){
 const s=app.state,a=s.case,m=s.stats,o=m.overdue,n=o.count
 if(!a?.funded)return blank('Payments','Payments appear here after a lender releases the sample funds.','order','Back to my order')
 const p=m.plan.find(p=>p.open),got=a.receipts||[],bank=users[a.chosen].name
-const receipts=got.length?sheet('Receipts',['Reference','Received','Amount','Interest','Principal'],got.map(r=>[written(r.ref),date(r.day),...exact(r.amount,r.interest,r.principal)])):''
+const receipts=got.length?sheet('Receipts',['Reference','Received','Amount','Interest','Principal'],got.map(r=>[written(r.ref),date(r.day),...exact(r.amount,r.interest,r.principal)]),'','five'):''
 if(!p)return {title:app.next.title,sub:`You repaid ${ng(m.paid)} to ${bank}.`,body:stack(tell('Settled.','The balance is ₦0. Nothing more is due.','good'),receipts)}
 const [rows,words]=split(typed(p.open))
 return {title:n?app.next.title:'Payments',sub:`${bank} · Today is ${date(s.day)}. ${n?'The oldest payment is settled first.':'Nothing is overdue.'}`,body:stack(past(),m.disputes?tell('You have an open payment query.','The balance stays the same until Operations matches the payment. <a href="#/app/support">See the query</a>'):'',
@@ -2523,6 +2540,7 @@ order:['Withdraw the order?','Lenders stop seeing your file and every quote is r
 cancel:['Cancel your acceptance?','No sample funds have moved, so there is nothing to repay. Open quotes become available again.','Cancel my acceptance']
 }
 app.use({
+leave(all){if(all){last=null;shock=10}},
 pages:{sme:{order,cash,apply,loan,payments,support,profile}},
 actions:{
 ownShop:i=>saveShop(businesses[i]),
@@ -2732,7 +2750,7 @@ schedule(),
 !m.claim?'':fell?panel('The claim stays open',`<p>${m.loss?'A write-off changes the accounts, not the debt.':'No loss is booked. Operations can now review a write-off.'} The buyer still owes ${ng(m.claim)}, and each payment reduces it.</p>${pairs(pair('Principal written off',ng(m.loss)),pair('Principal recovered since',ng(m.recovered)))}`)
 :late>=90?panel('Record a default',`<p>The oldest payment is ${late} days late. A default is your decision. It does not change the debt or book a loss.</p>${form('lenddefault',reason('Reason','cause','Say what you checked.')+(m.disputes?tick('I have checked the open payment query with Operations.','reviewed'):''),'Record a default',{kind:'danger'})}`)
 :late?panel('Too early for a default',`<p>A payment must be at least 90 days late. The oldest is ${late} days late.</p>`):'',
-!got.length?'':sheet('Receipts',['Reference','Date','Interest','Principal','Received'],got.map(r=>[`<p>${esc(r.ref)}</p>`,date(r.day),ng(r.interest),ng(r.principal),ng(r.amount)]),'',{foot:['Total','',ng(m.earned),ng(m.paid-m.earned),ng(m.paid)]}),fell?record():'')
+!got.length?'':sheet('Receipts',['Reference','Date','Interest','Principal','Received'],got.map(r=>[`<p>${esc(r.ref)}</p>`,date(r.day),ng(r.interest),ng(r.principal),ng(r.amount)]),'',{foot:['Total','',ng(m.earned),ng(m.paid-m.earned),ng(m.paid)]},'lend-wide five'),fell?record():'')
 }
 let checks='',speak
 app.use({
@@ -2933,6 +2951,7 @@ ${card(`<h2>Audit trail</h2>${trail('Latest decisions, newest first',log.slice(0
 ${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo?'this example':'the case for all five accounts'}, with its tickets, journal and audit trail. ${demo?'Nothing from it is kept.':'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`,'mint')}</div>`}
 }
 app.use({
+leave(all){if(all)draft={}},
 pages:{ops:{queue,verification,complaints,reconciliation,access}},
 actions:{
 'ops-do'(arg){
@@ -3020,15 +3039,18 @@ const full=()=>$('.tour.full')
 const sound=' The still tour has every fact and control.'
 const bar=()=>{
 const why=able===false?'This browser cannot draw 3D scenes.'+sound:calm()?'Your device asks for less motion, so the tour uses a still picture. The 3D view changes without moving.':navigator.connection?.saveData?'Data saving is on, so the tour uses a still picture.':''
-return `<div class="tour-load">${{
+const rows=[`<div class="tour-load">${{
 still:(t.note||why?`<p>${t.note||why}</p>`:'')+(able===false?'':key('load',`Load ${why?'anyway':'the 3D scene'} (about ${SIZE})`,'','small leaf')),
 loading:`<p>Loading the 3D scene. The still tour works while you wait.</p>${key('still','Cancel')}`,
 live:`<p id="tour-keys">Drag to turn. Select an object or use the left and right arrow keys to change stop.</p>${key('still','Use the still picture')}`
-}[t.mode]}</div><div class="tour-tools" role="group" aria-label="View">${key('out','−','aria-label="Zoom out"')}<output>${t.zoom}×</output>${key('in','+','aria-label="Zoom in"')}${key('reset','Reset')}${key('full',full()?'Exit full screen':'Full screen')}</div>`
+}[t.mode]}</div>`,`<div class="tour-tools" role="group" aria-label="View">${key('out','−','aria-label="Zoom out"')}<output>${t.zoom}×</output>${key('in','+','aria-label="Zoom in"')}${key('reset','Reset')}${key('full',full()?'Exit full screen':'Full screen')}</div>`]
+return (side.matches?rows.reverse():rows).join('')
 }
 const narrow=matchMedia('(max-width:999px)')
 const arrange=()=>{const s=$('#tour-steps'),v=$('.tour-stage');if(s&&v)narrow.matches?s.before(v):v.before(s)}
 narrow.addEventListener('change',arrange)
+const side=matchMedia('(max-width:999px) and (max-height:500px) and (min-width:600px)')
+side.addEventListener('change',()=>draw())
 const shell=()=>`<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close','Close tour','x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Simulation only','No money moves')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p></div><div id="tour-steps"></div><div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic"><img src="${art('scene')}" width="900" height="900" alt=""></div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div><p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
 const say=x=>{const p=$('#tour-say');if(p)p.textContent=x}
 const shown=()=>({...t,cost:ng(quote(t.bank).amount)})
@@ -3050,7 +3072,8 @@ const on=$('.tour-stops .on'),view=$('.tour-view'),lid=getComputedStyle(view).po
 const top=on.getBoundingClientRect().top
 if(top<lid||top>innerHeight-120)on.scrollIntoView({block:'start'})
 const el=document.activeElement,at=el.getBoundingClientRect()
-if(el!==view&&(at.top<lid||at.bottom>innerHeight))narrow.matches?on.querySelector('button').focus({preventScroll:true}):el.scrollIntoView({block:'nearest'})
+if(el===view){if(at.bottom<=0)view.scrollIntoView({block:'nearest'})}
+else if(at.top<lid||at.bottom>innerHeight)narrow.matches?on.querySelector('button').focus({preventScroll:true}):el.scrollIntoView({block:'nearest'})
 }
 function zoom(d){t.zoom=Math.min(2,Math.max(1,t.zoom+d));scene?.zoom(t.zoom);tell(`Zoom ${t.zoom}×${t.zoom===2?'. Closest view.':t.zoom===1?'. Widest view.':''}`)}
 function still(note=''){run++;file?.remove();file=null;scene?.dispose();scene=null;t.mode='still';t.note=note}
@@ -3099,7 +3122,8 @@ app.use({
 views:{tour:arg=>arg==='text'?{title:'Order tour as text',html:article()}:{title:'Order tour',html:shell()}},
 actions:{tour(arg,_,ev){
 const i=(arg+':').indexOf(':'),k=arg.slice(0,i),now=performance.now()
-if(/^(next|back|stop)$/.test(k)){if(ev.detail>1&&now-moved<350)return;moved=now}
+if(ev.detail>1&&now-moved<350)return
+if(/^(next|back|stop)$/.test(k))moved=now
 return acts[k](arg.slice(i+1))
 }},
 after(r){
@@ -3179,7 +3203,8 @@ inputs:{
 keep(el,ev){
 if(ev.type==='input')return
 try{store.remember(el.checked)}catch(e){return app.fail(e)}finally{el.checked=store.remembered}
-app.stale=false;app.state=show();app.render({keep:true})
+const words=app.stale&&app.unsent()
+app.stale=false;app.state=show();app.render({keep:!words}).then(()=>{if(words)app.retype(words)})
 app.say(store.remembered?'Saved on this device':'No longer saved on this device')
 el.closest('section').querySelector('.small').textContent=store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'
 }
@@ -3187,7 +3212,10 @@ el.closest('section').querySelector('.small').textContent=store.remembered?'Save
 actions:{
 controls,
 persona(role){
-if(app.stale&&app.stale!=='cleared'){store.reload();app.stale=false} // The next role opens the latest copy.
+if(app.stale&&app.stale!=='cleared'){
+store.reload();app.stale=false // The next role opens the latest copy.
+if(!store.has(visit.slot)){app.leave();app.close(false);app.say('This example is no longer saved on this device');return app.go('login')}
+}
 visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)
 },
 sample(stage){
@@ -3202,25 +3230,27 @@ signout(){const kept=store.remembered&&app.stale!=='cleared';if(app.stale==='cle
 async function load(stage){
 const p=store.profile(visit.slot)||{},shop=businesses.find(b=>b.name===p.shop)||businesses[0]
 store.create(visit.slot,{full:seed(stage,shop),profile:{...p,stage},at:now(),replace:true})
-app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
+app.fresh();app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
 }
+const saved=/^(clear|login|register|data)$/ // Pages that say what is saved
 addEventListener('storage',ev=>{
 if(ev.key!==KEY&&ev.key!==null)return
 const view=app.route?.view,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
 if(!visit.slot){
 if(view==='clear'||cleared||ev.newValue===null||!store.list().length)store.reload()
-return /^(clear|login|register|data)$/.test(view)?app.render({keep:true}):undefined
+return saved.test(view)?app.render({keep:true}):undefined
 }
 const was=store.status
 if(store.changed(visit.slot,cleared)&&cleared){app.stale='cleared';app.close(false)}
 const latest=app.stale&&!cleared&&menus[visit.role].label==='Lender'&&app.state.case&&store.latest(visit.slot)
 if(latest&&!project(latest,visit.role).case){
 store.reload();app.stale=false;app.cache={};app.state=show();app.close(false)
-if(view!=='app')return
+if(view!=='app')return saved.test(view)?app.render({keep:true}):undefined
 app.say('Another tab changed this example. This file is no longer open to you.')
 return app.render({moved:true})
 }
-if(view==='clear'||(app.stale||store.status!==was)&&view==='app')app.render({keep:true})
+if(app.stale==='cleared'&&saved.test(view))host.reload() // Nothing is left to return to, so these pages must not offer it.
+if(saved.test(view)||(app.stale||store.status!==was)&&view==='app')app.render({keep:true})
 })
 addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
 globalThis.VALO_ART??={}

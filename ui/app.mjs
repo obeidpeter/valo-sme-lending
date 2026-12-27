@@ -21,7 +21,7 @@ export const app={
     for(const [r,set] of Object.entries(m.pages||{}))for(const role of r==='lender'?['cedar','grove']:[r])add(pages[role],set,'page '+role)
     add(views,m.views,'view');add(actions,m.actions,'action');add(forms,m.forms,'form');add(inputs,m.inputs,'input');add(helps,m.help,'help')
     if(m.after)after.push(m.after)
-    if(m.leave)leave.push(m.leave) // runs when another account, or nobody, takes over the page
+    if(m.leave)leave.push(m.leave) // runs when another role takes over the page. True means nothing typed may stay
   },
   get role(){return app.state.actor},
   get next(){return next(app.state)},
@@ -46,6 +46,7 @@ export const app={
   // Data files used by the evidence screens: lab, triage, holdout, facilities.
   async need(names){for(const n of names||[])if(!app.cache[n]){const file=await app.host.data(n);app.cache[n]=file}},
   forget(){delete app.cache.facilities},
+  fresh(all=true){for(const f of leave)f(all)},
   unsent:()=>typed($('#root')).filter(x=>x.words),retype:list=>retype($('#root'),list),
   say(text){
     const box=$('#message');clearTimeout(timer);box.textContent=text;box.classList.add('on')
@@ -87,16 +88,20 @@ export const app={
   close(back=true){const d=$('#modal');if(d.open){d.close();if(back&&!$('#root').contains(document.activeElement))find(opener)?.focus()}},
   // moved: the visitor opened another page, so focus goes to its heading.
   async render({moved=false,keep=false}={}){
-    if(app.role!==seen){seen=app.role;for(const f of leave)f()}
+    if(app.role!==seen){
+      seen=app.role;app.fresh(!seen)
+      if(!$('#modal').open)$('#modal').innerHTML='' // The last dialog held what the previous role could see.
+    }
     const root=$('#root'),r=app.route
     let html,title
     if(r.view==='app'&&app.role){
       const page=pick(r.page)
-      if(!app.state.denied)await app.need(page.fn.needs)
+      if(!app.state.denied&&!await ready(page.fn.needs))return
       ;({html,title}=frame(page))
     }else{
       const fn=Object.hasOwn(views,r.view)?views[r.view]:views.home
-      await app.need(fn.needs);const v=fn(r.arg);html=v.html;title=v.title
+      if(!await ready(fn.needs))return
+      const v=fn(r.arg);html=v.html;title=v.title
     }
     if(r!==app.route)return // The visitor opened another page while the data was loading.
     const from=mark(document.activeElement),here=r.view+'/'+r.page+'/'+r.arg
@@ -113,6 +118,8 @@ export const app={
     else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus()}
   }
 }
+// False when the session ended while the data was loading. The sign-in page is already open then.
+const ready=async names=>{try{await app.need(names);return true}catch(e){if(e.code==='ended')return false;throw e}}
 // Unsent entries, by form and field name.
 // words: the visitor changed it, and it is not a confirmation. A confirmation covers what the page showed, so it never outlives a newer copy.
 const typed=root=>[...root.querySelectorAll('main form [name]:not([type=file],[name=remember])')].map(x=>({form:x.form.dataset.form,name:x.name,value:x.value,checked:x.checked,

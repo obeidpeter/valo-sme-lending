@@ -300,6 +300,7 @@ test('HTTP server, sessions, transactional controls and SQLite',async t=>{
      assert.equal((await send('state',null,a.cookie)).json.actor,undefined)
    })
    await stop();rmSync(dbfile);await start(true)
+   {const ops=await send('login',{account:'ops',pass:'desk-27'});assert.equal(ops.json.owner,null)}
    await t.test('invite-only registration works once on a fresh tenant',async()=>{
      const signup={account:'pilot-one',pass:'synthetic-only',invite:'GUDU-2027'}
      assert.equal((await send('register',{...signup,invite:''})).status,403)

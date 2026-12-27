@@ -37,16 +37,20 @@ const full=()=>$('.tour.full')
 const sound=' The still tour has every fact and control.'
 const bar=()=>{
   const why=able===false?'This browser cannot draw 3D scenes.'+sound:calm()?'Your device asks for less motion, so the tour uses a still picture. The 3D view changes without moving.':navigator.connection?.saveData?'Data saving is on, so the tour uses a still picture.':''
-  return `<div class="tour-load">${{
+  const rows=[`<div class="tour-load">${{
     still:(t.note||why?`<p>${t.note||why}</p>`:'')+(able===false?'':key('load',`Load ${why?'anyway':'the 3D scene'} (about ${SIZE})`,'','small leaf')),
     loading:`<p>Loading the 3D scene. The still tour works while you wait.</p>${key('still','Cancel')}`,
     live:`<p id="tour-keys">Drag to turn. Select an object or use the left and right arrow keys to change stop.</p>${key('still','Use the still picture')}`
-  }[t.mode]}</div><div class="tour-tools" role="group" aria-label="View">${key('out','−','aria-label="Zoom out"')}<output>${t.zoom}×</output>${key('in','+','aria-label="Zoom in"')}${key('reset','Reset')}${key('full',full()?'Exit full screen':'Full screen')}</div>`
+  }[t.mode]}</div>`,`<div class="tour-tools" role="group" aria-label="View">${key('out','−','aria-label="Zoom out"')}<output>${t.zoom}×</output>${key('in','+','aria-label="Zoom in"')}${key('reset','Reset')}${key('full',full()?'Exit full screen':'Full screen')}</div>`]
+  return (side.matches?rows.reverse():rows).join('')
 }
 const narrow=matchMedia('(max-width:999px)')
 // The order in the page follows the order on screen: the picture leads on narrow screens.
 const arrange=()=>{const s=$('#tour-steps'),v=$('.tour-stage');if(s&&v)narrow.matches?s.before(v):v.before(s)}
 narrow.addEventListener('change',arrange)
+// A phone on its side is too short for both rows under the picture, so the view buttons come first there.
+const side=matchMedia('(max-width:999px) and (max-height:500px) and (min-width:600px)')
+side.addEventListener('change',()=>draw())
 const shell=()=>`<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close','Close tour','x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Simulation only','No money moves')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p></div><div id="tour-steps"></div><div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic"><img src="${art('scene')}" width="900" height="900" alt=""></div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div><p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
 const say=x=>{const p=$('#tour-say');if(p)p.textContent=x}
 const shown=()=>({...t,cost:ng(quote(t.bank).amount)})
@@ -73,7 +77,8 @@ function choose(i){
   // Next moves down the page as stops open. On a phone, focus then goes to the opened stop. On a wide screen, the page follows Next.
   // The scene keeps focus, so the arrow keys go on working.
   const el=document.activeElement,at=el.getBoundingClientRect()
-  if(el!==view&&(at.top<lid||at.bottom>innerHeight))narrow.matches?on.querySelector('button').focus({preventScroll:true}):el.scrollIntoView({block:'nearest'})
+  if(el===view){if(at.bottom<=0)view.scrollIntoView({block:'nearest'})}
+  else if(at.top<lid||at.bottom>innerHeight)narrow.matches?on.querySelector('button').focus({preventScroll:true}):el.scrollIntoView({block:'nearest'})
 }
 function zoom(d){t.zoom=Math.min(2,Math.max(1,t.zoom+d));scene?.zoom(t.zoom);tell(`Zoom ${t.zoom}×${t.zoom===2?'. Closest view.':t.zoom===1?'. Widest view.':''}`)}
 // Also cancels a scene that is still loading.
@@ -124,9 +129,10 @@ function article(){
 app.use({
   views:{tour:arg=>arg==='text'?{title:'Order tour as text',html:article()}:{title:'Order tour',html:shell()}},
   actions:{tour(arg,_,ev){
-    // The second press of a double click moves one step, not two.
+    // The second press of a double click moves one step, not two, and never presses what the first one brought under the pointer.
     const i=(arg+':').indexOf(':'),k=arg.slice(0,i),now=performance.now()
-    if(/^(next|back|stop)$/.test(k)){if(ev.detail>1&&now-moved<350)return;moved=now}
+    if(ev.detail>1&&now-moved<350)return
+    if(/^(next|back|stop)$/.test(k))moved=now
     return acts[k](arg.slice(i+1))
   }},
   after(r){
