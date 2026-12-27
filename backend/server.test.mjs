@@ -28,7 +28,7 @@ test('HTTP errors do not expose details or reach the database', async t => {
     authenticate: async header => {
       if (!header) throw Error('private token error')
       if (header === 'Bearer unavailable') throw new IdentityUnavailable('private provider error')
-      return { issuer: 'test', subject: 'test', mfa: false }
+      return { issuer: 'test', subject: 'test', mfa: false, expiresAt: 1 }
     },
   })
   server.listen(0, '127.0.0.1')
@@ -53,6 +53,7 @@ test('HTTP errors do not expose details or reach the database', async t => {
     'Content-Type': 'application/json',
   }
   for (const [body, status] of [
+    ['{}', 401],
     ['bad', 400],
     ['null', 400],
     ['[]', 400],

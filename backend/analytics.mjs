@@ -70,6 +70,14 @@ export function financialReport(period, rows) {
   return { ...period, totals, loans, entries }
 }
 
+// A later contact cannot postpone an unpaid promise. Use the same priority
+// for the portfolio filter, operations queue and individual case.
+export function followUpDue(asOf, { overdueKobo, followUpOn }, promise) {
+  if (!overdueKobo) return false
+  if (!followUpOn || followUpOn <= asOf) return true
+  return !!promise && promise.dueOn <= asOf && promise.paidKobo < promise.amountKobo
+}
+
 export function caseSummary(file, balance, actorId) {
   const { smeId, name, loanId, purpose, assigneeId, assigneeName, kind } = file
   const { asOf, overdueKobo, daysPastDue, outstandingKobo, followUpOn } = balance
@@ -79,12 +87,7 @@ export function caseSummary(file, balance, actorId) {
     const status = paidKobo >= amountKobo ? 'kept' : dueOn < asOf ? 'broken' : 'open'
     promise = { amountKobo, dueOn, paidKobo, status }
   }
-  const needsFollowUp =
-    overdueKobo > 0 &&
-    (!followUpOn ||
-      followUpOn <= asOf ||
-      promise?.status === 'broken' ||
-      (promise?.status === 'open' && promise.dueOn <= asOf))
+  const needsFollowUp = followUpDue(asOf, balance, promise)
   return {
     smeId,
     name,

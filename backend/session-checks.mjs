@@ -123,8 +123,34 @@ export async function checkSessions(pool, ownerIdentity) {
 
     await send('POST', '/auth/logout', 403, { Cookie: next })
     await me(next, 200)
+    // Begin a write in one tab, then finish signing out in another tab
+    // after the first session check but before the JSON body completes.
+    const reading = new Promise(resolve => {
+      app.once('request', incoming => {
+        incoming.on('newListener', event => {
+          if (event === 'readable') resolve(true)
+        })
+      })
+    })
+    const slow = request({
+      host: '127.0.0.1',
+      port,
+      method: 'PUT',
+      path: '/v1/onboarding',
+      headers: { ...write, Origin: origin, 'X-Valo-Account': account.id },
+    })
+    const reply = once(slow, 'response')
+    slow.write('{')
+    await reading
     await send('POST', '/auth/logout', 204, { Cookie: next, Origin: origin })
+    slow.end('"displayName":"Sample","acknowledged":true}')
+    const [denied] = await reply
+    denied.resume()
+    assert.equal(denied.statusCode, 401)
     await me(next, 401)
+    const fresh = await callback(await start(), true)
+    assert.equal(JSON.parse((await me(fresh, 200)).text).profile, null)
+    await send('POST', '/auth/logout', 204, { Cookie: fresh, Origin: origin })
 
     lifetime = -5
     await callback(await start(), false)

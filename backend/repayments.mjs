@@ -48,6 +48,10 @@ export function servicingSummary(account, schedule = scheduleFor(account)) {
     outstandingKobo: account.total_kobo - account.paid_kobo,
     paidKobo: account.paid_kobo,
     overdueKobo,
+    dueKobo: schedule.reduce(
+      (sum, i) => sum + (i.dueDate <= account.as_of ? i.outstandingKobo : 0),
+      0,
+    ),
     daysPastDue: next?.daysPastDue ?? 0,
     nextDueDate: next?.dueDate ?? null,
     nextDueKobo: next?.outstandingKobo ?? 0,
@@ -75,10 +79,6 @@ export function balances(account) {
     totalKobo: account.total_kobo,
     chargeOutstandingKobo,
     principalOutstandingKobo: summary.outstandingKobo - chargeOutstandingKobo,
-    dueKobo: schedule.reduce(
-      (sum, i) => sum + (i.dueDate <= account.as_of ? i.outstandingKobo : 0),
-      0,
-    ),
     schedule,
   }
 }

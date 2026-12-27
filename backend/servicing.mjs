@@ -1,4 +1,5 @@
 import { allocationsFor, balances, servicingSummary } from './repayments.mjs'
+import { followUpDue } from './analytics.mjs'
 import { lock } from './verification.mjs'
 import { date, fields, found, label, permitted, Problem, requireThat } from './validation.mjs'
 
@@ -15,16 +16,18 @@ const paymentStatus = {
 export async function portfolio(db, actor, after) {
   permitted(actor.role === 'reviewer')
   const { rows } = await db.query(
-    `SELECT a.loan_id AS "loanId",a.sme_id AS "smeId",s.name,l.purpose,to_jsonb(a) AS account
+    `SELECT a.loan_id AS "loanId",a.sme_id AS "smeId",s.name,l.purpose,to_jsonb(a) AS account,
+       CASE WHEN p.loan_id IS NOT NULL THEN json_build_object('dueOn',p.follow_up_on,
+           'amountKobo',p.amount_kobo,'paidKobo',p.paid_kobo) END AS promise
      FROM pilot.servicing_accounts a JOIN pilot.smes s ON s.id=a.sme_id
      JOIN pilot.loans l ON l.sme_id=a.sme_id AND l.id=a.loan_id
+     LEFT JOIN pilot.latest_promises p ON p.sme_id=a.sme_id AND p.loan_id=a.loan_id
      WHERE ($1::uuid IS NULL OR a.loan_id>$1) ORDER BY a.loan_id LIMIT 51`,
     [after],
   )
-  const loans = rows.slice(0, 50).map(({ account, ...loan }) => {
+  const loans = rows.slice(0, 50).map(({ account, promise, ...loan }) => {
     const summary = servicingSummary(account)
-    const needsFollowUp =
-      summary.overdueKobo > 0 && (!summary.followUpOn || summary.followUpOn <= account.as_of)
+    const needsFollowUp = followUpDue(account.as_of, summary, promise)
     return { ...loan, ...summary, needsFollowUp }
   })
   return { loans, next: rows.length > 50 ? loans.at(-1).loanId : null }

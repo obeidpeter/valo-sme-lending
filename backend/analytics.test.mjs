@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dashboard, financialReport } from './analytics.mjs'
+import { dashboard, financialReport, followUpDue } from './analytics.mjs'
 
 const asOf = '2028-03-12'
 function loan(id, days, paid = 0, monthly = {}) {
@@ -142,4 +142,17 @@ test('oversized portfolio totals fail explicitly instead of losing kobo', () => 
     stage: 'approved',
   }
   assert.throws(() => dashboard([file, { ...file, loanId: 'm' }], 'r'), { status: 422 })
+})
+
+test('an unpaid promise stays due even if the next contact moves', () => {
+  const loan = { overdueKobo: 100, followUpOn: '2026-12-29' }
+  const asOf = '2026-12-27'
+  const promise = { amountKobo: 80, paidKobo: 79, dueOn: asOf }
+  assert.equal(followUpDue(asOf, loan, null), false)
+  assert.equal(followUpDue(asOf, loan, promise), true)
+  assert.equal(followUpDue(asOf, loan, { ...promise, dueOn: '2026-12-26' }), true)
+  assert.equal(followUpDue(asOf, loan, { ...promise, dueOn: '2026-12-28' }), false)
+  assert.equal(followUpDue(asOf, loan, { ...promise, paidKobo: 80 }), false)
+  assert.equal(followUpDue(asOf, { ...loan, overdueKobo: 0 }, promise), false)
+  assert.equal(followUpDue(asOf, { ...loan, followUpOn: null }, null), true)
 })

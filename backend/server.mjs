@@ -149,7 +149,6 @@ async function parseScan(req, pool, identity, request) {
   const bytes = await readBytes(req, 5 * 1024 * 1024)
   try {
     const pages = await normalizeScan(bytes, type)
-    requireThat(identity.expiresAt > Date.now() / 1000, 401, 'Session expired.')
     return { ...scan, pages, digest: createHash('sha256').update(bytes).digest() }
   } catch (error) {
     if (error instanceof ScanError) throw new Problem(400, error.message)
@@ -247,11 +246,15 @@ export function createServer({ pool, authenticate, web = null, monitor = null })
         reserved = key
         expensive.set(key, count + 1)
       }
-      if (upload) {
-        Object.assign(request, { scan: await parseScan(req, pool, identity, request) })
+      if (request.write) {
+        if (upload) Object.assign(request, { scan: await parseScan(req, pool, identity, request) })
+        else Object.assign(request, await parseBody(req))
+        // A slow submission can outlive a token or a sign-out in a different tab.
+        // Recheck every write after receiving the body, including JSON and scanned files.
         if (browser && req.headers.authorization === undefined)
           identity = await browser.session(req, res, request)
-      } else if (request.write) Object.assign(request, await parseBody(req))
+        requireThat(identity.expiresAt > Date.now() / 1000, 401, 'Session expired.')
+      }
       const result = await execute(pool, identity, request)
       if (Buffer.isBuffer(result)) {
         res.setHeader('Content-Type', 'image/jpeg')

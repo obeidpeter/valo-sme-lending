@@ -606,6 +606,11 @@ export async function checkOperations(t, context) {
       assert.equal(item.needsFollowUp, true)
       assert.equal(item.promise.status, 'broken')
       assert.equal(item.promise.paidKobo, 0)
+      const portfolio = await expect(a.lender, '/v1/servicing', 200)
+      const loan = portfolio.loans.find(row => row.loanId === a.loan.id)
+      assert.equal(loan.followUpOn, shift(a.asOf, 2))
+      assert.equal(loan.needsFollowUp, true)
+      assert.equal(Object.hasOwn(loan, 'promise'), false)
       await expect(a.lender, path, 200, log(await read(), 'promise', terms))
       assert.equal((await read()).promise.status, 'open')
     },

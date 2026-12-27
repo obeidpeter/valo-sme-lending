@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { terms } from '../engine.mjs'
-import { allocationsFor, balances, scheduleFor } from './repayments.mjs'
+import { allocationsFor, balances, scheduleFor, servicingSummary } from './repayments.mjs'
 
 const account = {
   principal_kobo: 25000050,
@@ -25,7 +25,10 @@ test('a due date counts towards the amount due and enters arrears only the next 
   assert.equal(first.daysPastDue, 0)
   assert.equal(first.dueKobo, 9083352)
   assert.equal(first.overdueKobo, 0)
-  const late = balances({ ...account, as_of: '2028-03-30', paid_kobo: 9083351 })
+  const mixed = { ...account, as_of: '2028-03-30', paid_kobo: 9083351 }
+  const late = balances(mixed)
+  assert.equal(servicingSummary(mixed).dueKobo, late.dueKobo)
+  assert.equal(servicingSummary(mixed).nextDueKobo, 1)
   assert.equal(late.daysPastDue, 30)
   assert.equal(late.dueKobo, 9083353)
   assert.equal(late.overdueKobo, 1)
