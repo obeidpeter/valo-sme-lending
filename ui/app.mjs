@@ -4,7 +4,7 @@ import {users} from '../engine.mjs'
 import {next} from './guide.mjs'
 import {esc,ico,logo,btn,goto,act,date,notice,eyebrow,simulation} from './kit.mjs'
 export const menus={
-  sme:{label:'Business owner',home:'order',items:[['order','My order'],['cash','Cash flow'],['loan','My loan'],['payments','Payments'],['support','Get support']]},
+  sme:{label:'Owner',home:'order',items:[['order','My order'],['cash','Cash flow'],['loan','My loan'],['payments','Payments'],['support','Get support']]},
   cedar:{label:'Lender',home:'queue',items:[['queue','Review queue'],['evidence','Evidence'],['offers','My offers'],['releases','Releases'],['collections','Collections']]},
   fund:{label:'Treasury',home:'capital',items:[['capital','Capital overview'],['exposure','Exposure'],['receipts','Receipts'],['losses','Losses'],['evidence','Evidence']]},
   ops:{label:'Operations',home:'queue',items:[['queue','Exception queue'],['verification','Verification'],['complaints','Complaints'],['reconciliation','Reconciliation'],['access','Access and audit']]}
@@ -27,7 +27,7 @@ export const app={
   home:()=>'#/app/'+(menus[app.role]?.home||''),
   go(path){
     const to='#/'+path.replace(/^#?\/?/,'')
-    if(location.hash===to)return app.render({moved:true})
+    if(location.hash===to){app.route=read();return app.render({moved:true})}
     location.hash=to // hashchange renders
   },
   // Runs one engine decision, then refreshes the page or moves to another one.
@@ -50,8 +50,8 @@ export const app={
   // Shows an error beside the field it names, or at the top of the open form, dialog or page.
   fail(e,form=null){
     if(e.code==='conflict'){app.stale=true;app.close(false);app.render();return}
-    const scope=form?.isConnected?form:$('#modal').open?$('#modal'):$('#root')
-    for(const x of scope.querySelectorAll('[aria-invalid]')){x.removeAttribute('aria-invalid');x.closest('.field')?.querySelector('.wrong')?.remove()}
+    const scope=form?.isConnected&&!form.closest('dialog:not([open])')?form:$('#modal').open?$('#modal'):$('#root')
+    for(const x of scope.querySelectorAll('[aria-invalid]')){x.removeAttribute('aria-invalid');x.closest('.field,fieldset,.check')?.querySelector('.wrong')?.remove()}
     const input=e.field&&scope.querySelector(`[name="${e.field}"]`)
     if(input){
       const p=document.createElement('p');p.className='wrong';p.id='e-'+e.field;p.setAttribute('role','alert');p.textContent=e.message
@@ -80,13 +80,16 @@ export const app={
       if(!app.state.denied)await app.need(page.fn.needs)
       ;({html,title}=frame(page))
     }else{
-      const fn=views[r.view]||views.home
+      const fn=Object.hasOwn(views,r.view)?views[r.view]:views.home
       await app.need(fn.needs);const v=fn(r.arg);html=v.html;title=v.title
     }
+    if(r!==app.route)return // The visitor opened another page while the data was loading.
     const from=mark(document.activeElement),here=r.view+'/'+r.page+'/'+r.arg
     moved=moved||(shown&&shown!==here);shown=here
     root.innerHTML=html;document.title=(title?title.replace(/<[^>]+>/g,'')+' · ':'')+'Valo demo'
     document.documentElement.classList.remove('booting')
+    // A tab that holds an older copy can be read, but none of its forms can be used.
+    if(app.stale)for(const x of root.querySelectorAll('main form :is(button,input,select,textarea)'))x.disabled=true
     for(const f of after)f(r)
     if(r.anchor)return anchor(r)
     if(moved){window.scrollTo(0,0);heading()?.focus({preventScroll:true})}
@@ -104,13 +107,13 @@ const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toStr
 const mark=el=>el&&el!==document.body?{act:el.dataset?.act,name:el.name,id:el.id,href:el.getAttribute?.('href')}:null
 const find=m=>m&&(m.id&&document.getElementById(m.id)||m.act&&$(`#root [data-act="${CSS.escape(m.act)}"]`)||m.name&&$(`#root [name="${CSS.escape(m.name)}"]`)||m.href&&$(`#root a[href="${CSS.escape(m.href)}"]`))
 function pick(name){
-  const own=pages[app.role]||{},key=own[name]?name:pages.common[name]?name:menus[app.role].home
+  const own=pages[app.role]||{},key=Object.hasOwn(own,name)||Object.hasOwn(pages.common,name)?name:menus[app.role].home
   app.route.page=key
   return {key,fn:own[key]||pages.common[key]}
 }
 const who=()=>{
   const r=app.role,shop=app.state.org?.name
-  return r==='sme'?['Business owner','Ada'+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
+  return r==='sme'?['Owner','Ada'+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
 }
 function banners(){
   return (app.stale?notice(`<b>This example changed in another tab.</b> This tab is read-only. Reload to see the latest decision. ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
@@ -127,13 +130,13 @@ function frame(page){
   <aside class="side"><a class="home" href="${app.home()}" aria-label="Valo workspace home">${logo(true)}</a><p class="eyebrow">${m.label}</p><nav aria-label="Workspace">${nav}</nav><div class="tools">${tools}</div></aside>
   <div class="page">
     <header class="phone"><a href="${app.home()}" aria-label="Valo workspace home">${logo()}</a><button type="button" class="link" data-act="controls">Demo controls</button><button type="button" class="icon" data-act="menu" aria-label="Open menu">${ico('menu',22)}</button></header>
-    <div class="bar"><p class="pill" id="simulation"><span class="long">${simulation}</span><span class="short">Demo / ${r==='sme'?'Owner':role} / ${date(app.state.day)}</span></p><p class="when">${date(app.state.day)}</p><p class="who">${role}<i aria-hidden="true">/</i>${person}</p></div>
+    <section class="bar" aria-label="Demo status"><p class="pill" id="simulation">${simulation}</p><p class="when">${date(app.state.day)}</p><p class="who">${role}<i aria-hidden="true">/</i>${person}</p></section>
     <main id="workspace" ${app.stale?'data-stale':''}>
       <div class="notes">${banners()}</div><div class="error" role="alert" hidden></div>
       <div class="head"><h1 tabindex="-1">${v.title}</h1>${v.sub?`<p class="sub">${v.sub}</p>`:''}</div>
       ${v.body}
     </main>
-    <p class="legal">Simulation only. No funds move. All people, shops and records are invented and unverified.</p>
+    <footer class="legal">Simulation only. No funds move. All people, shops and records are invented and unverified.</footer>
   </div></div>`}
 }
 // The dark card at the top of each workspace home. It holds the one next action, or says who acts next.
@@ -144,7 +147,7 @@ export function lead({label=[],big,text,action='',state=''}){
 export function nextCard({label=[],big=null,text=null}={}){
   const n=app.next
   const action=n.wait?`<p class="waiting">${ico('wait',18)}<span><b>${n.who==='No one'?'Nothing to do':'Waiting for '+n.who.replace(/^The /,'the ')}</b>${app.edition==='demo'&&n.who!=='No one'?act('controls','Change role in Demo controls',''):''}</span></p>`:goto('#/app/'+n.go,n.label,{kind:'leaf'})
-  return lead({label,big:big??n.title,text:text??n.text,action,state:n.state})
+  return lead({label,big:big??esc(n.title),text:text??esc(n.text),action,state:n.state})
 }
 const guard=async(f,form)=>{
   if(busy)return
@@ -155,7 +158,7 @@ app.use({
   actions:{
     close:()=>app.close(),
     skip:()=>{const m=$('#root main');if(m){m.tabIndex=-1;m.focus();m.scrollIntoView()}},
-    reload:async()=>{app.stale=false;app.state=await app.host.reload();app.cache={};app.say('Showing the latest saved example');await app.render({moved:true})},
+    reload:async()=>{app.stale=false;app.state=await app.host.reload();app.cache={};app.say(app.role?'Showing the latest saved example':'This example is no longer saved on this device');await app.render({moved:true})},
     menu:()=>app.popup('Menu',`<nav class="drawer" aria-label="Workspace">${menus[app.role].items.map(([k,l])=>`<a href="#/app/${k}" ${k===app.route.page?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button></div>`),
     help:()=>{
       const r=app.role==='grove'?'cedar':app.role,k=app.route.page
@@ -164,7 +167,7 @@ app.use({
   }
 })
 function read(){
-  const h=decodeURIComponent(location.hash)
+  let h='';try{h=decodeURIComponent(location.hash)}catch{} // A broken address opens the start page.
   if(!h.startsWith('#/'))return {view:'home',page:'',arg:'',anchor:h.slice(1)}
   const [view,page='',arg='']=h.slice(2).split('/')
   return view==='app'?{view,page,arg}:{view:view||'home',page:'',arg:page}
@@ -208,6 +211,6 @@ export async function start({edition,host,prerendered=false}){
   })
   app.route=read()
   // The landing page is already in the file, so the first view paints before this script runs.
-  if(prerendered&&app.route.view==='home'){shown='home//';for(const f of after)f(app.route);if(app.route.anchor)anchor(app.route);return}
+  if(prerendered&&app.route.view==='home'){shown='home//';document.documentElement.classList.remove('booting');for(const f of after)f(app.route);if(app.route.anchor)anchor(app.route);return}
   await route(false)
 }

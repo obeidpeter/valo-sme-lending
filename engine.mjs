@@ -54,7 +54,7 @@ export function assess(rows,shock=10) {
 // Reads a pasted statement and names the row, the problem and the fix. Nothing is guessed or repaired.
 export function readStatement(text) {
   const errors=[],rows=[]
-  const lines=String(text).replace(/\s+$/,'').split(/\r?\n/)
+  const lines=String(text).trimEnd().split(/\r?\n/)
   const names=['Gross credits','Transfers','Duplicates','Reversals','Loan proceeds','Expenses','Debt']
   const count=Math.max(6,lines.length)
   for(let i=0;i<count;i++){
@@ -129,11 +129,19 @@ export function choices(view) {
   const off=view.unavailable||[],asked=view.selected||[]
   const live=Object.entries(a.offers).filter(([k])=>!off.includes(k)).sort((x,y)=>x[1].total-y[1].total)
   const held=Object.keys(a.offers).filter(k=>off.includes(k))
-  const declined=Object.keys(a.declines),waiting=asked.filter(k=>!a.offers[k]&&!a.declines[k])
+  const declined=Object.keys(a.declines),waiting=asked.filter(k=>!off.includes(k)&&!a.offers[k]&&!a.declines[k])
+  const stopped=asked.filter(k=>off.includes(k)&&!a.declines[k]) // paused before or after quoting
   const [x,y]=live
-  const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':held.length?'paused':waiting.length?'waiting':'declined'
-  return {state,live,held,waiting,declined,lowest:state==='two'?x[0]:null,saving:state==='two'?y[1].total-x[1].total:0}
+  const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':waiting.length&&!held.length?'waiting':stopped.length?'paused':'declined'
+  return {state,live,held,stopped,waiting,declined,lowest:state==='two'?x[0]:null,saving:state==='two'?y[1].total-x[1].total:0}
 }
+// One receipt reference, however it was typed. Case, spaces, invisible characters and dash styles do not make a new one.
+const refKey=ref=>ref.normalize('NFKC').replace(/[\s\p{Cf}]/gu,'').replace(/\p{Pd}/gu,'-').toUpperCase()
+export const receiptFor=(receipts,ref)=>(receipts||[]).find(r=>refKey(r.ref)===refKey(ref))
+// Compares a reported receipt with the case journal. Reference and amount must both agree.
+export const matchReceipt=(receipts,x)=>{const r=receiptFor(receipts,x.ref);return !r?'No matching entry':r.amount===x.amount?'Entry found':'Amount differs'}
+// A lender counts only the order's own changes and the answers sent to it, never a rival's questions.
+const inputsFor=(a,bank)=>a.inputs-a.notes.filter(n=>n.bank!==bank).length
 export function base() {
   return {version:0,paused:[],day:0,org:null,rows:sample,selected:banks,case:null,tickets:[],audit:[],journal:[],commitment:1000000000}
 }
@@ -175,7 +183,7 @@ export function change(previous,actor,d,at=null) {
   let sme=actor==='sme',op=actor==='ops',bank=banks.includes(actor)
   let review=bank&&s.selected.includes(actor)&&a?.status==='Review'
   let event='',calc=assess(s.rows),m=summary(s)
-  const record=(action,reason,extra={})=>a.reviews.push({no:a.reviews.length+1,bank:actor,reviewer:reviewers[actor],action,inputs:a.inputs,day:s.day,at,reason,...extra})
+  const record=(action,reason,extra={})=>a.reviews.push({no:a.reviews.length+1,bank:actor,reviewer:reviewers[actor],action,inputs:inputsFor(a,actor),day:s.day,at,reason,...extra})
   const ticket=(who,states)=>{
     requireRole(who&&Number.isInteger(d.id)&&s.tickets[d.id])
     const t=s.tickets[d.id]
@@ -189,7 +197,7 @@ export function change(previous,actor,d,at=null) {
   }
   switch(d.action) {
     case 'access':
-      requireRole(op&&Object.hasOwn(users,d.user)&&d.user!=='ops')
+      requireRole(op&&typeof d.user==='string'&&Object.hasOwn(users,d.user)&&d.user!=='ops')
       check(typeof d.pause==='boolean' && d.pause!==s.paused.includes(d.user),'Access is already set.')
       if(d.pause)s.paused.push(d.user)
       else s.paused=s.paused.filter(u=>u!==d.user)
@@ -271,7 +279,7 @@ export function change(previous,actor,d,at=null) {
     case 'payment':{
       requireRole((sme||op)&&a?.funded)
       const ref=line(d.ref,45)
-      check(!a.receipts?.some(r=>r.ref===ref),'This receipt has already been applied.',409)
+      check(!receiptFor(a.receipts,ref),'This receipt has already been applied.',409)
       const p=positive(d.amount,m.outstanding,'payment. Check the outstanding balance')
       a.paid+=p
       let interest=summary(s).earned-m.earned,principal=p-interest
@@ -312,14 +320,16 @@ export function change(previous,actor,d,at=null) {
     case 'assign':{
       const t=ticket(op,['Open','Reopened','Acknowledged','Assigned','Answered'])
       check(desk.includes(d.owner)&&d.owner!==t.owner,'Choose a different case handler.')
+      check(d.owner!==t.checks.second,'The second reviewer cannot take over this case.')
       t.owner=d.owner;t.status='Assigned';note(t,'Assigned to '+d.owner);event='Support case assigned';break}
     case 'investigate':{
       const t=ticket(op,['Reopened','Acknowledged','Assigned','Answered'])
       check(t.kind==='payment','Only payment queries need a receipt check.')
-      if(d.step==='journal')t.checks.journal=a?.receipts?.some(r=>r.ref===t.receipt.ref)?'Entry found':'No matching entry'
+      if(d.step==='journal')t.checks.journal=matchReceipt(a?.receipts,t.receipt)
       else if(d.step==='receipt')t.checks.receipt='Requested'
       else if(d.step==='second'){
         check(t.checks.journal,'Check the case journal first.')
+        check(t.owner,'Assign a handler before the second review.')
         check(desk.includes(d.by)&&d.by!==t.owner,'A different handler must do the second review.')
         t.checks.second=d.by
       }else check(false,'Choose a check to record.')
@@ -332,11 +342,12 @@ export function change(previous,actor,d,at=null) {
       const t=ticket(op,['Open','Reopened','Acknowledged','Assigned','Answered'])
       if(t.kind==='payment'){
         check(t.checks.journal,'Check the case journal before closing a payment query.')
+        check(t.checks.journal===matchReceipt(a?.receipts,t.receipt),'The journal changed after your check. Check it again.',409)
         check(['matched','unmatched'].includes(d.outcome),'Record whether the payment was matched.')
         check((d.outcome==='matched')===(t.checks.journal==='Entry found'),'The outcome must agree with the journal check.')
       }
       // Closing a query never posts money. A payment needs its own receipt entry.
-      t.answer=line(d.answer,240);t.outcome=d.outcome||'answered';t.status='Resolved';note(t,'Resolved');event='Support case resolved';break}
+      t.answer=line(d.answer,240);t.outcome=t.kind==='payment'?d.outcome:'answered';t.status='Resolved';note(t,'Resolved');event='Support case resolved';break}
     case 'reopen':{
       const t=ticket(sme,['Resolved'])
       t.status='Reopened';t.due=s.day+2;t.checks={};t.again=line(d.text,240);note(t,'Reopened by the owner');event='Support case reopened';break}
@@ -401,5 +412,5 @@ export function project(s,actor) {
   }
   let a=s.case
   if(!a||!s.selected.includes(actor)||a.status==='Verification'||(a.chosen&&a.chosen!==actor))return {actor,version:s.version,day:0}
-  return structuredClone({...v,org:s.org,rows:s.rows,case:{...a,offers:a.offers[actor]?{[actor]:a.offers[actor]}:{},requests:a.requests[actor]?{[actor]:a.requests[actor]}:{},declines:a.declines[actor]?{[actor]:a.declines[actor]}:{},notes:a.notes.filter(n=>n.bank===actor),reviews:a.reviews.filter(r=>r.bank===actor)}})
+  return structuredClone({...v,org:s.org,rows:s.rows,case:{...a,inputs:inputsFor(a,actor),offers:a.offers[actor]?{[actor]:a.offers[actor]}:{},requests:a.requests[actor]?{[actor]:a.requests[actor]}:{},declines:a.declines[actor]?{[actor]:a.declines[actor]}:{},notes:a.notes.filter(n=>n.bank===actor),reviews:a.reviews.filter(r=>r.bank===actor).map((r,i)=>({...r,no:i+1}))}})
 }

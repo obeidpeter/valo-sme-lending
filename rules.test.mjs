@@ -181,3 +181,55 @@ test('every sample starting point is reachable and balanced',()=>{
  assert.equal(summary(seed('settled')).status,'Repaid')
  assert.throws(()=>seed('nonsense'))
 })
+
+// Found by independent review of the rules, 26 December 2026. Each one failed before its fix.
+const query=(s,ref,amount)=>edit(edit(s,'sme','ticket',{kind:'payment',text:'Please check this payment',ref,amount}),'ops','acknowledge',{id:s.tickets.length})
+test('V12 a query for a different amount is never called a match',()=>{
+ let s=query(late(),'REC-001',naira(1e6))
+ s=edit(s,'ops','investigate',{id:0,step:'journal'});assert.equal(s.tickets[0].checks.journal,'Amount differs')
+ assert.throws(()=>edit(s,'ops','resolve',{id:0,answer:'Found it',outcome:'matched'}),/agree/)
+ assert.equal(edit(s,'ops','resolve',{id:0,answer:'The amounts differ',outcome:'unmatched'}).tickets[0].outcome,'unmatched')
+})
+test('V12 a query cannot be closed on an out-of-date journal check',()=>{
+ let s=edit(query(late(),'REF-2407',naira(1e5)),'ops','investigate',{id:0,step:'journal'})
+ s=edit(s,'ops','payment',{ref:'REF-2407',amount:naira(1e5)})
+ assert.throws(()=>edit(s,'ops','resolve',{id:0,answer:'No entry found',outcome:'unmatched'}),/Check it again/)
+ s=edit(s,'ops','investigate',{id:0,step:'journal'})
+ assert.equal(edit(s,'ops','resolve',{id:0,answer:'Found it',outcome:'matched'}).tickets[0].outcome,'matched')
+})
+test('V12 the second reviewer and the handler stay different people',()=>{
+ let s=edit(query(late(),'REF-1',naira(1e5)),'ops','investigate',{id:0,step:'journal'})
+ assert.throws(()=>edit(s,'ops','investigate',{id:0,step:'second',by:'Operations · 02'}),/Assign a handler/)
+ s=edit(s,'ops','assign',{id:0,owner:'Operations · 01'});s=edit(s,'ops','investigate',{id:0,step:'second',by:'Operations · 02'})
+ assert.throws(()=>edit(s,'ops','assign',{id:0,owner:'Operations · 02'}),/second reviewer/)
+})
+test('V12 a query without a receipt always closes as answered',()=>{
+ let s=edit(edit(late(),'sme','ticket',{kind:'decision',text:'Why this price?'}),'ops','acknowledge',{id:0})
+ for(const outcome of ['matched','nonsense',{a:1},undefined])assert.equal(edit(s,'ops','resolve',{id:0,answer:'Explained',outcome}).tickets[0].outcome,'answered')
+})
+test('V11 one receipt reference cannot be posted twice in another spelling',()=>{
+ for(const ref of ['REC-001','rec-001',' REC-001 ','REC-001\u200b','REC\u2011001','REC - 001','ＲＥＣ-001'])assert.throws(()=>edit(late(),'sme','payment',{amount:naira(1e3),ref}),/already/,ref)
+ assert.equal(edit(late(),'sme','payment',{amount:naira(1e3),ref:'REC-0011'}).case.receipts.length,2)
+})
+test('V07 a lender learns nothing from the rival’s questions, answers or decisions',()=>{
+ let s=edit(seed('review'),'cedar','offer',{bps:900,reason:'Checked records'})
+ const before=JSON.stringify({...project(s,'cedar'),version:0})
+ s=edit(s,'grove','request',{reason:'Send the supplier invoice'});s=edit(s,'sme','reply',{bank:'grove',text:'It is attached here'});s=edit(s,'grove','offer',{bps:1050,reason:'Checked again'})
+ assert.equal(JSON.stringify({...project(s,'cedar'),version:0}),before)
+ s=edit(s,'cedar','offer',{bps:880,reason:'Better price'});assert.deepEqual(project(s,'cedar').case.reviews.map(r=>r.no),[1,2])
+ s=edit(s,'sme','estimate',{sales:naira(3e6),costs:0,saleDay:20});assert.equal(project(s,'cedar').case.inputs,2)
+ assert.deepEqual(project(s,'cedar').case.reviews.map(r=>r.inputs),[1,1])
+})
+test('V02 lenders paused before quoting are on hold, not about to reply',()=>{
+ let s=edit(seed('review'),'ops','access',{user:'cedar',pause:true})
+ let c=choices(project(s,'sme'));assert.equal(c.state,'waiting');assert.deepEqual(c.waiting,['grove'])
+ s=edit(s,'ops','access',{user:'grove',pause:true});c=choices(project(s,'sme'));assert.equal(c.state,'paused');assert.deepEqual(c.stopped,['cedar','grove'])
+})
+test('only a named account can be paused',()=>{
+ for(const user of [['sme'],['ops'],{},null,'__proto__','ops'])assert.throws(()=>edit(seed(),'ops','access',{user,pause:true}))
+})
+test('V06 a very long statement is read quickly',()=>{
+ const began=performance.now()
+ readStatement('Jul,1'+' '.repeat(80000)+'x');readStatement('Jul,1'+'\n'.repeat(80000)+'x')
+ assert.ok(performance.now()-began<1500)
+})

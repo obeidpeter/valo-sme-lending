@@ -14,6 +14,8 @@ async function call(path,body){
   try{r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Valo':'local'},body:JSON.stringify(body)}:{cache:'no-store'})}
   catch{throw Error('No connection to the local server. Reconnect, then try again. A repeated request is recorded once.')}
   const result=await r.json()
+  // An ended session returns to the sign-in page instead of leaving the case on screen.
+  if(r.status===401&&app.role){set({enrol:false});app.close(false);history.replaceState(null,'','#/');await app.go('')}
   if(!r.ok)throw Object.assign(Error(result.error),{status:r.status,code:r.status===409&&/^Information changed/.test(result.error)?'conflict':undefined})
   return result
 }

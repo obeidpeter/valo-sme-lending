@@ -3,6 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
+import {request} from 'node:http'
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -186,6 +187,8 @@ async function send(endpoint,data,cookie='',override={}){
  const response=await fetch(host+'/api/'+endpoint,{method:data?'POST':'GET',headers:{'content-type':'application/json','X-Valo':'local',Cookie:cookie,...override},body:data?JSON.stringify(data):undefined})
  return {cookie:response.headers.get('set-cookie')?.split(';')[0],status:response.status,json:await response.json()}
 }
+// Plain HTTP, for headers and partial bodies that fetch does not allow.
+const raw=(method,path,headers,write=q=>q.end())=>new Promise((ok,no)=>{const q=request(host+path,{method,headers},r=>{r.resume();r.on('end',()=>ok({status:r.statusCode,headers:r.headers}))});q.on('error',no);write(q)})
 test('HTTP server, sessions, transactional controls and SQLite',async t=>{
  try{
    await start()
@@ -244,6 +247,42 @@ test('HTTP server, sessions, transactional controls and SQLite',async t=>{
      assert.equal(db.prepare('SELECT COUNT(*) AS n FROM postings').get().n,4)
      assert.equal(db.prepare('SELECT COUNT(*) AS n FROM audit').get().n,8)
      db.close()
+   })
+   await t.test('text is compressed only for clients that accept it',async()=>{
+     const enc=async v=>(await raw('GET','/app.js',{'Accept-Encoding':v})).headers['content-encoding']
+     for(const v of ['gzip','GZIP','br, gzip;q=0.5'])assert.equal(await enc(v),'gzip',v)
+     for(const v of ['identity','gzip;q=0','gzip;q=0, identity','gzip;q=0.000'])assert.equal(await enc(v),undefined,v)
+   })
+   await t.test('an oversized request is refused and the connection stays usable',async()=>{
+     const began=Date.now()
+     assert.equal((await send('action',{id:randomUUID(),version:1,data:{x:'a'.repeat(300000)}},b.cookie)).status,413)
+     assert.equal((await send('state',null,b.cookie)).status,200);assert.ok(Date.now()-began<3000)
+   })
+   await t.test('a decision that arrives after sign-out is refused',async()=>{
+     const o=await send('login',{account:'ops',pass:'desk-27'}),was=o.json.version
+     const body=JSON.stringify({id:randomUUID(),version:was,data:{action:'reset',stage:'new',confirm:true}})
+     const late=raw('POST','/api/action',{'content-type':'application/json','X-Valo':'local',Cookie:o.cookie,'Content-Length':Buffer.byteLength(body)},async q=>{
+       q.write(body.slice(0,5));await new Promise(r=>setTimeout(r,100));await send('logout',{},o.cookie);q.end(body.slice(5))
+     })
+     assert.equal((await late).status,401)
+     assert.equal((await send('login',{account:'ops',pass:'desk-27'})).json.version,was)
+   })
+   await t.test('signing out works after the session has already ended',async()=>{
+     const o=await send('login',{account:'ops',pass:'desk-27'}),db=new DatabaseSync(dbfile);db.exec('UPDATE sessions SET expires=0');db.close()
+     assert.equal((await send('action',{id:randomUUID(),version:1,data:{action:'x'}},o.cookie)).status,401)
+     assert.equal((await send('logout',{},o.cookie)).status,200)
+   })
+   await t.test('a case saved by the first edition still opens for every account',async()=>{
+     await stop()
+     const old=seed('offers');delete old.case.reviews;delete old.case.inputs;delete old.case.order
+     for(const o of Object.values(old.case.offers))for(const k of ['day','edition','was','wasBps'])delete o[k]
+     old.tickets=[{q:'An old question',day:0},{q:'An answered question',day:0,answer:'Yes'}]
+     const db=new DatabaseSync(dbfile);db.prepare('UPDATE scenario SET version=?,body=?').run(old.version,JSON.stringify(old));db.close();await start()
+     for(const [account,pass] of [['sme','merchant-27'],['cedar','cedar-27'],['grove','grove-27'],['fund','treasury-27'],['ops','desk-27']]){
+       const r=await send('login',{account,pass});assert.equal(r.status,200,account);assert.equal(r.json.actor,account)
+       if(account==='cedar')assert.equal((await op(r,old.version,{action:'offer',bps:880,reason:'Revised after the upgrade'})).status,200)
+       if(account==='ops'){assert.deepEqual(r.json.tickets.map(x=>x.status),['Open','Resolved']);assert.equal((await op(r,old.version+1,{action:'acknowledge',id:0})).status,200)}
+     }
    })
    await t.test('logout invalidates the session on the server',async()=>{
      await send('logout',{},a.cookie)

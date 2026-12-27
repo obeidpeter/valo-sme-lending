@@ -6,7 +6,7 @@ This independent experiment asks whether a lender and a reconciler can agree on 
 
 Open **Valo-Ethereum-Lab.html** directly in a recent browser with JavaScript enabled. It runs offline. Expand a receipt, select **Add one kobo**, then restore the original. Open **Checks** for the pass list and **Blocks** to filter expected reverts. **Run again** resets the private development chain. **Export JSON** saves the results, including the synthetic off-chain amounts.
 
-The main app displays a static snapshot from this lab. Changing the loan in the app does not feed the lab. This prevents an experimental contract from becoming an operational dependency.
+The main app shows saved results from this lab and recalculates the four Cedar fingerprints in the browser. Changing the loan in the app does not feed the lab. This prevents an experimental contract from becoming an operational dependency.
 
 ## Run with Node.js
 

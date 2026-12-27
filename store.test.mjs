@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {seed,change} from './engine.mjs'
-import {createStore,KEY,OLD} from './ui/store.mjs'
+import {createStore,KEY,OLD,CLEARED} from './ui/store.mjs'
 const area=()=>{const m=new Map();return {m,getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>void m.set(k,String(v)),removeItem:k=>void m.delete(k)}}
 const denied=()=>{const no=()=>{throw Error('denied')};return {getItem:no,setItem:no,removeItem:no}}
 const take=s=>change(s,'sme',{action:'accept',bank:'cedar',revision:4,confirm:true})
@@ -29,7 +29,7 @@ test('V14 a storage event makes the other tab read-only before it acts',()=>{
  a.commit('tour',take(a.read('tour')))
  assert.equal(b.changed('tour'),true);assert.throws(()=>b.commit('tour',{}),/another tab/)
  const c=createStore({session:area(),local});a.clear()
- assert.equal(c.changed('tour'),true)
+ assert.equal(c.changed('tour',true),true)
 })
 test('V14 examples stay in the tab unless the visitor opts in',()=>{
  const local=area(),session=area(),s=createStore({session,local})
@@ -45,11 +45,11 @@ test('V14 blocked storage warns, keeps working in memory and never claims to sav
  assert.equal(s.status,'blocked')
  s.create('tour',{full:seed()});assert.ok(told.includes('blocked'))
  s.commit('tour',take(s.read('tour')));assert.equal(s.read('tour').case.chosen,'cedar')
- assert.equal(s.remember(true),false);assert.equal(s.remembered,false)
+ assert.throws(()=>s.remember(true),/blocked saving/);assert.equal(s.remembered,false)
  assert.deepEqual(s.clear(),['this tab','this browser'])
  const full=area();full.setItem=()=>{throw Error('quota')}
  const q=createStore({session:area(),local:full});q.create('tour',{full:seed()})
- assert.equal(q.remember(true),false);assert.equal(q.status,'blocked')
+ assert.throws(()=>q.remember(true),/blocked saving/);assert.equal(q.status,'blocked')
 })
 test('V04 one press creates one profile and saved examples stay separate',()=>{
  const s=createStore({session:area(),local:area()})
@@ -69,4 +69,64 @@ test('V14 clearing removes the earlier edition too, and damaged data is ignored'
  const local=area();local.setItem(OLD[0],'{}');local.setItem(KEY,'{broken')
  const s=createStore({session:area(),local});assert.equal(s.remembered,false)
  assert.deepEqual(s.clear(),[]);assert.equal(local.m.size,0)
+})
+
+// Found by independent review of the saved state, 26 December 2026. Each one failed before its fix.
+const grove=s=>change(s,'sme',{action:'accept',bank:'grove',revision:5,confirm:true})
+const kept=local=>{const s=createStore({session:area(),local});s.remember(true);return s}
+const onDisk=(local,id='tour')=>JSON.parse(local.getItem(KEY)).slots[id]?.full.case?.chosen
+test('V14 opening an example another tab already saved never replaces its decision',()=>{
+ const local=area(),a=kept(local),b=createStore({session:area(),local})
+ a.create('tour',{full:seed('offers')});a.commit('tour',take(a.read('tour')))
+ b.create('tour',{full:seed('offers')})
+ assert.equal(onDisk(local),'cedar');assert.equal(b.read('tour').case.chosen,'cedar')
+})
+test('V14 Remember never replaces an example that another tab saved',()=>{
+ const local=area(),b=createStore({session:area(),local});b.create('tour',{full:seed('offers')});b.commit('tour',grove(b.read('tour')))
+ const a=kept(local);a.create('tour',{full:seed('offers')});a.commit('tour',take(a.read('tour')))
+ assert.throws(()=>b.remember(true),/Nothing was replaced/)
+ assert.equal(onDisk(local),'cedar');assert.equal(b.status,'tab');assert.equal(b.read('tour').case.chosen,'grove')
+ a.commit('tour',change(a.read('tour'),'cedar',{action:'release'}))
+})
+test('V14 after a refused device write a tab never writes there again',()=>{
+ const local=area(),a=kept(local);a.create('tour',{full:seed('offers')})
+ const b=createStore({session:area(),local}),set=local.setItem
+ local.setItem=()=>{throw Error('quota')};a.commit('tour',grove(a.read('tour')));local.setItem=set
+ assert.equal(a.status,'blocked');assert.equal(a.read('tour').case.chosen,'grove')
+ b.commit('tour',take(b.read('tour')));a.commit('tour',change(a.read('tour'),'grove',{action:'release'}))
+ assert.equal(onDisk(local),'cedar')
+ local.setItem=()=>{throw Error('quota')};const c=createStore({session:area(),local:area()});c.create('p-1',{full:seed()});c.remember(true);assert.equal(c.status,'saved')
+})
+test('V14 an older tab that stops saving takes the newest decision with it',()=>{
+ const local=area(),a=kept(local);a.create('tour',{full:seed('offers')});a.create('p-1',{full:seed('late')})
+ const b=createStore({session:area(),local});b.commit('tour',take(b.read('tour')))
+ assert.equal(a.changed('tour'),true);a.remember(false)
+ assert.equal(local.getItem(KEY),null);assert.equal(a.read('tour').case.chosen,'cedar');assert.equal(a.stale,false)
+ // The deciding tab keeps its own copy and says it is no longer saved.
+ assert.equal(b.changed('tour'),false);assert.equal(b.status,'tab');b.reload();assert.equal(b.read('tour').case.chosen,'cedar');assert.ok(b.has('p-1'))
+})
+test('V14 a refresh keeps the example of a tab that did not opt in',()=>{
+ const local=area(),session=area(),b=createStore({session,local});b.create('tour',{full:seed('settled')})
+ const a=kept(local);a.create('tour',{full:seed('offers')})
+ const again=createStore({session,local});assert.equal(again.status,'tab');assert.equal(again.read('tour').version,seed('settled').version)
+ again.reload();assert.equal(again.read('tour').version,seed('settled').version)
+})
+test('V14 cleared examples stay cleared when another tab saves later',()=>{
+ const local=area(),a=kept(local);a.create('tour',{full:seed()});a.create('p-1',{full:seed('draft')})
+ const b=createStore({session:area(),local}),wrote=[],set=local.setItem;local.setItem=(k,v)=>{wrote.push(v);set(k,v)}
+ assert.deepEqual(a.clear(),[]);assert.deepEqual(wrote,[CLEARED]);assert.equal(local.m.size,0)
+ b.create('p-2',{full:seed('draft')});assert.equal(local.m.size,0);assert.equal(b.status,'tab')
+ const c=kept(local);c.create('tour',{full:seed()});const d=createStore({session:area(),local});c.clear()
+ assert.equal(d.changed('tour',true),true);d.reload();assert.equal(d.has('tour'),false)
+})
+test('V14 damaged saved examples are ignored one by one',()=>{
+ const good=createStore({session:area(),local:area()});good.create('p-1',{full:seed('late')})
+ const fine={rev:'1-a',full:seed('late'),profile:null}
+ for(const bad of [null,{},{rev:1,full:null},{rev:1,full:{}},'x',[],7]){
+  const local=area();local.setItem(KEY,JSON.stringify({format:3,slots:{tour:bad,'p-1':fine}}))
+  const s=createStore({session:area(),local});assert.equal(s.has('tour'),false);assert.equal(s.list().length,1);assert.equal(s.read('p-1').case.funded,true)
+ }
+ for(const raw of ['null','7','[]','{"format":2,"slots":{}}','{"format":3,"slots":null}','{'])for(const where of ['local','session']){
+  const areas={local:area(),session:area()};areas[where].setItem(KEY,raw);assert.equal(createStore(areas).list().length,0)
+ }
 })

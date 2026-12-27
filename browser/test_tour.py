@@ -1,0 +1,174 @@
+"""Order tour (V17): the still story, the optional 3D scene, its limits and its failures. Demo edition only."""
+from pathlib import Path
+import gzip, shutil, sys, tempfile, time
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import DEMO, WIDTHS, Suite, chromium, h1, open_demo, overflow, shot
+s = Suite('tour')
+FILE = DEMO.parent / 'Valo-Tour.js'
+# Keeps the scene handle for its frame counter, and offers a link from the landing page if it has none yet.
+HOOK = """
+Object.defineProperty(globalThis,'ValoTour',{configurable:true,get(){},set(v){const mount=v.mount;Object.defineProperty(globalThis,'ValoTour',{value:{mount:async(...a)=>globalThis.__scene=await mount(...a)}})}})
+new MutationObserver(()=>{const m=document.querySelector('#root main');if(m&&location.hash.length<3&&!document.querySelector('#root a[href="#/tour"]'))m.insertAdjacentHTML('beforeend','<a href="#/tour">Explore the order</a>')}).observe(document,{childList:true,subtree:true})
+"""
+def tour(b, path='#/tour', width=1040, height=640, scripts=(), demo=None, **options):
+    c = b.new_context(viewport={'width': width, 'height': height}, **options)
+    for x in (HOOK, *scripts): c.add_init_script(x)
+    files = []; c.on('request', lambda r: files.append(r.url) if 'Valo-Tour' in r.url else None)
+    if demo:
+        page = c.new_page(); page.set_default_timeout(6000); page.goto(demo.as_uri() + path)
+    else: page = open_demo(b, path=path, context=c)
+    page.files = files
+    return page
+def act(page, name): page.locator(f'.tour [data-act="tour:{name}"]').click()
+def text(page, q='.tour-proof'): return page.locator(q).inner_text().replace('\u00a0', ' ')
+def said(page): return page.locator('#tour-say').inner_text()
+def load(page): act(page, 'load'); page.locator('.tour[data-mode=live]').wait_for(timeout=25000)
+def stats(page): return page.evaluate('__scene.stats()')
+def rest(page):
+    """Waits until the camera has stopped and nothing is waiting to be drawn."""
+    for _ in range(60):
+        a = stats(page); page.wait_for_timeout(120)
+        if not a['moving'] and stats(page)['frames'] == a['frames']: return a
+    return stats(page)
+
+raw = FILE.read_bytes(); small = len(gzip.compress(raw, 9))
+s.check('V17 scene file is at most 1.5 MB compressed', small <= 1_500_000, small)
+print(f'     Valo-Tour.js: {len(raw)} bytes, {small} gzip')
+with chromium() as b:
+    # ---- The still story, with no 3D ----
+    p = tour(b, width=1440, height=1000)
+    s.check('V17 heading and four named stops', h1(p).replace('\n', ' ') == 'From invoice to repayment.' and [x.strip() for x in p.locator('.tour-stops li > button').all_inner_texts()] == ['01\nRead the invoice', '02\nChoose funding', '03\nCheck delivery', '04\nReconcile repayments'], p.locator('.tour-stops').inner_text())
+    button = p.locator('[data-act="tour:load"]').inner_text(); shown = float(button.split('about ')[1].split(' MB')[0])
+    s.check('V17 load button states the file size', abs(shown - len(raw) / 1e6) <= .1, button)
+    s.check('V17 stop 1 cost, sales and margin', all(x in text(p) for x in ('₦2,000,000', '₦2,240,000', '₦240,000')), text(p))
+    act(p, 'next'); t = text(p)
+    s.check('V17 stop 2 Cedar charge and separate fee', '₦180,000' in t and '₦30,000' in t and 'separate' in t, t)
+    s.check('V17 no supplier payment before acceptance', 'No payment to the supplier is proposed' in t and 'would go' not in t, t)
+    act(p, 'set:accepted:true'); t = text(p)
+    s.check('V17 supplier payment is labelled a future option', 'One proposed naira payment of ₦2,000,000' in t and 'Future option. Not a current feature.' in t, t)
+    act(p, 'set:bank:grove'); t = text(p)
+    s.check('V17 switching to Grove changes the figures', '₦210,000' in t and '₦2,210,000' in t and '₦180,000' not in t, t)
+    act(p, 'set:bank:cedar'); act(p, 'next'); t = text(p)
+    s.check('V17 stop 3 limits what a payment record shows', 'A payment record cannot establish that every item arrived.' in t and 'Counts agree' in t, t)
+    act(p, 'set:missing:true')
+    s.check('V17 missing carton pauses reconciliation', 'Reconciliation paused' in text(p) and '19' in text(p), text(p))
+    act(p, 'next'); t = text(p)
+    s.check('V17 stop 4 Cedar total and loss', all(x in t for x in ('₦2,180,000', '₦20,000 loss', '₦80,000')), t)
+    act(p, 'set:day:60'); on = text(p); act(p, 'set:day:90'); act(p, 'set:late:true'); late = text(p)
+    s.check('V17 days 60 and 90, on time and two missed', '₦1,453,333.34' in on and 'Received' in on and '₦1,453,333.33' in late and 'Missed' in late, on + late)
+    s.check('V17 only the chosen stop shows evidence', p.locator('.tour-proof').count() == 1)
+    s.check('V17 stop changes are announced politely', p.locator('#tour-say').get_attribute('aria-live') == 'polite' and 'missed' in said(p), said(p))
+    s.check('V17 focus stays on the control that was used', p.evaluate('document.activeElement.dataset.act') == 'tour:set:late:true')
+    for _ in range(5): act(p, 'in')
+    s.check('V17 zoom stops at 2× and is announced', said(p).startswith('Zoom 2×') and p.locator('.tour-tools output').inner_text() == '2×', said(p))
+    act(p, 'out'); one = said(p); act(p, 'reset')
+    s.check('V17 zoom moves in 0.25 steps and resets', one.startswith('Zoom 1.75×') and said(p).startswith('Zoom 1×'), one)
+    s.check('V17 no 3D request before consent', p.files == [] and p.locator('script[src]').count() == 0, p.files)
+    s.check('V17 nothing requested and no errors in the still tour', not p.problems and not p.sent, p.problems + p.sent)
+    p.locator('.tour-nav a').click(); p.locator('.tour-text').wait_for(); t = text(p, '.tour-text')
+    s.check('V17 text version carries every stop', all(x in t for x in ('₦240,000', '₦180,000', '₦210,000', '₦30,000', 'Future option. Not a current feature.', 'cannot establish', '₦1,453,333.33', '₦20,000 loss')) and p.locator('.tour-text h2').count() == 4, t)
+    shot(p, 'tour-text'); p.context.close()
+    # ---- Widths ----
+    p = tour(b); bad = []
+    for w in WIDTHS:
+        p.set_viewport_size({'width': w, 'height': 780}); p.evaluate("location.hash='#/tour'"); p.locator('.tour').wait_for()
+        for i in range(4):
+            act(p, f'stop:{i}')
+            if overflow(p) > 0: bad.append((w, i, overflow(p)))
+        low = p.evaluate("[...document.querySelectorAll('.tour button,.tour a')].filter(e=>e.offsetHeight<44||e.offsetWidth<40).map(e=>e.textContent.trim())")
+        if low: bad.append((w, 'small targets', low))
+        shot(p, f'tour-{w}'); p.evaluate("location.hash='#/tour/text'"); p.locator('.tour-text').wait_for()
+        if overflow(p) > 0: bad.append((w, 'text', overflow(p)))
+    s.check('V17 no sideways scroll and full-size targets at 320, 390, 768 and 1440', not bad, bad); p.context.close()
+    # ---- Close and Escape, by keyboard ----
+    p = tour(b, path='')
+    link = p.locator('#root a[href="#/tour"]').first; link.focus(); p.keyboard.press('Enter'); p.locator('.tour').wait_for()
+    s.check('V17 focus starts at the heading', p.evaluate('document.activeElement.tagName') == 'H1')
+    p.keyboard.press('Tab'); p.keyboard.press('Tab'); p.keyboard.press('Enter')
+    s.check('V17 stops work by keyboard alone', 'Choose funding' in said(p) and p.evaluate('document.activeElement.dataset.act') == 'tour:stop:1', said(p))
+    p.keyboard.press('Escape'); p.locator('.tour').wait_for(state='detached'); p.wait_for_timeout(100)
+    s.check('V17 Escape returns to the page and the link used', p.evaluate("document.activeElement.getAttribute('href')") == '#/tour', p.evaluate('document.activeElement.outerHTML.slice(0,120)'))
+    p.context.close()
+    # ---- The scene ----
+    p = tour(b); load(p)
+    s.check('V17 scene loads after consent from one local file', len(p.files) == 1 and not p.sent, p.files + p.sent)
+    s.check('V17 scene has a text alternative', 'glass plinth' in p.locator('#tour-alt').inner_text() and p.locator('.tour-view').get_attribute('aria-describedby') == 'tour-alt tour-keys' and p.locator('canvas').get_attribute('aria-hidden') == 'true')
+    first = rest(p); box = p.locator('canvas').bounding_box()
+    s.check('V17 pixel ratio is capped', first['ratio'] <= 1.5, first['ratio'])
+    p.wait_for_timeout(900)
+    s.check('V17 nothing is drawn while idle', stats(p)['frames'] == first['frames'], (first['frames'], stats(p)['frames']))
+    seen = [p.locator('.tour-view').screenshot()]
+    for i in (1, 2, 3, 0):
+        act(p, f'stop:{i}'); st = rest(p); seen.append(p.locator('.tour-view').screenshot())
+        if st['stop'] != i: s.check(f'V17 scene follows stop {i + 1}', False, st)
+        shot(p, f'tour-scene-{i + 1}')
+    s.check('V17 each stop shows its own view', len(set(seen)) == 5, len(set(seen)))
+    # Places are measured from the whole-scene view. The lender sits partly beside the shop's awning.
+    found = {}
+    for name, fx, fy in (('supplier', -.27, -.35), ('lender', .29, -.24), ('shop', -.1, .02), ('receipt', .34, .14), ('empty', .12, .26)):
+        act(p, 'reset'); rest(p); box = p.locator('canvas').bounding_box(); k = min(box['height'], box['width'] / 1.02)
+        p.mouse.click(box['x'] + box['width'] / 2 + fx * k, box['y'] + box['height'] / 2 + fy * k); found[name] = said(p)
+    want = {'supplier': 'Read the invoice', 'lender': 'Choose funding', 'shop': 'Check delivery', 'receipt': 'Reconcile repayments', 'empty': 'Widest view'}
+    s.check('V17 clicking an object opens its stop, and empty space does nothing', all(want[n] in found[n] for n in want), found)
+    act(p, 'stop:1')
+    act(p, 'set:bank:grove'); act(p, 'set:accepted:true'); g = rest(p)['state']
+    act(p, 'stop:2'); act(p, 'set:missing:true'); m = rest(p)['state']; act(p, 'stop:3'); act(p, 'set:day:90'); act(p, 'set:late:true'); d = rest(p)
+    s.check('V17 scene shows the same choices as the page', g['bank'] == 'grove' and g['accepted'] and m['missing'] and d['state']['day'] == 90 and d['state']['late'], (g, m, d))
+    view = p.locator('.tour-view'); view.focus(); p.keyboard.press('ArrowLeft')
+    s.check('V17 arrow keys change the stop inside the scene', 'Check delivery' in said(p) and p.evaluate("document.activeElement.className") == 'tour-view', said(p))
+    p.keyboard.press('+'); a = rest(p); p.keyboard.press('Shift+ArrowRight'); z = rest(p)
+    s.check('V17 keyboard zoom and turn', a['zoom'] == 1.25 and z['view']['turn'] != a['view']['turn'], (a['view'], z['view']))
+    box = p.locator('canvas').bounding_box(); x, y = box['x'] + box['width'] * .5, box['y'] + box['height'] * .5
+    p.mouse.move(x, y); p.mouse.down(); p.mouse.move(x - 900, y, steps=6); p.mouse.up(); far = rest(p)
+    s.check('V17 dragging turns within limits and keeps the stop', abs(far['view']['turn'] + 27) <= 42.01 and far['stop'] == 2 and far['view']['turn'] != z['view']['turn'], far['view'])
+    p.mouse.move(x, y); y0 = p.evaluate('scrollY'); p.mouse.wheel(0, 60 if y0 < 60 else -60); p.wait_for_timeout(250); y1 = p.evaluate('scrollY'); last = rest(p)
+    s.check('V17 scrolling over the scene scrolls the page, not the scene', y1 != y0 and last['zoom'] == far['zoom'] and last['view'] == far['view'] and p.evaluate("getComputedStyle(document.querySelector('canvas')).touchAction") == 'pan-y', (y0, y1, last['view']))
+    took = p.evaluate("()=>new Promise(ok=>{document.querySelector('[data-act=\"tour:stop:0\"]').click();const a=performance.now(),f=()=>__scene.stats().moving?requestAnimationFrame(f):ok(performance.now()-a);requestAnimationFrame(f)})")
+    s.check('V17 a camera move ends within about 600 ms', 300 < took < 800, round(took)); print(f'     one camera move: {took:.0f} ms, including the last software-drawn frame')
+    act(p, 'full'); p.wait_for_timeout(400); name = p.locator('[data-act="tour:full"]').inner_text(); shot(p, 'tour-full')
+    whole, wide, stops = (p.locator(q).bounding_box() for q in ('.tour', 'canvas', '#tour-steps'))
+    s.check('V17 full screen fills the window and names its exit', name == 'Exit full screen' and [whole[k] for k in ('x', 'y', 'width', 'height')] == [0, 0, 1040, 640], (name, whole))
+    s.check('V17 full screen keeps the scene clear of the stops', wide['x'] >= stops['x'] + stops['width'] and wide['height'] >= 400 and wide['x'] + wide['width'] == 1040, (wide, stops))
+    act(p, 'full'); p.wait_for_timeout(300)
+    s.check('V17 full screen can be left', p.locator('[data-act="tour:full"]').inner_text() == 'Full screen' and p.locator('.tour').count() == 1)
+    canvas = p.query_selector('canvas'); act(p, 'close'); p.wait_for_timeout(300)
+    s.check('V17 closing frees the scene', canvas.evaluate("c=>!c.isConnected&&c.getContext('webgl2').isContextLost()"))
+    n = stats(p)['frames']; p.wait_for_timeout(300)
+    s.check('V17 nothing is drawn after closing', stats(p)['frames'] == n and not p.problems and not p.sent, p.problems + p.sent)
+    st = far; print(f"     software rendering: worst frame {st['worst']:.0f} ms on the main thread, {st['triangles']} triangles, {st['calls']} draw calls")
+    p.context.close()
+    # ---- A phone: smaller picture, whole pixels, and no drawing while the scene is out of sight ----
+    p = tour(b, width=390, height=600, device_scale_factor=2); load(p); st = rest(p)
+    s.check('V17 small screens draw one pixel per point', st['ratio'] == 1, st['ratio'])
+    p.evaluate("scrollTo(0,document.documentElement.scrollHeight)"); p.wait_for_timeout(300); n = stats(p); p.evaluate("__scene.set(1,{wide:false})"); p.wait_for_timeout(400); m = stats(p)
+    p.evaluate("scrollTo(0,0)"); p.wait_for_timeout(300); z = rest(p)
+    s.check('V17 nothing is drawn out of sight, and it catches up on return', not n['visible'] and m['frames'] == n['frames'] and z['frames'] > m['frames'], (n['visible'], n['frames'], m['frames'], z['frames'])); p.context.close()
+    # ---- Cancel, missing file, no WebGL, less motion, data saving ----
+    # Local files cannot be held back, so this part uses a web address answered from disk. No server runs.
+    c = b.new_context(viewport={'width': 1040, 'height': 640}); c.add_init_script(HOOK); held = []
+    c.route('**/*', lambda r: held.append(r) if r.request.url.endswith(FILE.name) else r.fulfill(path=DEMO, content_type='text/html'))
+    p = c.new_page(); p.set_default_timeout(6000); p.goto('http://valo.test/' + DEMO.name + '#/tour'); act(p, 'load'); p.wait_for_timeout(200)
+    s.check('V17 the scene file is asked for once, beside the page', [r.request.url for r in held] == ['http://valo.test/Valo-Tour.js'], held)
+    waiting = p.locator('.tour-load').inner_text(), p.locator('.tour-pic').is_visible(); act(p, 'still')
+    s.check('V17 poster and Cancel stay while loading', 'Loading' in waiting[0] and waiting[1], waiting)
+    s.check('V17 Cancel stops at once', p.locator('.tour').get_attribute('data-mode') == 'still' and 'Still picture shown' in said(p), said(p))
+    for r in held: r.fulfill(path=FILE, content_type='text/javascript')
+    p.wait_for_timeout(700); s.check('V17 a late file does not start the scene', p.locator('canvas').count() == 0 and p.locator('.tour').get_attribute('data-mode') == 'still')
+    held.clear(); act(p, 'load'); p.wait_for_timeout(200)
+    for r in held: r.fulfill(path=FILE, content_type='text/javascript')
+    p.locator('.tour[data-mode=live]').wait_for(timeout=25000); s.check('V17 loading works after a cancel, from a web address', p.locator('canvas').count() == 1); c.close()
+    with tempfile.TemporaryDirectory() as d:
+        copy = Path(d) / DEMO.name; shutil.copy(DEMO, copy); p = tour(b, demo=copy); act(p, 'load'); p.locator('text=The 3D file could not be opened').first.wait_for()
+        act(p, 'stop:3'); s.check('V17 a missing file explains itself and keeps the still tour', '₦20,000 loss' in text(p) and p.locator('[data-act="tour:load"]').count() == 1); p.context.close()
+    p = tour(b, scripts=["HTMLCanvasElement.prototype.getContext=()=>null"]); act(p, 'stop:1')
+    s.check('V17 without WebGL the still tour explains and works', 'cannot draw 3D' in text(p, '.tour-load') and p.locator('[data-act="tour:load"]').count() == 0 and '₦180,000' in text(p) and not p.files, text(p, '.tour-load')); p.context.close()
+    p = tour(b, scripts=["Element.prototype.requestFullscreen=()=>Promise.reject(Error('no'))"], width=1440, height=900); act(p, 'full'); p.wait_for_timeout(150)
+    area = p.locator('.tour').bounding_box(); inside = p.locator('[data-act="tour:full"]').inner_text(); shot(p, 'tour-full-still'); p.keyboard.press('Escape'); p.wait_for_timeout(100)
+    s.check('V17 without browser full screen it fills the window, and Escape leaves that first', area['height'] == 900 and inside == 'Exit full screen' and p.locator('.tour:not(.full)').count() == 1 and p.locator('[data-act="tour:full"]').inner_text() == 'Full screen', (area, inside)); p.context.close()
+    p = tour(b, scripts=["Object.defineProperty(navigator,'connection',{value:{saveData:true}})"])
+    s.check('V17 data saving keeps the still tour and says so', 'Data saving is on' in text(p, '.tour-load') and not p.files, text(p, '.tour-load')); p.context.close()
+    p = tour(b, reduced_motion='reduce'); why = text(p, '.tour-load')
+    s.check('V17 less motion keeps the still tour until asked', 'less motion' in why and 'Load anyway' in why and not p.files, why)
+    load(p); rest(p); n = stats(p)['frames']; act(p, 'stop:2'); end = rest(p)
+    s.check('V17 less motion changes the view in one cut', end['frames'] - n <= 2 and end['stop'] == 2, end['frames'] - n); p.context.close()
+s.done()

@@ -1,0 +1,58 @@
+"""V10: axe rules, control contrast, target size, text size and headings on every main screen. Needs AXE_JS (axe-core 4.10)."""
+from common import *
+import json
+AXE = Path(getenv('AXE_JS') or '').read_text(encoding='utf-8') if getenv('AXE_JS') else ''
+if not AXE: sys.exit('Set AXE_JS to axe.min.js from axe-core.')
+# Border or fill of every visible control against what is behind it. WCAG 1.4.11 asks for 3:1.
+AUDIT = """() => {
+  const rgb = c => { const m = c.match(/[\\d.]+/g).map(Number); return {r: m[0], g: m[1], b: m[2], a: m[3] ?? 1} };
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b) };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05) };
+  const behind = el => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.a > .99) return c } return {r: 255, g: 255, b: 255, a: 1} };
+  const seen = el => el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}) && el.getBoundingClientRect().width > 1;
+  const scope = document.querySelector('dialog[open]') || document.body, name = el => el.tagName + '.' + el.className + ' ' + (el.textContent || el.name || '').trim().slice(0, 30);
+  const out = {contrast: [], target: [], small: [], h1: document.querySelectorAll('#root h1').length, order: []};
+  for (const el of scope.querySelectorAll('input:not([type=checkbox],[type=radio]),select,textarea,.btn,.chip,.role,[role=tab]')) {
+    if (!seen(el) || el.disabled) continue;
+    const s = getComputedStyle(el), back = behind(el.parentElement), fill = rgb(s.backgroundColor), border = rgb(s.borderTopColor);
+    if (s.textDecorationLine === 'underline' && fill.a === 0) continue; // A text link. axe checks its text.
+    const best = Math.max(fill.a > .99 ? ratio(fill, back) : 1, parseFloat(s.borderTopWidth) >= 1 && border.a > .99 ? ratio(border, back) : 1);
+    if (best < 3) out.contrast.push([name(el), +best.toFixed(2)]);
+  }
+  for (const el of scope.querySelectorAll('button,select,input,textarea,summary,a[href]')) {
+    if (!seen(el) || el.closest('.skip,p,td,dd,li,label')) continue;
+    const r = el.getBoundingClientRect(); if (r.height < 43.5) out.target.push([name(el), Math.round(r.height)]);
+  }
+  const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (walk.currentNode.textContent.trim() && seen(e) && !e.closest('.sr,script,style') && parseFloat(getComputedStyle(e).fontSize) < 13) out.small.push([name(e), getComputedStyle(e).fontSize]) }
+  let last = 0; for (const h of document.querySelectorAll('#root h1,#root h2,#root h3,#root h4')) { const n = +h.tagName[1]; if (last && n > last + 1) out.order.push(name(h)); last = n }
+  return out }"""
+PUBLIC = ['', '#/login', '#/register', '#/code', '#/clear', '#/limits', '#/data', '#/accessibility', '#/tour', '#/tour/text', '#/library/lab', '#/library/triage', '#/library/facilities', '#/library/routes', '#/library/decisions']
+ROLES = {
+    'sme': [('offers', ['order', 'loan', 'cash', 'support']), ('draft', ['apply', 'profile']), ('late', ['order', 'payments', 'loan']), ('settled', ['payments'])],
+    'cedar': [('review', ['queue', 'evidence', 'offers']), ('accepted', ['releases']), ('late', ['collections'])],
+    'fund': [('late', ['capital', 'exposure', 'receipts', 'losses', 'evidence'])],
+    'ops': [('dispute', ['queue', 'complaints', 'reconciliation', 'access', 'verification'])]}
+s = Suite('accessibility')
+def audit(page, label):
+    page.evaluate('() => document.activeElement?.blur()')
+    found = page.evaluate("async () => { const r = await axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}); return r.violations.map(v => [v.id, v.nodes.length, v.nodes[0].target.join(' '), (v.nodes[0].any[0]?.message || '').slice(0, 120)]) }")
+    more = page.evaluate(AUDIT)
+    s.check(f'V10 axe {label}', not found, json.dumps(found))
+    s.check(f'V10 control contrast {label}', not more['contrast'], more['contrast'])
+    s.check(f'V10 target height {label}', not more['target'], more['target'])
+    s.check(f'V10 text size {label}', not more['small'], more['small'])
+    s.check(f'V10 headings {label}', more['h1'] == 1 and not more['order'], (more['h1'], more['order']))
+    s.check(f'V10 reflow {label}', overflow(page) <= 0, overflow(page))
+only = getenv('VALO_WIDTH')
+with chromium() as b:
+    for width in ([int(only)] if only else (1440, 390)):
+        for path in PUBLIC:
+            page = open_demo(b, width, 900, path, reduced_motion='reduce'); page.evaluate(AXE); audit(page, f'{path or "home"} {width}'); page.context.close()
+        for who, plan in ROLES.items():
+            page = open_demo(b, width, 900, reduced_motion='reduce'); page.evaluate(AXE); enter(page, who)
+            for stage, names in plan:
+                sample(page, stage)
+                for name in names: go(page, name); audit(page, f'{who}.{name} {stage} {width}')
+            controls(page); audit(page, f'{who} demo controls {width}'); page.context.close()
+s.done()

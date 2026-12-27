@@ -20,7 +20,17 @@ function makeUser(account,role,pass) {
   run('INSERT INTO users VALUES(?,?,?,?)',account,role,salt,scryptSync(pass,salt,32).toString('hex'))
 }
 const demo={sme:'merchant-27',cedar:'cedar-27',grove:'grove-27',fund:'treasury-27',ops:'desk-27'}
-function read(){return JSON.parse(get('SELECT body FROM scenario').body)}
+function read(){return upgrade(JSON.parse(get('SELECT body FROM scenario').body))}
+// A case saved by the first edition lacks the later fields. Fill them, so an existing valo.sqlite still opens.
+function upgrade(s){
+  const a=s.case
+  if(a){
+    a.reviews??=[];a.inputs??=1;a.order??=null;a.notes??=[]
+    for(const o of Object.values(a.offers)){o.day??=0;o.edition??=1;o.was??=null;o.wasBps??=null}
+  }
+  s.tickets=s.tickets.map((t,i)=>t.log?t:{no:i+7,kind:'other',q:t.q,receipt:null,status:t.answer?'Resolved':'Open',owner:null,day:t.day??0,due:(t.day??0)+2,checks:{},answer:t.answer||'',outcome:t.answer?'answered':'',log:[]})
+  return s
+}
 function write(s){
   run('INSERT OR REPLACE INTO scenario VALUES(1,?,?)',s.version,JSON.stringify(s))
   for(let r of s.journal)run('INSERT OR IGNORE INTO postings VALUES(?,?,?,?,?,?)',r.no,r.day,r.kind,r.dr,r.cr,r.amount)
@@ -50,7 +60,7 @@ http.createServer(async (req,res)=>{
     let body=type==='application/json'?JSON.stringify(data):data
     const headers={'Content-Type':type+(/^(text|application)/.test(type)?'; charset=utf-8':''),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':csp}
     // Static text only. Case data is never compressed, so its length says nothing about its content.
-    if(type.startsWith('text/')&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){
+    if(type.startsWith('text/')&&/\bgzip\b(?!\s*;\s*q=0(\.0*)?\s*(,|$))/i.test(req.headers['accept-encoding']||'')){
       if(!packed.has(data))packed.set(data,gzipSync(data))
       body=packed.get(data);headers['Content-Encoding']='gzip';headers.Vary='Accept-Encoding'
     }
@@ -65,7 +75,8 @@ http.createServer(async (req,res)=>{
       const [body,mime,csp]=files.get(path);return send(body,200,mime,csp)
     }
     let sid=req.headers.cookie?.match(/(?:^|; *)valo=([a-f0-9]{64})(?:;|$)/)?.[1]||''
-    let u=get('SELECT users.* FROM sessions JOIN users USING (account) WHERE token=? AND expires>?',hash(sid),Date.now())
+    const who=()=>get('SELECT users.* FROM sessions JOIN users USING (account) WHERE token=? AND expires>?',hash(sid),Date.now())
+    let u=who()
     const enrol=()=>!get('SELECT account FROM users WHERE role=?','sme')
     if(req.method==='GET'&&path==='/api/state')return send(u?project(read(),u.role):{enrol:enrol()})
     if(req.method==='GET'&&path.startsWith('/api/data/')){
@@ -79,7 +90,10 @@ http.createServer(async (req,res)=>{
     check(req.method==='POST'&&req.headers['x-valo']==='local'&&req.headers['content-type']==='application/json','Unsupported request',403)
     let body=''
     req.setEncoding('utf8')
-    for await (let chunk of req){body+=chunk;check(body.length<24000,'Request too large',413)}
+    // Read to the end even when it is too long, so the connection stays usable. Only the start is kept.
+    for await (let chunk of req)if(body.length<24000)body+=chunk
+    check(body.length<24000,'Request too large',413)
+    u=who() // The session may have ended while the body was arriving.
     let d
     try{d=JSON.parse(body)}catch{check(false,'Malformed request')}
     check(d&&typeof d==='object','Invalid request')
@@ -110,12 +124,12 @@ http.createServer(async (req,res)=>{
       res.setHeader('Set-Cookie','valo='+fresh+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600')
       return send(project(read(),account.role))
     }
-    check(u,'Your session has ended. Sign in again.',401)
     if(path==='/api/logout'){
       run('DELETE FROM sessions WHERE token=?',hash(sid))
       res.setHeader('Set-Cookie','valo=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0')
       return send({enrol:enrol()})
     }
+    check(u,'Your session has ended. Sign in again.',401)
     check(path==='/api/action','Unknown endpoint.',404)
     check(typeof d.id==='string'&&/^[a-z0-9-]{8,80}$/i.test(d.id)&&d.data,'Missing request ID.')
     const result=atomic(()=>{

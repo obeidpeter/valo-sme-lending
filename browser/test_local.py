@@ -1,0 +1,98 @@
+"""The authenticated local edition: five accounts share one case on the server, from an empty shop to a recovery."""
+from tempfile import TemporaryDirectory
+import subprocess, urllib.request
+from common import *
+s = Suite('local')
+PORT = int(getenv('LOCAL_TEST_PORT') or 18768)
+URL = f'http://127.0.0.1:{PORT}/'
+ACCOUNTS = {'sme': 'merchant-27', 'cedar': 'cedar-27', 'grove': 'grove-27', 'fund': 'treasury-27', 'ops': 'desk-27'}
+def body(p): return ' '.join(p.locator('#root').inner_text().split())
+def main(p): return ' '.join(p.locator('main').inner_text().split())
+def fresh(p, page):
+    """Another account changed the case, so read it from the server again."""
+    p.goto(URL + '#/app/' + page); p.reload(); p.locator('.work').wait_for(); p.wait_for_timeout(60)
+def send(p, name, note=None):
+    """Submits a form by its name and waits for the confirmation."""
+    f = p.locator(f'form[data-form^="{name}"]:visible').first
+    for box in f.locator('input[type=checkbox]:not(:checked)').all(): box.check()
+    f.locator('button[type=submit]').click()
+    if note: said(p, note)
+def said(p, note): p.wait_for_function("t => document.querySelector('#message').textContent.includes(t)", arg=note)
+def press(p, act): p.locator(f'[data-act="{act}"]:visible').first.click()
+def load(ops, stage):
+    controls(ops); press(ops, 'sample:' + stage); send(ops, 'sample:' + stage, 'Loaded'); ops.locator('#modal[open]').wait_for(state='detached')
+def sign_in(b, account):
+    p = b.new_context(viewport={'width': 1440, 'height': 1000}).new_page(); p.set_default_timeout(6000); p.problems, p.sent = [], []
+    p.on('pageerror', lambda e: p.problems.append(str(e)))
+    p.on('request', lambda r: p.sent.append(r.url) if not r.url.startswith((URL, 'data:', 'blob:')) else None)
+    p.goto(URL); p.fill('#f-account', account); p.fill('#f-pass', ACCOUNTS[account]); send(p, 'login'); p.locator('.work').wait_for(); return p
+
+def journey(b):
+    sme, cedar, grove, fund, ops = (sign_in(b, a) for a in ACCOUNTS)
+    everyone = (sme, cedar, grove, fund, ops)
+    s.check('V04 five authenticated workspaces open', all(p.locator('.work').count() == 1 for p in everyone))
+    s.check('V04 no account can switch persona', not any(p.locator('[data-act^="persona"]').count() for p in everyone))
+    load(ops, 'draft'); fresh(sme, 'order'); s.check('V05 an empty case asks for an order', 'Start your stock order' in h1(sme), h1(sme))
+    fresh(sme, 'profile'); press(sme, 'ownShop:0'); said(sme, 'Sample shop saved')
+    go(sme, 'cash'); press(sme, 'ownEdit'); sme.locator('#f-file').set_input_files(str(ROOT / 'sample.csv')); sme.locator('#own-file', has_text='File opened').wait_for(); send(sme, 'ownStatement', 'Statement saved')
+    s.check('V06 a synthetic CSV gives the worked figures', '₦5,150,000' in main(sme) and '₦956,666.66' in main(sme), main(sme)[:300])
+    go(sme, 'apply'); sme.fill('#f-amount', '3,000,000'); send(sme, 'ownApply')
+    s.check('an order above the limit is refused beside the field', '₦2,633,027' in sme.locator('.wrong').inner_text() and sme.evaluate('document.activeElement.name') == 'amount')
+    sme.fill('#f-amount', '2,000,000'); send(sme, 'ownApply', 'Order shared'); s.check('the owner waits for Operations', 'Your order is being checked' in h1(sme), h1(sme))
+    fresh(cedar, 'queue'); s.check('lenders see nothing before the shop is checked', 'No application to review' in main(cedar))
+    fresh(ops, 'verification'); send(ops, 'ops-verify'); ops.locator('form[data-form="ops-verify"]').wait_for(state='detached')
+    for p, bank, rate in ((cedar, 'Cedar', '9'), (grove, 'Grove', '10.5')):
+        fresh(p, 'offers'); f = p.locator('form[data-form="lendoffer"]'); f.locator('[name=rate]').fill(rate); f.locator('[name=reason]').fill('Checked the sample records'); send(p, 'lendoffer', 'Offer sent')
+        rival = 'Grove' if bank == 'Cedar' else 'Cedar'
+        s.check(f'V07 {bank} never sees {rival}', rival not in body(p), body(p)[:200])
+    fresh(sme, 'loan'); t = main(sme); s.check('V02 both quotes show total and annual cost', all(x in t for x in ('₦2,180,000', '₦2,210,000', '69.57%', '84.51%')), t[:400])
+    shot(sme, 'local-offers', True)
+    def accept(): press(sme, 'ownReview:cedar'); send(sme, 'ownAccept:cedar', 'accepted')
+    accept(); fresh(grove, 'offers'); s.check('V07 acceptance closes the rival’s access', 'No application to review' in main(grove))
+    press(sme, 'ownSure:cancel'); send(sme, 'ownSure:cancel', 'cancelled'); fresh(grove, 'offers'); s.check('cancelling before release reopens both quotes', 'No application to review' not in main(grove) and '₦2,210,000' in main(sme))
+    accept(); fresh(cedar, 'releases'); send(cedar, 'lendrelease'); press(cedar, 'lendpay'); said(cedar, 'Released once'); s.check('V07 the chosen lender releases once', cedar.locator('form[data-form="lendrelease"]').count() == 0)
+    fresh(sme, 'support'); sme.select_option('#f-kind', 'other'); sme.fill('#f-text', 'When is the first payment due?'); send(sme, 'ownTicket', 'query is open')
+    fresh(ops, 'complaints')
+    press(ops, 'ops-do:0:ack:'); said(ops, 'Done: Acknowledge')
+    s.check('V12 the server records who acknowledged the query', 'Acknowledged' in main(ops), main(ops)[:300])
+    fresh(fund, 'capital'); seen = fund.content(); s.check('V12 treasury receives no query text', not any(x in seen for x in ('first payment due', 'Wuse', 'DEMO-')))
+    for i, amount in enumerate(('726,666.67', '726,666.67', '726,666.66')):
+        fresh(ops, 'queue'); controls(ops); press(ops, 'advance:30'); said(ops, 'Date moved')
+        fresh(sme, 'payments'); s.check(f'V11 payment {i + 1} is filled with the exact amount', sme.input_value('#f-amount') == amount, sme.input_value('#f-amount'))
+        sme.fill('#f-ref', f'REC-00{i + 1}')
+        if not i:
+            sme.context.set_offline(True); send(sme, 'ownPay'); sme.locator('.error:visible').wait_for()
+            s.check('a lost connection says what happened', 'No connection to the local server' in body(sme), body(sme)[-300:]); sme.context.set_offline(False)
+            s.check('the entry is still there after a lost connection', sme.input_value('#f-ref') == 'REC-001')
+        send(sme, 'ownPay', 'recorded')
+        s.check(f'V11 payment {i + 1} leaves one receipt each', sme.locator('.own-ref', has_text=f'REC-00{i + 1}').count() == 1, main(sme).count(f'REC-00{i + 1}'))
+        if not i:
+            fresh(fund, 'capital'); s.check('V08 treasury sees the principal that is out', '₦1,333,333.33' in main(fund), main(fund)[:300])
+            sme.fill('#f-ref', ' rec-001'); send(sme, 'ownPay'); sme.locator('.wrong').wait_for()
+            s.check('V11 the same reference in another spelling is refused', 'already been applied' in sme.locator('.wrong').inner_text(), sme.locator('.wrong').inner_text())
+    s.check('V11 three payments settle the loan', 'paid in full' in main(sme), main(sme)[:200])
+    fresh(ops, 'reconciliation'); t = main(ops); s.check('S05 the journal balances at ₦4,210,000 each side', t.count('₦4,210,000') >= 2, t[:500]); shot(ops, 'local-journal', True)
+    fresh(ops, 'lab'); s.check('V09 all 18 saved checks load from the server', '18' in main(ops) and 'Cedar' in main(ops), main(ops)[:300])
+    load(ops, 'late'); fresh(cedar, 'collections'); f = cedar.locator('form[data-form="lenddefault"]'); f.locator('[name=cause]').fill('Two payments missed'); send(cedar, 'lenddefault', 'Default recorded')
+    fresh(ops, 'reconciliation'); press(ops, 'ops-loss'); send(ops, 'ops-writeoff'); ops.locator('[data-act="ops-loss"]').wait_for(state='detached')
+    fresh(fund, 'losses'); s.check('V08 write-off leaves no book value and an open claim', '₦1,453,333.33' in main(fund) and '₦0' in main(fund), main(fund)[:400])
+    fresh(ops, 'reconciliation'); f = ops.locator('form[data-form="ops-post"]'); f.locator('[name=ref]').fill('REC-050'); f.locator('[name=amount]').fill('560,000'); send(ops, 'ops-post'); ops.locator('main', has_text='REC-050').wait_for()
+    fresh(fund, 'losses'); s.check('V08 a recovery reduces the claim', '₦893,333.33' in main(fund), main(fund)[:400])
+    fresh(ops, 'access'); press(ops, 'ops-access:fund'); press(ops, 'ops-set:fund'); ops.locator('#modal[open]').wait_for(state='detached')
+    fresh(fund, 'capital'); s.check('Operations can pause treasury', 'Workspace paused' in body(fund), body(fund)[:200])
+    press(ops, 'ops-access:fund'); press(ops, 'ops-set:fund'); ops.locator('#modal[open]').wait_for(state='detached')
+    fresh(fund, 'capital'); s.check('Operations can restore treasury', 'Workspace paused' not in body(fund))
+    # A session can end while a page is open.
+    load(ops, 'offers'); fresh(sme, 'loan'); sme.context.clear_cookies(); press(sme, 'ownReview:cedar'); send(sme, 'ownAccept:cedar'); sme.locator('#f-account').wait_for(); sme.wait_for_timeout(200)
+    s.check('an ended session returns to sign-in and hides the case', 'Ada' not in body(sme) and '₦2,180,000' not in body(sme) and 'session has ended' in body(sme) + sme.locator('#message').inner_text(), body(sme)[-300:])
+    grove.context.clear_cookies(); press(grove, 'signout'); grove.locator('#f-account').wait_for(); s.check('sign out works after the session has ended', 'Sign in to Valo' in h1(grove))
+    s.check('no script errors in five workspaces', not any(p.problems for p in everyone), [p.problems for p in everyone])
+    s.check('nothing leaves the local server', not any(p.sent for p in everyone), [p.sent for p in everyone])
+
+with TemporaryDirectory() as d:
+    proc = subprocess.Popen([getenv('NODE_BIN') or 'node', str(ROOT / 'server.mjs')], env={'PATH': getenv('PATH', ''), 'PORT': str(PORT), 'VALO_DB': d + '/valo.sqlite'}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        proc.stdout.readline()
+        with chromium() as b: journey(b)
+    finally: proc.terminate(); proc.wait(timeout=5)
+s.done()

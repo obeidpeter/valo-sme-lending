@@ -1,7 +1,7 @@
 // The browser demo. Every role is a persona on one saved example in this browser. It is not a security boundary.
 // The authenticated local edition uses local.mjs and never loads this file.
 import {users,seed,change,project,businesses} from '../engine.mjs'
-import {createStore,KEY} from './store.mjs'
+import {createStore,KEY,CLEARED} from './store.mjs'
 import {samples} from './guide.mjs'
 import {app,start,menus} from './app.mjs'
 import {btn,date,notice,link,ico} from './kit.mjs'
@@ -21,8 +21,8 @@ const session=area('sessionStorage'),local=area('localStorage')
 let visit={role:null,slot:null}
 const now=()=>new Date().toISOString()
 const remember=()=>{try{session.setItem(VISIT,JSON.stringify(visit))}catch{}}
-const store=createStore({session,local,tell:x=>{if(x==='blocked')app.saving='blocked';if(x==='conflict')app.stale=true}})
-app.store=store;app.saving=store.status
+const store=createStore({session,local,tell:x=>{if(x==='conflict')app.stale=true}})
+app.store=store;Object.defineProperty(app,'saving',{get:()=>store.status})
 const show=()=>visit.role&&store.has(visit.slot)?project(store.read(visit.slot),visit.role):{actor:null}
 const host={
   act(data,{as}={}){
@@ -30,13 +30,14 @@ const host={
     store.commit(visit.slot,full,now());app.forget()
     return show()
   },
-  reload(){store.reload();return show()},
+  reload(){store.reload();const s=show();if(!s.actor)app.leave();return s},
   data(name){return name==='facilities'?portfolioView(visit.role||'guest'):globalThis.VALO_DATA[name]}
 }
 // Opens a saved or new example as one persona. Access screens call this after their own checks.
 app.enter=async({slot='tour',role='sme',stage='offers',shop=businesses[0],profile=null,fresh=false,go=null}={})=>{
+  store.reload() // Another tab may have saved a newer copy.
   if(fresh||!store.has(slot))store.create(slot,{full:seed(stage,shop),profile:{...profile,stage,shop:shop.name},at:now(),replace:fresh})
-  visit={role,slot};remember();app.stale=false;app.cache={};app.state=show();app.saving=store.status
+  visit={role,slot};remember();app.stale=false;app.cache={};app.state=show()
   app.go('app/'+(go||menus[role].home))
 }
 app.leave=()=>{store.leave();visit={role:null,slot:null};try{session.removeItem(VISIT)}catch{};app.state={actor:null};app.stale=false;app.cache={}}
@@ -55,9 +56,18 @@ function controls(){
   <section><h3>Evidence and research</h3><div class="links">${[['lab','Cedar receipt replay'],['triage','Memo triage example'],['facilities','Three sample facilities'],['routes','Funding routes compared'],['decisions','Before any live pilot']].map(([k,l])=>link('#/app/'+k,l)).join('')}</div></section></div>`,{wide:true})
 }
 const saving=()=>store.status==='blocked'?notice('This browser blocked saving. The demo runs in this tab only.','bad')
-  :`<label class="check"><input type="checkbox" data-act="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
+  :`<label class="check"><input type="checkbox" data-input="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
 app.use({
   views:{library:reading},
+  inputs:{
+    keep(el,ev){
+      if(ev.type==='input')return
+      try{store.remember(el.checked)}catch(e){return app.fail(e)}finally{el.checked=store.remembered}
+      app.stale=false;app.state=show();app.render()
+      app.say(store.remembered?'Saved on this device':'No longer saved on this device')
+      el.closest('section').querySelector('.small').textContent=store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'
+    }
+  },
   actions:{
     controls,
     persona(role){visit.role=role;remember();app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)},
@@ -67,13 +77,6 @@ app.use({
     },
     replace:load,
     async advance(days){app.close(false);await app.act({action:'advance',days:Number(days)},{as:'ops',note:'Date moved forward'})},
-    keep(arg,el){
-      const ok=store.remember(!store.remembered);app.saving=store.status
-      el.checked=store.remembered
-      if(!ok)throw Error('This browser blocked saving. The demo runs in this tab only.')
-      app.say(store.remembered?'Saved on this device':'No longer saved on this device')
-      el.closest('section').querySelector('.small').textContent=store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'
-    },
     signout(){const kept=store.remembered;app.leave();app.close(false);app.go('');app.say(kept?'Signed out. Your example is saved on this device.':'Signed out. The example in this tab is gone.')}
   }
 })
@@ -82,9 +85,13 @@ async function load(stage){
   store.create(visit.slot,{full:seed(stage,shop),profile:{...p,stage},at:now(),replace:true})
   app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
 }
-addEventListener('storage',ev=>{if((ev.key===KEY||ev.key===null)&&visit.slot&&store.changed(visit.slot)&&app.role)app.render()})
+addEventListener('storage',ev=>{
+  if(ev.key!==KEY&&ev.key!==null||!visit.slot)return
+  const was=store.status,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
+  if((store.changed(visit.slot,cleared)||store.status!==was)&&app.role)app.render()
+})
 globalThis.VALO_ART??={}
 for(const i of document.querySelectorAll('#root img[data-art]'))globalThis.VALO_ART[i.dataset.art]=i.src
-try{const v=JSON.parse(session.getItem(VISIT));if(v&&users[v.role]&&store.has(v.slot))visit=v}catch{}
-app.state=show()
+try{const v=JSON.parse(session.getItem(VISIT));if(v&&Object.hasOwn(users,v.role)&&store.has(v.slot))visit=v}catch{}
+try{app.state=show()}catch{visit={role:null,slot:null}} // A damaged example never stops the demo from opening.
 start({edition:'demo',host,prerendered:!!document.querySelector('#root main')})

@@ -1,0 +1,4 @@
+.fund-bar{display:flex;height:22px;border:1px solid var(--edge);border-radius:99px;overflow:hidden}
+.fund-bar i{background:var(--emerald)}
+.fund-bar .held{background:var(--edge)}
+@media(forced-colors:active){.fund-bar i{forced-color-adjust:none}}

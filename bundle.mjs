@@ -1,5 +1,6 @@
 // Zero-dependency bundler. Wraps each module in its own scope, in import order.
 // Supported syntax: named imports from relative .mjs files and `export const|let|function|async function` declarations.
+// No line inside a template string may start with import, export or //, because comments and imports are found by line.
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {dirname,join,relative} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'

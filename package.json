@@ -4,10 +4,13 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test.mjs",
-    "build": "node bundle.mjs"
+    "build": "node bundle.mjs",
+    "test": "node --test",
+    "test:browser": "python3 browser/run.py"
   }
 }

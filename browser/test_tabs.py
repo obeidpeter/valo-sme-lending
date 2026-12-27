@@ -1,0 +1,92 @@
+"""V14: two tabs on one saved example. The older tab must never replace a newer decision."""
+import json
+from common import *
+s = Suite('tabs')
+KEY = 'valo-demo-3'
+def case(page, area='localStorage'):
+    return page.evaluate("([a, k]) => { const d = JSON.parse(window[a].getItem(k)); return d && Object.values(d.slots)[0].full.case }", [area, KEY])
+def accept(page, lender):
+    """Goes through the real review dialog. Returns False when the page no longer offers the choice."""
+    go(page, 'loan')
+    button = page.locator(f'main [data-act="ownReview:{lender}"]:visible')
+    if not button.count() or button.first.is_disabled(): return False
+    button.first.click(); box = page.locator('#modal[open]')
+    try: box.wait_for(timeout=1500)
+    except Exception: return False
+    for tick in box.locator('input[type=checkbox]').all(): tick.check()
+    box.locator('button[type=submit]').click(); page.wait_for_timeout(150)
+    return True
+with chromium() as b:
+    for run in range(1, 6):
+        first = open_demo(b); context = first.context; enter(first)
+        controls(first); first.locator('#modal input[type=checkbox]').check(); first.keyboard.press('Escape')
+        second = open_demo(b, context=context)
+        second.evaluate("sessionStorage.setItem('valo-visit', JSON.stringify({role: 'sme', slot: 'tour'}))"); second.evaluate("history.replaceState(null, '', '#/app/loan')"); second.reload(); second.locator('.work').wait_for()
+        # Odd runs: both tabs are listening. Even runs: the second tab misses the storage event, as a sleeping tab can.
+        if run % 2 == 0: second.evaluate("addEventListener('storage', e => e.stopImmediatePropagation(), true)")
+        go(second, 'loan')
+        ok = accept(first, 'cedar'); after = case(first)
+        s.check(f'V14 run {run}: the first tab accepts Cedar', ok and after['chosen'] == 'cedar', after.get('chosen'))
+        tried = accept(second, 'grove'); second.wait_for_timeout(150)
+        text = second.locator('body').inner_text()
+        s.check(f'V14 run {run}: Cedar stays accepted after the older tab tries Grove', case(first).get('chosen') == 'cedar' and case(first)['status'] == 'Accepted', (tried, case(first)))
+        s.check(f'V14 run {run}: the older tab says the example changed', 'changed in another tab' in text, text[:200])
+        s.check(f'V14 run {run}: every other decision in the older tab is blocked', second.locator('main form button[type=submit]:enabled:visible').count() == 0)
+        second.keyboard.press('Escape'); second.locator('[data-act="reload"]:visible').first.click(); second.wait_for_timeout(150)
+        s.check(f'V14 run {run}: reload shows the accepted order', 'changed in another tab' not in second.locator('main').inner_text() and 'Cedar' in second.locator('main').inner_text())
+        s.check(f'V14 run {run}: no script errors', not first.problems and not second.problems, first.problems + second.problems)
+        context.close()
+    # Paths an independent review found: opting in, opting out, clearing and entering from the landing page.
+    def keep(page, on=True):
+        controls(page); box = page.locator('#modal input[type=checkbox]'); box.click(); page.wait_for_timeout(120)
+        said = page.locator('#modal').inner_text(); ticked = box.is_checked(); page.keyboard.press('Escape'); return said, ticked
+    def pair():
+        first = open_demo(b); return first, open_demo(b, context=first.context)
+    first, second = pair(); enter(first); keep(first); accept(first, 'cedar')
+    enter(second); s.check('V14 a tab opened earlier keeps its own example', 'Nothing was replaced' not in second.locator('main').inner_text())
+    said, ticked = keep(second)
+    s.check('V14 Remember refuses to replace what another tab saved, and says so', 'Nothing was replaced' in said and not ticked and case(first)['chosen'] == 'cedar', (said[-300:], ticked))
+    first.context.close()
+    first, second = pair(); enter(first); keep(first)
+    third = open_demo(b, context=first.context); enter(third); accept(third, 'cedar'); first.wait_for_timeout(150)
+    s.check('V14 the older tab is read-only', 'changed in another tab' in first.locator('body').inner_text())
+    keep(first); third.wait_for_timeout(150); go(first, 'order'); go(third, 'order')
+    s.check('V14 opting out in the older tab keeps the newest decision in both tabs', case(first, 'sessionStorage')['chosen'] == 'cedar' and case(third, 'sessionStorage')['chosen'] == 'cedar' and first.evaluate("k => localStorage.getItem(k)", KEY) is None)
+    s.check('V14 neither tab shows an old offer after opting out', all('Waiting for the release' in p.locator('main').inner_text() for p in (first, third)))
+    first.context.close()
+    first, second = pair(); enter(first); keep(first)
+    third = open_demo(b, context=first.context); enter(third)
+    first.evaluate("location.hash = '#/clear'"); first.locator('[data-act="access-clear"]').click(); third.wait_for_timeout(150)
+    s.check('V14 clearing in one tab warns the other', 'changed in another tab' in third.locator('body').inner_text())
+    third.locator('[data-act="reload"]:visible').first.click(); third.wait_for_timeout(150)
+    s.check('V14 a cleared example does not come back', third.evaluate("k => localStorage.getItem(k)", KEY) is None and 'no longer saved' in third.locator('#message').inner_text(), third.locator('#message').inner_text())
+    s.check('V14 no script errors in these paths', not first.problems and not third.problems, first.problems + third.problems)
+    first.context.close()
+    # Damaged data or a broken address must never leave a blank page.
+    for label, slot, address in (('an empty example', {}, ''), ('no example', None, ''), ('a half-written example', {'rev': 1, 'full': {}}, '#/app/order'), ('a broken address', None, '#/app/%'), ('a broken library address', None, '#/library/50%'), ('an unknown address', None, '#/constructor')):
+        context = b.new_context()
+        context.add_init_script(f"localStorage.setItem('{KEY}', {json.dumps(json.dumps({'format': 3, 'slots': {'tour': slot}}))}); sessionStorage.setItem('valo-visit', '{{\"role\":\"constructor\",\"slot\":\"tour\"}}')")
+        page = open_demo(b, context=context, path=address)
+        s.check(f'V14 {label} still opens a page', page.locator('#root h1').first.is_visible() and not page.problems, page.problems); context.close()
+    # Moving between pages must never write case data.
+    page = open_demo(b); enter(page); controls(page); page.locator('#modal input[type=checkbox]').check(); page.keyboard.press('Escape')
+    before = page.evaluate("k => localStorage.getItem(k)", KEY)
+    for name in ('cash', 'loan', 'support', 'order'): go(page, name)
+    s.check('V14 moving between pages writes nothing', page.evaluate("k => localStorage.getItem(k)", KEY) == before); page.context.close()
+    # Saving is refused by the browser.
+    context = b.new_context(viewport={'width': 390, 'height': 844})
+    context.add_init_script("Storage.prototype.setItem = function () { throw new DOMException('denied', 'QuotaExceededError') }")
+    page = open_demo(b, context=context); enter(page)
+    s.check('V14 refused storage is announced', 'blocked saving' in page.locator('body').inner_text())
+    ok = accept(page, 'cedar')
+    s.check('V14 the demo still works in memory when storage is refused', ok and 'Cedar' in page.locator('main').inner_text() and not page.problems, page.problems)
+    context.close()
+    context = b.new_context()
+    context.add_init_script("for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, {get() { throw new DOMException('denied', 'SecurityError') }})")
+    page = open_demo(b, context=context); enter(page)
+    s.check('V14 storage that cannot be opened at all does not stop the demo', 'blocked saving' in page.locator('body').inner_text() and not page.problems, page.problems)
+    controls(page); page.locator('#modal summary', has_text='What survives a reset').click()
+    text = page.locator('#modal').inner_text()
+    s.check('V14 the page states what a reset removes and what stays, including server receipts', 'removes' in text and 'What stays' in text and 'receipts' in text, text[-600:])
+    context.close()
+s.done()
