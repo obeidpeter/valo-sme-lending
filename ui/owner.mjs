@@ -92,7 +92,15 @@ const estimate = d => {
   return { sales: amount(d, 'sales'), costs: amount(d, 'costs'), saleDay }
 }
 const orderFields = o =>
-  `<div class="pairform">${money('Sales you expect', 'sales', typed(o.sales))}${money('Other costs', 'costs', typed(o.costs))}</div>${field('Day the sales arrive', 'saleDay', o.saleDay, { type: 'number', hint: 'Days after you receive the loan, from 1 to 180.', attrs: `min="1" max="180" data-missing="${dayRange}"` })}`
+  `<div class="pairform">${money('Sales you expect', 'sales', typed(o.sales))}${money(
+    'Other costs',
+    'costs',
+    typed(o.costs),
+  )}</div>${field('Day the sales arrive', 'saleDay', o.saleDay, {
+    type: 'number',
+    hint: 'Days after you receive the loan, from 1 to 180.',
+    attrs: `min="1" max="180" data-missing="${dayRange}"`,
+  })}`
 const noOrder = { sales: 0, costs: 0, saleDay: 45 }
 
 // Quotes
@@ -108,7 +116,15 @@ const fullTerms = t =>
 const flat = live =>
   details(
     'How the flat charge works',
-    `<p>${live.map(([k, t]) => `${short(k)} charges ${t.bps / 100}% of ${ng(t.amount)}, which is ${ng(t.charge)}.`).join(' ')} You repay in three parts, so you owe less each month while the charge stays the same. That is why the effective annual cost is much higher.</p>`,
+    `<p>${live
+      .map(
+        ([k, t]) =>
+          `${short(k)} charges ${t.bps / 100}% of ${ng(t.amount)}, which is ${ng(t.charge)}.`,
+      )
+      .join(
+        ' ',
+      )} You repay in three parts, so you owe less each month while the charge stays the same. ` +
+      `That is why the effective annual cost is much higher.</p>`,
   )
 const revised = (k, t) =>
   t.edition > 1 && t.was
@@ -132,7 +148,8 @@ const sideRows = [
   ['Effective annual cost', t => pct(t.annual)],
 ]
 const side = live =>
-  `<table class="own-side" role="table"><caption class="sr">Both quotes side by side</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="sr">Figure</th>${heads(
+  `<table class="own-side" role="table"><caption class="sr">Both quotes side by side</caption>` +
+  `<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader" class="sr">Figure</th>${heads(
     live,
   )
     .map(k => `<th scope="col" role="columnheader">${k}</th>`)
@@ -190,7 +207,11 @@ const past = () => {
   return a.defaulted
     ? tell(
         users[a.chosen].name + ' recorded a default.',
-        `Its reason: ${esc(a.cause)} ${app.state.stats.outstanding ? 'You still owe the balance. You can pay it or <a href="#/app/support">ask for a review</a>.' : 'You have since paid it in full.'}`,
+        `Its reason: ${esc(a.cause)} ${
+          app.state.stats.outstanding
+            ? 'You still owe the balance. You can pay it or <a href="#/app/support">ask for a review</a>.'
+            : 'You have since paid it in full.'
+        }`,
         app.state.stats.outstanding ? 'bad' : '',
       )
     : ''
@@ -270,7 +291,11 @@ function headline() {
     ? [
         [users[x].name, 'Lower total'],
         repay(t),
-        `${ng(c.saving)} less than ${short(y[0])}. ${p < 0 ? 'This order still loses ' + ng(-p) + ' on your figures.' : 'Check the order’s profit before accepting.'}`,
+        `${ng(c.saving)} less than ${short(y[0])}. ${
+          p < 0
+            ? 'This order still loses ' + ng(-p) + ' on your figures.'
+            : 'Check the order’s profit before accepting.'
+        }`,
       ]
     : [y ? ['Two quotes', 'Same total'] : [users[x].name, 'One quote'], repay(t)]
 }
@@ -323,7 +348,22 @@ function order() {
           big: !o ? 'No shop yet' : low ? ng(c.max) + ' limit' : 'No order yet',
         }),
         o
-          ? `<div class="two">${box('Your sample shop', pairs(pair('Shop', esc(o.name)), pair('Market', esc(o.market)), pair('Sample code', o.reg)) + to('profile', 'Change the shop'))}${box('What the statement shows', facts(['Median adjusted receipts', ng(c.inflow * 100)], ['Your limit', ng(c.max)], ['Evidence', 'Unverified']) + to('cash', 'Check the cash flow'), 'mint')}</div>`
+          ? `<div class="two">${box(
+              'Your sample shop',
+              pairs(
+                pair('Shop', esc(o.name)),
+                pair('Market', esc(o.market)),
+                pair('Sample code', o.reg),
+              ) + to('profile', 'Change the shop'),
+            )}${box(
+              'What the statement shows',
+              facts(
+                ['Median adjusted receipts', ng(c.inflow * 100)],
+                ['Your limit', ng(c.max)],
+                ['Evidence', 'Unverified'],
+              ) + to('cash', 'Check the cash flow'),
+              'mint',
+            )}</div>`
           : '',
       ),
     }
@@ -357,7 +397,9 @@ function order() {
                   compareTable(live) +
                     to(
                       'loan',
-                      `How the ${[...new Set(t.map(o => o.bps / 100 + '%'))].join(' and ')} flat charge${t[1] && t[0].bps !== t[1].bps ? 's work' : ' works'}`,
+                      `How the ${[...new Set(t.map(o => o.bps / 100 + '%'))].join(
+                        ' and ',
+                      )} flat charge${t[1] && t[0].bps !== t[1].bps ? 's work' : ' works'}`,
                     ),
                 )
               : box(
@@ -367,7 +409,29 @@ function order() {
                     pair('Active quotes', 0),
                   ),
                 )
-          }${e ? box('Will this order pay off?', facts(['Sales you expect', ng(e.sales)], ['Other costs', ng(e.costs)], [c.state === 'tie' ? 'After either charge' : one ? `After ${one}’s charge` : 'Before any lender’s charge', result(p), p < 0 ? 'bad' : '']) + (t[0] && early(t[0], e) ? `<p class="small">${early(t[0], e)}</p>` : '') + (one && !a.chosen ? to('loan/figures', 'Change the assumptions') : ''), 'mint') : ''}</div>`,
+          }${
+            e
+              ? box(
+                  'Will this order pay off?',
+                  facts(
+                    ['Sales you expect', ng(e.sales)],
+                    ['Other costs', ng(e.costs)],
+                    [
+                      c.state === 'tie'
+                        ? 'After either charge'
+                        : one
+                          ? `After ${one}’s charge`
+                          : 'Before any lender’s charge',
+                      result(p),
+                      p < 0 ? 'bad' : '',
+                    ],
+                  ) +
+                    (t[0] && early(t[0], e) ? `<p class="small">${early(t[0], e)}</p>` : '') +
+                    (one && !a.chosen ? to('loan/figures', 'Change the assumptions') : ''),
+                  'mint',
+                )
+              : ''
+          }</div>`,
     ),
   }
 }
@@ -394,7 +458,13 @@ function profile() {
     body: (app.edition === 'demo' ? stack : wide)(
       box(
         'Pick a fictional shop',
-        `<div class="own-shops">${businesses.map((b, i) => `<button type="button" class="role" data-act="ownShop:${i}" aria-pressed="${b.name === o.name}">${ico('store', 22)}<span><b>${b.name}</b><small>${b.trade} · ${b.market}</small></span></button>`).join('')}</div>`,
+        `<div class="own-shops">${businesses
+          .map(
+            (b, i) =>
+              `<button type="button" class="role" data-act="ownShop:${i}" aria-pressed="${b.name === o.name}">` +
+              `${ico('store', 22)}<span><b>${b.name}</b><small>${b.trade} · ${b.market}</small></span></button>`,
+          )
+          .join('')}</div>`,
       ),
       app.edition === 'demo'
         ? ''
@@ -462,7 +532,9 @@ function blocked() {
     `Your limit is ${ng(c.max)}. The smallest request is ${ng(minAmount)}.`,
     c.stressed < need
       ? `Receipts matter most here. A typical month shows ${ng(c.inflow * 100)}. Check gross credits and the amounts left out.`
-      : `${what} matter most here. They take ${ng(size * 100)} from ${ng(c.stressed)} of receipts after a 10% fall. You need about ${ng(Math.ceil((need - c.stress) / 100) * 100)} more free cash a month.`,
+      : `${what} matter most here. They take ${ng(size * 100)} from ${ng(c.stressed)} of receipts after a 10% fall. You need about ${ng(
+          Math.ceil((need - c.stress) / 100) * 100,
+        )} more free cash a month.`,
     'bad',
   )
 }
@@ -484,7 +556,9 @@ function cash() {
       wide(
         stack(
           card(
-            `<div class="between"><h2>Adjusted receipts by month</h2>${tag('Unverified', 'wait')}</div><div><p class="figure">${ng(assess(s.rows).inflow * 100)}</p><p>Median adjusted receipts</p></div>${bars(s.rows)}`,
+            `<div class="between"><h2>Adjusted receipts by month</h2>${tag('Unverified', 'wait')}</div><div><p class="figure">${ng(
+              assess(s.rows).inflow * 100,
+            )}</p><p>Median adjusted receipts</p></div>${bars(s.rows)}`,
           ),
           box(
             'What we left out',
@@ -503,14 +577,24 @@ function cash() {
         stack(
           box(
             'What if sales fall?',
-            `<div class="chips" role="group" aria-label="Fall in sales">${[10, 20].map(x => chip('ownShock:' + x, x + '% fall', `aria-pressed="${x === shock}"`)).join('')}</div><div id="own-figures">${figures()}</div><div id="own-verdict" aria-live="polite">${verdict()}</div><p class="small">Only sales change in this test. Costs and existing debt stay the same.</p>`,
+            `<div class="chips" role="group" aria-label="Fall in sales">${[10, 20]
+              .map(x => chip('ownShock:' + x, x + '% fall', `aria-pressed="${x === shock}"`))
+              .join('')}</div><div id="own-figures">${figures()}</div>` +
+              `<div id="own-verdict" aria-live="polite">${verdict()}</div>` +
+              `<p class="small">Only sales change in this test. Costs and existing debt stay the same.</p>`,
             'mint',
           ),
           box(
             'Is a figure wrong?',
             s.case
               ? `<p>The statement is fixed once you share an order.</p>${to('support', 'Ask about a figure')}`
-              : `<p>You can ${app.edition === 'demo' ? 'use another sample statement' : 'change the figures'} until you share an order.</p>${btn('ownEdit', app.edition === 'demo' ? 'Choose another sample' : 'Edit the statement', { kind: stop ? '' : 'light' })}`,
+              : `<p>You can ${
+                  app.edition === 'demo' ? 'use another sample statement' : 'change the figures'
+                } until you share an order.</p>${btn(
+                  'ownEdit',
+                  app.edition === 'demo' ? 'Choose another sample' : 'Edit the statement',
+                  { kind: stop ? '' : 'light' },
+                )}`,
           ),
         ),
       ),
@@ -538,7 +622,17 @@ function problems(list) {
   const x = $('own-rows')
   x.hidden = !list.length
   $('f-csv').setAttribute('aria-invalid', String(!x.hidden))
-  x.innerHTML = `<h3>${app.edition === 'demo' ? `Valo found ${list.length === 1 ? 'a mistake' : list.length + ' mistakes'}. Nothing was saved.` : `Fix ${list.length === 1 ? 'one row' : list.length + ' rows'} before saving`}</h3><ul>${list.map(e => `<li>${esc(`Row ${e.line} · ${e.month}: ${e.problem} ${e.fix}`)}</li>`).join('')}</ul>${app.edition === 'demo' ? '<p>This sample is read-only here. Restore the sample or load another one to go on.</p>' : ''}`
+  x.innerHTML = `<h3>${
+    app.edition === 'demo'
+      ? `Valo found ${list.length === 1 ? 'a mistake' : list.length + ' mistakes'}. Nothing was saved.`
+      : `Fix ${list.length === 1 ? 'one row' : list.length + ' rows'} before saving`
+  }</h3><ul>${list
+    .map(e => `<li>${esc(`Row ${e.line} · ${e.month}: ${e.problem} ${e.fix}`)}</li>`)
+    .join('')}</ul>${
+    app.edition === 'demo'
+      ? '<p>This sample is read-only here. Restore the sample or load another one to go on.</p>'
+      : ''
+  }`
   x.focus()
 }
 
@@ -608,7 +702,11 @@ function apply() {
               { hint: 'Use invented details.', attrs: limit(120) },
             ) +
             orderFields(o || { sales: part(1.12), costs: part(0.04), saleDay: 45 }) +
-            `<fieldset><legend>Who may see this order?</legend>${banks.map(k => tick(users[k].name, k, { checked: !o || o.selected.includes(k), required: false })).join('')}</fieldset>` +
+            `<fieldset><legend>Who may see this order?</legend>${banks
+              .map(k =>
+                tick(users[k].name, k, { checked: !o || o.selected.includes(k), required: false }),
+              )
+              .join('')}</fieldset>` +
             tick(
               'Share my sample shop, statement and order with the lenders I ticked. Operations checks them first.',
               'consent',
@@ -623,7 +721,8 @@ function apply() {
           ['Smallest request', ng(minAmount)],
           ['Payment ceiling each month', ng(c.cap)],
         ) +
-          `<p class="small">This is an estimate from unverified figures. Lenders decide for themselves.</p>${to('cash', 'See how it works')}`,
+          (`<p class="small">This is an estimate from unverified figures. ` +
+            `Lenders decide for themselves.</p>${to('cash', 'See how it works')}`),
         'mint',
       ),
     ),
@@ -635,7 +734,9 @@ const early = (t, o) => {
   const x = t.instalments.filter(i => i.day < o.saleDay).map(i => shortDay(i.day))
   const n = x.length
   return n
-    ? `Sales from this order arrive after the ${n > 2 ? x.slice(0, -1).join(', ') + ' and ' + x[2] : x.join(' and ')} payment${n > 1 ? 's' : ''}. You would need other money.`
+    ? `Sales from this order arrive after the ${
+        n > 2 ? x.slice(0, -1).join(', ') + ' and ' + x[2] : x.join(' and ')
+      } payment${n > 1 ? 's' : ''}. You would need other money.`
     : ''
 }
 // Loan: quotes, acceptance, then the schedule. Returns a summary and a table for one set of figures.
@@ -716,7 +817,11 @@ function quote(k, c) {
                 }),
                 'Send the answer',
               )
-            : `<p>${name} ${off ? 'is paused, so it cannot reply for now.' : 'has your file. It can reply with a quote, a question or a decline.'}</p>`),
+            : `<p>${name} ${
+                off
+                  ? 'is paused, so it cannot reply for now.'
+                  : 'has your file. It can reply with a quote, a question or a decline.'
+              }</p>`),
   )
 }
 const leave = btn('ownSure:order', 'Withdraw the order', { kind: 'danger' })
@@ -751,7 +856,11 @@ function loan() {
             taken,
             box(
               'Changed your mind?',
-              `<p>You can cancel at no cost until ${short(k)} releases the funds.</p>${btn('ownSure:cancel', 'Cancel my acceptance', { kind: 'danger' })}`,
+              `<p>You can cancel at no cost until ${short(k)} releases the funds.</p>${btn(
+                'ownSure:cancel',
+                'Cancel my acceptance',
+                { kind: 'danger' },
+              )}`,
               'mint',
             ),
           ),
@@ -798,10 +907,21 @@ function loan() {
       c.state === 'declined'
         ? box(
             'What you can do now',
-            `<p>Check the figures you shared against the reasons.</p><div class="row">${btn('ownSure:apply', 'Change the order')}${leave}${to('cash', 'Check the statement')}</div>`,
+            `<p>Check the figures you shared against the reasons.</p><div class="row">${btn(
+              'ownSure:apply',
+              'Change the order',
+            )}${leave}${to('cash', 'Check the statement')}</div>`,
           )
         : card(
-            `<h2 id="own-figures"${app.route.arg === 'figures' ? ' data-focus="show"' : ''}>Test other figures</h2><p>The stock costs ${ng(a.amount)}. Change your figures to test it.</p><div class="own-even">${form('ownEstimate', `<div class="stack" data-input="ownEstimate">${orderFields(o)}</div><p class="small">Saving tells the lenders your figures changed. Their quotes stay the same.</p>`, 'Save these figures', { kind: 'light' })}<div>${(a.order
+            `<h2 id="own-figures"${
+              app.route.arg === 'figures' ? ' data-focus="show"' : ''
+            }>Test other figures</h2><p>The stock costs ${ng(a.amount)}. Change your figures to test it.</p><div class="own-even">${form(
+              'ownEstimate',
+              `<div class="stack" data-input="ownEstimate">${orderFields(o)}</div>` +
+                `<p class="small">Saving tells the lenders your figures changed. Their quotes stay the same.</p>`,
+              'Save these figures',
+              { kind: 'light' },
+            )}<div>${(a.order
               ? outcome(o, live)
               : [tell('Enter the sales you expect.', 'The result appears here as you type.'), '']
             )
@@ -828,7 +948,9 @@ function split(value) {
       s.rows.map(r => [date(r.day), ...exact(r.interest, r.principal, r.open)]),
       { show: true },
     ),
-    `${ng(s.interest)} interest and ${ng(s.principal)} principal. ${s.left ? `You will still owe <b>${ng(s.left)}</b>.` : '<b>This pays the loan in full.</b>'}`,
+    `${ng(s.interest)} interest and ${ng(s.principal)} principal. ${
+      s.left ? `You will still owe <b>${ng(s.left)}</b>.` : '<b>This pays the loan in full.</b>'
+    }`,
   ]
 }
 function payments() {
@@ -889,7 +1011,25 @@ function payments() {
         'Preview a payment',
         form(
           'ownPay',
-          `<div class="own-even"><div class="stack"><div>${money('Amount', 'amount', typed(p.open), { attrs: 'data-input="ownPay"', hint: 'It covers interest first, then principal, on the oldest unpaid payment.' })}<div class="chips">${chip('ownAmount:' + p.open, n ? 'Oldest payment' : 'Next payment')}${n > 1 ? chip('ownAmount:' + o.total, 'Everything overdue') : ''}${m.outstanding > Math.max(p.open, o.total) ? chip('ownAmount:' + m.outstanding, 'Everything you owe') : ''}</div></div>${field('Receipt reference', 'ref', '', { hint: `Use an invented reference, such as REC-00${got.length + 1}. Each one works once.`, attrs: limit(45) })}</div><div><div id="own-split">${rows}</div><p id="own-left" aria-live="polite">${words}</p></div></div>`,
+          `<div class="own-even"><div class="stack"><div>${money(
+            'Amount',
+            'amount',
+            typed(p.open),
+            {
+              attrs: 'data-input="ownPay"',
+              hint: 'It covers interest first, then principal, on the oldest unpaid payment.',
+            },
+          )}<div class="chips">${chip(
+            'ownAmount:' + p.open,
+            n ? 'Oldest payment' : 'Next payment',
+          )}${n > 1 ? chip('ownAmount:' + o.total, 'Everything overdue') : ''}${
+            m.outstanding > Math.max(p.open, o.total)
+              ? chip('ownAmount:' + m.outstanding, 'Everything you owe')
+              : ''
+          }</div></div>${field('Receipt reference', 'ref', '', {
+            hint: `Use an invented reference, such as REC-00${got.length + 1}. Each one works once.`,
+            attrs: limit(45),
+          })}</div><div><div id="own-split">${rows}</div><p id="own-left" aria-live="polite">${words}</p></div></div>`,
           'Record sample payment',
         ),
       ),
@@ -915,9 +1055,31 @@ function ticket(t, i) {
   const done = t.status === 'Resolved'
   const mine = t.kind !== 'return'
   const slow = t.due < app.state.day
-  return card(`<div class="between"><h2>${ticketNo(t)} · ${kinds[t.kind]}</h2>${tag(t.status, /pen/.test(t.status) ? 'wait' : '')}</div>${done ? tell(outcomes[t.outcome], '<br>' + esc(t.answer), /un|ret/.test(t.outcome) ? '' : 'good') : ''}${mine ? say('You asked:', esc(t.q)) : ''}${[!done && t.answer ? say('Reply from Operations:', esc(t.answer)) : '', t.again ? say('Why you reopened it:', esc(t.again)) : ''][t.status === 'Answered' ? 'reverse' : 'slice']().join('')}
-  ${pairs(t.receipt && pair('Receipt', esc(t.receipt.ref) + ' · ' + ng(t.receipt.amount)), mine && pair('Case handler', t.owner || 'Not assigned yet'), pair('Opened', date(t.day)), !/Answered|Resolved/.test(t.status) && pair('Reply due', date(t.due) + (slow ? ' · late' : ''), slow ? 'bad' : ''))}
-  ${details('Case history', `<ol class="own-log">${t.log.map(x => `<li><span>${date(x.day)}</span> ${esc(x.event)}</li>`).join('')}</ol>`)}${done && mine ? btn('ownReopen:' + i, 'Reopen this query', { kind: 'light' }) : ''}`)
+  // Oldest first. Once a reopened query has its new reply, that reply is the later of the two.
+  const said = [
+    !done && t.answer ? say('Reply from Operations:', esc(t.answer)) : '',
+    t.again ? say('Why you reopened it:', esc(t.again)) : '',
+  ]
+  if (t.status === 'Answered') said.reverse()
+  return card(`<div class="between"><h2>${ticketNo(t)} · ${kinds[t.kind]}</h2>${tag(
+    t.status,
+    /pen/.test(t.status) ? 'wait' : '',
+  )}</div>${
+    done
+      ? tell(outcomes[t.outcome], '<br>' + esc(t.answer), /un|ret/.test(t.outcome) ? '' : 'good')
+      : ''
+  }${mine ? say('You asked:', esc(t.q)) : ''}${said.join('')}
+  ${pairs(
+    t.receipt && pair('Receipt', esc(t.receipt.ref) + ' · ' + ng(t.receipt.amount)),
+    mine && pair('Case handler', t.owner || 'Not assigned yet'),
+    pair('Opened', date(t.day)),
+    !/Answered|Resolved/.test(t.status) &&
+      pair('Reply due', date(t.due) + (slow ? ' · late' : ''), slow ? 'bad' : ''),
+  )}
+  ${details(
+    'Case history',
+    `<ol class="own-log">${t.log.map(x => `<li><span>${date(x.day)}</span> ${esc(x.event)}</li>`).join('')}</ol>`,
+  )}${done && mine ? btn('ownReopen:' + i, 'Reopen this query', { kind: 'light' }) : ''}`)
 }
 function support() {
   const s = app.state
@@ -939,7 +1101,12 @@ function support() {
         kind,
         { attrs: 'data-input="ownKind"' },
       ) +
-        `<fieldset id="own-receipt" ${kind === 'payment' ? '' : 'hidden disabled'}>${field('Receipt reference', 'ref', '', { hint: 'Use an invented reference, such as REF-2407.', attrs: limit(45) })}${money('Amount you paid', 'amount', p ? typed(p.amount) : '')}</fieldset>` +
+        `<fieldset id="own-receipt" ${kind === 'payment' ? '' : 'hidden disabled'}>${field(
+          'Receipt reference',
+          'ref',
+          '',
+          { hint: 'Use an invented reference, such as REF-2407.', attrs: limit(45) },
+        )}${money('Amount you paid', 'amount', p ? typed(p.amount) : '')}</fieldset>` +
         area(
           'What happened?',
           'text',
@@ -1015,7 +1182,8 @@ app.use({
             rows.map((r, i) => [months[i], ...r.slice(0, 5).map(n), n(c.sales[i])]),
             { show: true },
           ),
-          `<p class="small">The test uses the median month for costs, ${ng(c.outflow * 100)}, and the highest month for debt, ${ng(c.debt * 100)}.</p>`,
+          `<p class="small">The test uses the median month for costs, ${ng(c.outflow * 100)}, ` +
+            `and the highest month for debt, ${ng(c.debt * 100)}.</p>`,
         ),
         { wide: true },
       )
@@ -1024,10 +1192,35 @@ app.use({
       app.popup(
         app.edition === 'demo' ? 'Choose a sample statement' : 'Edit the statement',
         stack(
-          `<p>These figures are invented and unverified. ${app.edition === 'demo' ? 'The demo does not take your own.' : 'Do not paste a real statement.'}</p>`,
+          `<p>These figures are invented and unverified. ${
+            app.edition === 'demo'
+              ? 'The demo does not take your own.'
+              : 'Do not paste a real statement.'
+          }</p>`,
           form(
             'ownStatement',
-            `<div id="own-rows" class="error" tabindex="-1" role="group" aria-label="Rows to fix" hidden></div>${area('Six months, July to December', 'csv', csv(app.state.rows), { rows: 8, attrs: app.edition === 'demo' ? 'readonly' : '', hint: 'Month, gross credits, transfers, duplicates, reversals, loan proceeds, expenses, debt. Whole naira.' })}${app.edition === 'demo' ? `<div class="row">${btn('ownFixture:slow', 'Load a slower season', { kind: 'light small' })}${btn('ownFixture:tight', 'Load months with nothing left', { kind: 'light small' })}${btn('ownFixture:broken', 'Load one with mistakes', { kind: 'light small' })}</div><p id="own-file" role="status"></p>` : '<div class="field"><label for="f-file">Or open a sample .csv file, up to 4 KB</label><input id="f-file" type="file" accept=".csv" data-input="ownFile"><p id="own-file" role="status"></p></div>'}`,
+            `<div id="own-rows" class="error" tabindex="-1" role="group" aria-label="Rows to fix" hidden></div>${area(
+              'Six months, July to December',
+              'csv',
+              csv(app.state.rows),
+              {
+                rows: 8,
+                attrs: app.edition === 'demo' ? 'readonly' : '',
+                hint: 'Month, gross credits, transfers, duplicates, reversals, loan proceeds, expenses, debt. Whole naira.',
+              },
+            )}${
+              app.edition === 'demo'
+                ? `<div class="row">${btn('ownFixture:slow', 'Load a slower season', {
+                    kind: 'light small',
+                  })}${btn('ownFixture:tight', 'Load months with nothing left', {
+                    kind: 'light small',
+                  })}${btn('ownFixture:broken', 'Load one with mistakes', {
+                    kind: 'light small',
+                  })}</div><p id="own-file" role="status"></p>`
+                : '<div class="field"><label for="f-file">Or open a sample .csv file, up to 4 KB</label>' +
+                  '<input id="f-file" type="file" accept=".csv" data-input="ownFile">' +
+                  '<p id="own-file" role="status"></p></div>'
+            }`,
             'Save the statement',
             { extra: btn('ownSample', 'Restore the sample', { kind: 'light' }) },
           ),
@@ -1237,7 +1430,8 @@ app.use({
     'sme.apply':
       '<p>The limit comes from the sample statement. You choose which lenders may see the order.</p>',
     'sme.cash':
-      '<p>Adjusted receipts leave out money that is not sales. The test then cuts sales by 10% or 20%. A payment should fit inside two-thirds of the free cash.</p>',
+      '<p>Adjusted receipts leave out money that is not sales. The test then cuts sales by 10% or 20%. ' +
+      'A payment should fit inside two-thirds of the free cash.</p>',
     'sme.loan':
       '<p>Read the total, the dates and your own profit together. You accept nothing until you open one offer and tick the box.</p>',
     'sme.payments':

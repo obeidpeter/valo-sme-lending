@@ -112,7 +112,8 @@ function steps(t) {
       old
         ? ref + ' was posted after the last check. Look again.'
         : dropped
-          ? `The check made before the hand-over went with ${whole(other())}. Check again, so ${whole(other())} reviews your finding and not their own.`
+          ? `The check made before the hand-over went with ${whole(other())}. ` +
+            `Check again, so ${whole(other())} reviews your finding and not their own.`
           : 'Looks for the reference in this case. Nothing changes.',
       'Check for ' + ref,
     ],
@@ -164,7 +165,9 @@ function hand(t, id) {
   const mine = t.owner === me()
   const to = mine ? other() : me()
   return t.checks.second === to
-    ? `<p class="small">${mine ? to + ' recorded' : 'You recorded'} the second review, so ${mine ? 'this ticket stays with you' : 'you cannot take this ticket over'}.</p>`
+    ? `<p class="small">${mine ? to + ' recorded' : 'You recorded'} the second review, so ${
+        mine ? 'this ticket stays with you' : 'you cannot take this ticket over'
+      }.</p>`
     : `<p>${act('ops-hand:' + id, mine ? 'Hand over to ' + to : 'Take over this ticket', '')}</p>`
 }
 let hop = null
@@ -267,7 +270,37 @@ function queue() {
           }
         : { label: [ticketNo(t), kinds[t.kind]], big: due(t), text: esc(t.again || t.q) },
     )
-    detail = `<div class="two">${card(r ? `<h2>Reconciliation checklist</h2>${table('Reconciliation checklist', ['Evidence', 'Status'], [['Sample reference', typed(r.ref)], ['Case journal', none ? `<span class="loss">${c.journal}</span>` : c.journal || 'Not checked yet'], ['Independent receipt', c.receipt || 'Not requested'], ['Second review', c.second || 'Pending'], posted(t).slice(0, 2)])}${link('#/app/reconciliation', 'Open the balanced journal')}` : `<h2>What the buyer asked</h2>${about(t)}`, 'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status', t.status], ['Assigned to', holder(t)], ['Next step', now[1]], !can && ['Waiting for', who])}${can && now[0] === 'reply' ? act(`ops-write:${id}:reply`, 'Preview reply') : link('#/app/complaints/' + t.no, 'Open the ticket')}`, 'mint')}</div>`
+    detail = `<div class="two">${card(
+      r
+        ? `<h2>Reconciliation checklist</h2>${table(
+            'Reconciliation checklist',
+            ['Evidence', 'Status'],
+            [
+              ['Sample reference', typed(r.ref)],
+              [
+                'Case journal',
+                none ? `<span class="loss">${c.journal}</span>` : c.journal || 'Not checked yet',
+              ],
+              ['Independent receipt', c.receipt || 'Not requested'],
+              ['Second review', c.second || 'Pending'],
+              posted(t).slice(0, 2),
+            ],
+          )}${link('#/app/reconciliation', 'Open the balanced journal')}`
+        : `<h2>What the buyer asked</h2>${about(t)}`,
+      'ops-check',
+    )}${card(
+      `<h2>Reply to the buyer</h2>${facts(
+        ['Ticket status', t.status],
+        ['Assigned to', holder(t)],
+        ['Next step', now[1]],
+        !can && ['Waiting for', who],
+      )}${
+        can && now[0] === 'reply'
+          ? act(`ops-write:${id}:reply`, 'Preview reply')
+          : link('#/app/complaints/' + t.no, 'Open the ticket')
+      }`,
+      'mint',
+    )}</div>`
   } else
     top = nextCard({
       label: ['Case 024'],
@@ -285,7 +318,14 @@ function queue() {
   return {
     title: n.title,
     sub,
-    body: `<div class="stack">${top}${detail}${card(`<h2>Everything open</h2>${rows.length ? table('Everything open', ['Item', 'Details', 'Due', 'Action'], rows, { right: [3] }) : '<p>Nothing is open. Shop files, tickets and write-off decisions appear here.</p>'}`, 'ops-mid')}</div>`,
+    body: `<div class="stack">${top}${detail}${card(
+      `<h2>Everything open</h2>${
+        rows.length
+          ? table('Everything open', ['Item', 'Details', 'Due', 'Action'], rows, { right: [3] })
+          : '<p>Nothing is open. Shop files, tickets and write-off decisions appear here.</p>'
+      }`,
+      'ops-mid',
+    )}</div>`,
   }
 }
 // Compares the shop file with the invented registry. No outside register is contacted.
@@ -310,7 +350,9 @@ function verification() {
       title: 'No shop file to check',
       sub,
       body: card(
-        `<h2>${back ? who + ' returned the last file' : 'Waiting for the buyer'}</h2>${back ? said(back) : ''}<p>A file appears here when the buyer submits an order.</p>`,
+        `<h2>${
+          back ? who + ' returned the last file' : 'Waiting for the buyer'
+        }</h2>${back ? said(back) : ''}<p>A file appears here when the buyer submits an order.</p>`,
       ),
     }
   }
@@ -336,10 +378,30 @@ function verification() {
           b?.[k] === o[k] ? 'Matches' : '<span class="loss">Different</span>',
         ]),
         { right: [3] },
-      )}${notice(bad ? `<b>${esc(bad)}</b> Return the file unless you can explain this.` : `<b>${o.reg} matches ${esc(o.name)}</b> in the fictional registry.`, bad ? 'bad' : 'good')}${pairs(pair('Order', ng(a.amount) + ' for 90 days'), pair('Purpose', esc(a.purpose)), pair('Shared with', s.selected.map(k => users[k].name).join(' and ')))}`,
+      )}${notice(
+        bad
+          ? `<b>${esc(bad)}</b> Return the file unless you can explain this.`
+          : `<b>${o.reg} matches ${esc(o.name)}</b> in the fictional registry.`,
+        bad ? 'bad' : 'good',
+      )}${pairs(
+        pair('Order', ng(a.amount) + ' for 90 days'),
+        pair('Purpose', esc(a.purpose)),
+        pair('Shared with', s.selected.map(k => users[k].name).join(' and ')),
+      )}`,
       'ops-wide',
     )}
-  ${card(open ? `<h2>Your decision</h2><p>Lenders cannot see this file until you verify it. Your decision is recorded as ${me()}.</p>${form('ops-verify', tick('I have compared this file with the simulated registry.', 'verified'), 'Verify this shop')}${act('ops-return', 'Return it with a reason')}` : `<h2>Nothing to decide</h2><p>${app.next.text}</p>${checked ? pairs(pair('Verified by', checked.by + ' · ' + date(checked.day))) : ''}`, 'mint')}</div>`,
+  ${card(
+    open
+      ? `<h2>Your decision</h2><p>Lenders cannot see this file until you verify it. Your decision is recorded as ${me()}.</p>${form(
+          'ops-verify',
+          tick('I have compared this file with the simulated registry.', 'verified'),
+          'Verify this shop',
+        )}${act('ops-return', 'Return it with a reason')}`
+      : `<h2>Nothing to decide</h2><p>${app.next.text}</p>${
+          checked ? pairs(pair('Verified by', checked.by + ' · ' + date(checked.day))) : ''
+        }`,
+    'mint',
+  )}</div>`,
   }
 }
 function ticket(t, id, first) {
@@ -354,7 +416,25 @@ function ticket(t, id, first) {
       : /^re(ply|solve)/.test(key)
         ? btn(`ops-write:${id}:${key}`, label, { kind, icon: 'arrow' })
         : go(label, '', kind)
-  return `<section class="two" aria-label="${ticketNo(t)}">${card(`<div class="between">${eyebrow('Case 024', ticketNo(t))}${tag(t.status, { Open: 'wait', Reopened: 'bad' }[t.status])}</div><h2>${kinds[t.kind]}${t.receipt ? ' for ' + ng(t.receipt.amount) : ''}</h2>${about(t)}${details('Ticket history', history(t))}`)}${card(`<h2>What to do next</h2><ol class="ops-steps">${list.map(x => (x === now ? `<li class="now" aria-current="step" ${hop === id ? 'data-focus' : ''}><h3>${title}</h3><p>${can || key === 'second' ? why : whole(who) + ' holds this ticket and takes this step.'}</p><div class="row do">${button}</div></li>` : `<li ${x[2] ? `class="done"><span class="sr">Done: </span>${x[3]}` : '>' + x[1]}</li>`)).join('')}</ol>${hand(t, id)}`, 'mint')}</section>`
+  return `<section class="two" aria-label="${ticketNo(t)}">${card(
+    `<div class="between">${eyebrow('Case 024', ticketNo(t))}${tag(
+      t.status,
+      { Open: 'wait', Reopened: 'bad' }[t.status],
+    )}</div><h2>${kinds[t.kind]}${
+      t.receipt ? ' for ' + ng(t.receipt.amount) : ''
+    }</h2>${about(t)}${details('Ticket history', history(t))}`,
+  )}${card(
+    `<h2>What to do next</h2><ol class="ops-steps">${list
+      .map(x =>
+        x === now
+          ? `<li class="now" aria-current="step" ${hop === id ? 'data-focus' : ''}><h3>${title}</h3><p>${
+              can || key === 'second' ? why : whole(who) + ' holds this ticket and takes this step.'
+            }</p><div class="row do">${button}</div></li>`
+          : `<li ${x[2] ? `class="done"><span class="sr">Done: </span>${x[3]}` : '>' + x[1]}</li>`,
+      )
+      .join('')}</ol>${hand(t, id)}`,
+    'mint',
+  )}</section>`
 }
 function complaints() {
   const all = app.state.tickets.map((t, id) => ({ t, id }))
@@ -366,7 +446,24 @@ function complaints() {
   return {
     title: many(open.length, 'open ticket'),
     sub: 'Closing a query never posts money. Record a missing payment under Reconciliation with its own reference.',
-    body: `<div class="stack">${open.map((x, i) => ticket(x.t, x.id, !i)).join('')}${shut.length || !open.length ? card(`<h2>Closed tickets</h2>${shut.map(({ t }) => details(ticketNo(t) + ' · ' + outcomes[t.outcome], about(t) + history(t), t.no === at)).join('') || '<p>None yet. The buyer can query a payment or ask a question from their own pages.</p>'}`) : ''}<div>${link('#/app/reconciliation', 'Go to Reconciliation')}</div></div>`,
+    body: `<div class="stack">${open.map((x, i) => ticket(x.t, x.id, !i)).join('')}${
+      shut.length || !open.length
+        ? card(
+            `<h2>Closed tickets</h2>${
+              shut
+                .map(({ t }) =>
+                  details(
+                    ticketNo(t) + ' · ' + outcomes[t.outcome],
+                    about(t) + history(t),
+                    t.no === at,
+                  ),
+                )
+                .join('') ||
+              '<p>None yet. The buyer can query a payment or ask a question from their own pages.</p>'
+            }`,
+          )
+        : ''
+    }<div>${link('#/app/reconciliation', 'Go to Reconciliation')}</div></div>`,
   }
 }
 // The draft reply never says more than the checks found, and the outcome always follows the journal check.
@@ -425,7 +522,20 @@ function preview(d, arg) {
   draft.answer = text
   app.popup(
     'Preview the reply',
-    `<div class="stack"><p>The buyer will see this under Get support.</p>${card(`${eyebrow(ticketNo(t), kind === 'reply' ? 'Answered' : 'Resolved', kind === 'reply' ? '' : outcomes[draft.outcome])}<p>${esc(draft.answer)}</p>`)}${t.receipt ? notice(`No money is posted. The buyer still owes <b>${ng(app.state.stats.claim)}</b>.`) : ''}<div class="row">${btn('ops-send:' + arg, kind === 'reply' ? 'Send this reply' : 'Resolve and send')}${btn('ops-write:' + arg, 'Edit the reply', { kind: 'light' })}</div></div>`,
+    `<div class="stack"><p>The buyer will see this under Get support.</p>${card(
+      `${eyebrow(
+        ticketNo(t),
+        kind === 'reply' ? 'Answered' : 'Resolved',
+        kind === 'reply' ? '' : outcomes[draft.outcome],
+      )}<p>${esc(draft.answer)}</p>`,
+    )}${
+      t.receipt
+        ? notice(`No money is posted. The buyer still owes <b>${ng(app.state.stats.claim)}</b>.`)
+        : ''
+    }<div class="row">${btn(
+      'ops-send:' + arg,
+      kind === 'reply' ? 'Send this reply' : 'Resolve and send',
+    )}${btn('ops-write:' + arg, 'Edit the reply', { kind: 'light' })}</div></div>`,
   )
 }
 function reconciliation() {
@@ -452,7 +562,16 @@ function reconciliation() {
         ? 'The sample books balance'
         : 'The sample books do not balance',
     sub: `Case 024 · ${esc(s.org.name)} · ${users[a.chosen].name}. Invented records. They do not show that money was paid.`,
-    body: `<div class="stack">${m.defaulted ? lead({ label: ['Default recorded', 'Your decision'], big: ng(m.book) + ' on the books', text: `A write-off books this as a loss. The buyer still owes ${ng(m.claim)} either way.`, action: btn('ops-loss', 'Review the write-off', { kind: 'leaf', icon: 'arrow' }) }) : ''}
+    body: `<div class="stack">${
+      m.defaulted
+        ? lead({
+            label: ['Default recorded', 'Your decision'],
+            big: ng(m.book) + ' on the books',
+            text: `A write-off books this as a loss. The buyer still owes ${ng(m.claim)} either way.`,
+            action: btn('ops-loss', 'Review the write-off', { kind: 'leaf', icon: 'arrow' }),
+          })
+        : ''
+    }
   <div class="two">${card(
     `<h2>Balanced journal</h2>${table(
       'Balanced journal',
@@ -463,10 +582,49 @@ function reconciliation() {
         side('cr')(x),
       ]),
       { foot: ['Total', ng(sum('dr')), ng(sum('cr'))] },
-    )}${notice(`Principal in the journal is ${ng(held)}. It ${same ? 'agrees with' : 'differs from'} the book value.`, same ? 'good' : 'bad')}`,
+    )}${notice(
+      `Principal in the journal is ${ng(held)}. It ${same ? 'agrees with' : 'differs from'} the book value.`,
+      same ? 'good' : 'bad',
+    )}`,
     'ops-wide',
-  )}${card(`<h2>Balances today</h2>${facts([late.count ? many(late.count, 'overdue payment') + ', oldest ' + m.lateDays + ' days late' : 'Overdue', ng(late.total), late.count ? 'bad' : ''], ['Still owed by the buyer', ng(m.claim)], ['Book value, the principal still counted as an asset', ng(m.book)], m.loss && ['Loss booked', ng(m.loss), 'bad'])}${m.loss && wrote ? `<p class="small">Written off by ${wrote.by} on ${date(wrote.day)}.</p>` : ''}`, 'mint')}</div>
-  ${card(m.claim ? `<h2>Record a sample ${word}</h2><p>${m.loss ? 'The book value is zero, so principal posts as recovery income.' : 'The oldest payment is covered first, interest before principal.'}</p>${form('ops-post', `<div class="pairform">${field('New sample reference', 'ref', '', { attrs: 'maxlength="45" autocomplete="off"' }) + money('Amount', 'amount', '', { attrs: 'data-input="ops-split"' })}</div><div id="ops-split" aria-live="polite">${split(0)}</div>`, 'Record this sample ' + word, { kind: m.defaulted ? 'light' : '' })}` : '<h2>Nothing is owed</h2><p>There is nothing left to record.</p>', 'ops-post')}
+  )}${card(
+    `<h2>Balances today</h2>${facts(
+      [
+        late.count
+          ? many(late.count, 'overdue payment') + ', oldest ' + m.lateDays + ' days late'
+          : 'Overdue',
+        ng(late.total),
+        late.count ? 'bad' : '',
+      ],
+      ['Still owed by the buyer', ng(m.claim)],
+      ['Book value, the principal still counted as an asset', ng(m.book)],
+      m.loss && ['Loss booked', ng(m.loss), 'bad'],
+    )}${
+      m.loss && wrote
+        ? `<p class="small">Written off by ${wrote.by} on ${date(wrote.day)}.</p>`
+        : ''
+    }`,
+    'mint',
+  )}</div>
+  ${card(
+    m.claim
+      ? `<h2>Record a sample ${word}</h2><p>${
+          m.loss
+            ? 'The book value is zero, so principal posts as recovery income.'
+            : 'The oldest payment is covered first, interest before principal.'
+        }</p>${form(
+          'ops-post',
+          `<div class="pairform">${
+            field('New sample reference', 'ref', '', {
+              attrs: 'maxlength="45" autocomplete="off"',
+            }) + money('Amount', 'amount', '', { attrs: 'data-input="ops-split"' })
+          }</div><div id="ops-split" aria-live="polite">${split(0)}</div>`,
+          'Record this sample ' + word,
+          { kind: m.defaulted ? 'light' : '' },
+        )}`
+      : '<h2>Nothing is owed</h2><p>There is nothing left to record.</p>',
+    'ops-post',
+  )}
   ${card(
     `<h2>Receipts recorded</h2>${
       a.receipts
@@ -481,7 +639,9 @@ function reconciliation() {
             ]),
           )
         : '<p>None yet.</p>'
-    }<h3>If a reference is repeated</h3><p>Valo refuses the second entry and keeps the first, so one receipt cannot reduce the balance twice.</p>`,
+    }<h3>If a reference is repeated</h3>` +
+      `<p>Valo refuses the second entry and keeps the first, ` +
+      `so one receipt cannot reduce the balance twice.</p>`,
   )}</div>`,
   }
 }
@@ -549,8 +709,22 @@ function access() {
     )}<p class="small">Operations has two handlers, ${desk.join(' and ')}. You are ${me()}. Neither can be paused here.</p>`,
     'ops-mid',
   )}
-  ${card(`<h2>Audit trail</h2>${trail('Latest decisions, newest first', log.slice(0, 8))}${log[8] ? details('Earlier decisions', trail('Earlier decisions', log.slice(8))) : ''}`)}
-  ${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo ? 'this example' : 'the case for every account'}, with its tickets, journal and audit trail. ${demo ? 'Nothing from it is kept.' : 'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`, 'mint')}</div>`,
+  ${card(
+    `<h2>Audit trail</h2>${trail('Latest decisions, newest first', log.slice(0, 8))}${
+      log[8] ? details('Earlier decisions', trail('Earlier decisions', log.slice(8))) : ''
+    }`,
+  )}
+  ${card(
+    `<h2>What survives a reset?</h2><p>Loading a sample replaces ${
+      demo ? 'this example' : 'the case for every account'
+    }, with its tickets, journal and audit trail. ${
+      demo
+        ? 'Nothing from it is kept.'
+        : 'Any access pause is lifted. Accounts, open sessions and request receipts stay. ' +
+          'The receipts mean an old request cannot post twice.'
+    }</p>`,
+    'mint',
+  )}</div>`,
   }
 }
 app.use({
@@ -619,7 +793,8 @@ app.use({
             pair('Book value after', '₦0'),
             pair('Still owed by the buyer', ng(m.claim)),
           ) +
-            `<p>The claim stays open and recoveries can still be recorded. This cannot be undone. Your decision is recorded as ${me()}.</p>` +
+            (`<p>The claim stays open and recoveries can still be recorded. This cannot be undone. ` +
+              `Your decision is recorded as ${me()}.</p>`) +
             (m.disputes ? notice('A payment query is open. Check it first.', 'bad') : '') +
             tick('I have checked the default and the balance.'),
           'Write off ' + ng(m.book),
@@ -632,7 +807,11 @@ app.use({
       const name = (off ? 'Restore ' : 'Pause ') + by(k).replace(/^The/, 'the')
       app.popup(
         name + '?',
-        `<div class="stack"><p>${effect(k, off)} Nothing is deleted.</p><div class="row">${btn('ops-set:' + k, name)}${btn('close', 'Leave it as it is', { kind: 'light' })}</div></div>`,
+        `<div class="stack"><p>${effect(k, off)} Nothing is deleted.</p><div class="row">${btn('ops-set:' + k, name)}${btn(
+          'close',
+          'Leave it as it is',
+          { kind: 'light' },
+        )}</div></div>`,
       )
     },
     'ops-set'(user) {
@@ -686,10 +865,18 @@ app.use({
     'ops.verification':
       '<p>Compare the file with a registry of invented shops. Verify it, or return it with a reason.</p>',
     'ops.complaints':
-      '<p>Each ticket shows one next step. One handler holds a ticket until it closes. A payment query needs a journal check, a receipt request and a second review, which only the other handler can record, and it cannot close without that review. Either handler can move a ticket to the other one, unless that one has already recorded its second review. The new handler then checks the journal again, so nobody reviews their own finding.</p>',
+      '<p>Each ticket shows one next step. One handler holds a ticket until it closes. ' +
+      'A payment query needs a journal check, a receipt request and a second review, ' +
+      'which only the other handler can record, and it cannot close without that review. ' +
+      'Either handler can move a ticket to the other one, ' +
+      'unless that one has already recorded its second review. ' +
+      'The new handler then checks the journal again, so nobody reviews their own finding.</p>',
     'ops.reconciliation':
-      '<p>Compare the journal with the case, and record a missing receipt under a new reference. A write-off books a loss for the lender. The buyer still owes the balance.</p>',
+      '<p>Compare the journal with the case, and record a missing receipt under a new reference. ' +
+      'A write-off books a loss for the lender. The buyer still owes the balance.</p>',
     'ops.access':
-      '<p>Pausing a role closes its workspace and puts its live quote on hold. The audit trail shows who decided what, and when. Operations decisions carry the name of the handler who made them.</p>',
+      '<p>Pausing a role closes its workspace and puts its live quote on hold. ' +
+      'The audit trail shows who decided what, and when. ' +
+      'Operations decisions carry the name of the handler who made them.</p>',
   },
 })

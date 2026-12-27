@@ -196,7 +196,11 @@ app.login = async (path, data) => {
   app.retype(back.words)
 }
 export const survives =
-  '<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account. It also lifts any access pause.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
+  '<p><b>Loading a sample removes</b> the order, quotes, payments, queries, ' +
+  'journal and audit trail for every account. It also lifts any access pause.</p><p>' +
+  '<b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. ' +
+  'The receipts stop an old request from posting twice after a reset. They hold the request text. ' +
+  'Delete valo.sqlite to remove everything.</p>'
 function controls() {
   const s = app.state
   const m = s.stats || {}
@@ -204,7 +208,13 @@ function controls() {
   const moves = ops && m.outstanding > 0
   app.popup(
     'Demo controls',
-    `<div class="stack controls"><p class="small">You are signed in as ${app.role === 'sme' && s.account !== 'sme' ? 'the owner' : ops ? desk[s.seat ?? 0] : users[app.role].name} with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>
+    `<div class="stack controls"><p class="small">You are signed in as ${
+      app.role === 'sme' && s.account !== 'sme'
+        ? 'the owner'
+        : ops
+          ? desk[s.seat ?? 0]
+          : users[app.role].name
+    } with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>
   ${
     ops
       ? `<section><h3>Load a sample</h3><p class="small">This replaces the case for every account.</p><div class="chips">${Object.entries(
@@ -214,7 +224,14 @@ function controls() {
             ([k, l]) => `<button type="button" class="chip" data-act="sample:${k}">${l}</button>`,
           )
           .join('')}</div></section>
-  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this case.</p><div class="chips">${[1, 30, 91].map(n => `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>+ ${n} day${n > 1 ? 's' : ''}</button>`).join('')}</div></section>`
+  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this case.</p><div class="chips">${[
+    1, 30, 91,
+  ]
+    .map(
+      n =>
+        `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>+ ${n} day${n > 1 ? 's' : ''}</button>`,
+    )
+    .join('')}</div></section>`
       : notice('Only Operations can load a sample or move the date.')
   }
   <section><details><summary>What survives a reset?${ico('plus', 16)}</summary><div class="inner">${survives}</div></details></section>
@@ -227,7 +244,11 @@ function controls() {
   ]
     .map(([k, l]) => link('#/app/' + k, l))
     .join('')}</div></section>
-  <div class="row">${btn('refresh', 'Reload the case', { kind: 'light', icon: 'refresh' })}${btn('signout', 'Sign out', { kind: 'light' })}</div></div>`,
+  <div class="row">${btn('refresh', 'Reload the case', { kind: 'light', icon: 'refresh' })}${btn(
+    'signout',
+    'Sign out',
+    { kind: 'light' },
+  )}</div></div>`,
     { wide: true },
   )
 }
@@ -248,7 +269,9 @@ app.use({
           notice(
             'Loading <b>' +
               samples[stage] +
-              '</b> replaces the case for every account. This cannot be undone.<p>Accounts, open sessions and past request receipts stay. The receipts stop an old request from posting twice.</p>',
+              ('</b> replaces the case for every account. ' +
+                'This cannot be undone.<p>Accounts, open sessions and past request receipts stay. ' +
+                'The receipts stop an old request from posting twice.</p>'),
             'bad',
           ),
           'Replace it',

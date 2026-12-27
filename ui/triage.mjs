@@ -45,10 +45,28 @@ function outcome(r) {
   const d = decided.get(r.ref)
   const sale = r.actual === 'sale'
   const right = d.count === sale
-  return `<p class="${d.count && !right ? 'loss' : ''}">${tag(d.count ? 'Counted as sales' : 'Excluded', right ? '' : d.count ? 'bad' : 'wait')} ${reasons[d.reason]}. The answer is ${kinds[r.actual].toLowerCase()}.${right ? '' : ` ${d.count ? 'Counting it overstates' : 'Leaving it out understates'} receipts by ${ng(r.kobo)}.`}</p>`
+  return `<p class="${d.count && !right ? 'loss' : ''}">${tag(
+    d.count ? 'Counted as sales' : 'Excluded',
+    right ? '' : d.count ? 'bad' : 'wait',
+  )} ${reasons[d.reason]}. The answer is ${kinds[r.actual].toLowerCase()}.${
+    right
+      ? ''
+      : ` ${d.count ? 'Counting it overstates' : 'Leaving it out understates'} receipts by ${ng(r.kobo)}.`
+  }</p>`
 }
 const line = r =>
-  `<li data-memo="${r.ref}"><div><b>“${r.memo}”</b><p class="small">${r.ref} · ${r.suggestion === 'sale' ? 'Suggested: ' : ''}${kinds[r.suggestion]}${r.flags.length ? ' · Amount flagged' : ''}</p>${decided.has(r.ref) ? outcome(r) : ''}</div><b class="num">${ng(r.kobo)}</b>${btn('memo-decide:' + r.ref, decided.has(r.ref) ? 'Change' : 'Decide', { kind: 'light small', attrs: `aria-label="${decided.has(r.ref) ? 'Change' : 'Decide'} ${r.ref}"` })}</li>`
+  `<li data-memo="${r.ref}"><div><b>“${r.memo}”</b><p class="small">${r.ref} · ${
+    r.suggestion === 'sale' ? 'Suggested: ' : ''
+  }${kinds[r.suggestion]}${r.flags.length ? ' · Amount flagged' : ''}</p>${
+    decided.has(r.ref) ? outcome(r) : ''
+  }</div><b class="num">${ng(r.kobo)}</b>${btn(
+    'memo-decide:' + r.ref,
+    decided.has(r.ref) ? 'Change' : 'Decide',
+    {
+      kind: 'light small',
+      attrs: `aria-label="${decided.has(r.ref) ? 'Change' : 'Decide'} ${r.ref}"`,
+    },
+  )}</li>`
 function review() {
   const rows = waiting()
   const group = k => rows.filter(r => r.suggestion === k)
@@ -57,9 +75,23 @@ function review() {
   const list = (title, k) =>
     `<h3>${title}: ${group(k).length}</h3><ul class="memos">${group(k).map(line).join('')}</ul>`
   return card(
-    `<h2 id="memos" tabindex="-1">Decide which credits are sales</h2><p>Nothing counts until a person decides and gives a reason. The answer appears after you decide.</p>
-  ${facts(['Confirmed sales', ng(confirmed())], ['Still need a decision', left + ' of ' + rows.length], ['If all suggestions counted', ng(total(said)) + ', with ' + ng(total(said.filter(r => r.actual !== 'sale'))) + ' wrong', 'bad'])}
-  ${list('Suggested as sales', 'sale')}${list('No suggestion, so a person must check', 'abstain')}${decided.size ? btn('memo-clear', 'Clear my decisions', { kind: 'light small', icon: 'refresh' }) : ''}`,
+    `<h2 id="memos" tabindex="-1">Decide which credits are sales</h2>` +
+      `<p>Nothing counts until a person decides and gives a reason. ` +
+      `The answer appears after you decide.</p>
+  ${facts(
+    ['Confirmed sales', ng(confirmed())],
+    ['Still need a decision', left + ' of ' + rows.length],
+    [
+      'If all suggestions counted',
+      ng(total(said)) + ', with ' + ng(total(said.filter(r => r.actual !== 'sale'))) + ' wrong',
+      'bad',
+    ],
+  )}
+  ${list('Suggested as sales', 'sale')}${list('No suggestion, so a person must check', 'abstain')}${
+    decided.size
+      ? btn('memo-clear', 'Clear my decisions', { kind: 'light small', icon: 'refresh' })
+      : ''
+  }`,
     'memo-review',
   )
 }
@@ -80,7 +112,11 @@ function untouched() {
   if (!c) return ''
   const same = first.raw === now.raw
   return card(
-    `<div class="between"><h2>Quotes, limits and the statement</h2>${same ? tag('Unchanged') : tag('Changed elsewhere', 'wait')}</div><p>Your decisions stay on this page. ${same ? 'The open case has not changed.' : 'Someone changed the open case in another view.'}</p>${table(
+    `<div class="between"><h2>Quotes, limits and the statement</h2>${
+      same ? tag('Unchanged') : tag('Changed elsewhere', 'wait')
+    }</div><p>Your decisions stay on this page. ${
+      same ? 'The open case has not changed.' : 'Someone changed the open case in another view.'
+    }</p>${table(
       'The open case before and after your decisions',
       ['Figure', 'Before', 'Now'],
       now.rows.map(([k, v], i) => [k, first.rows[i][1], v]),
@@ -100,9 +136,32 @@ function second(h) {
       return `${v.correct} right, ${v.incorrect} wrong, ${v.abstained} left`
     }),
   ]
-  return card(`<h2>Does the classifier beat simple rules?</h2><p>A second test used ${h.holdout_count} messier memos with abbreviations, misspellings and traps. Each method was scored once. One person wrote the rules, the memos and the answers for both tests, so the results say nothing about real bank memos.</p>
-  ${table('Three methods on ' + h.holdout_count + ' new invented memos', ['Measure', ...m.map(x => ways[x.id])], [row('Correct', x => x.correct), row('Incorrect', x => x.incorrect), row('No suggestion', x => x.abstained), row('False sales: other money called a sale', x => x.false_sales), row('Value of false sales', x => ng(x.false_sale_kobo)), row('Value of genuine sales missed', x => ng(x.missed_sale_kobo)), row('Decisions left for a person', x => x.reviewer_decisions)])}
-  ${notice(`<b>The simple rules did slightly better.</b> They labelled ${r.correct} memos correctly and the classifier ${c.correct}. Most sales they suggested were wrong: ${r.false_sales} of ${r.suggested_sales} for the rules and ${c.false_sales} of ${c.suggested_sales} for the classifier. The test is too small to rank them. It gives no reason to add the classifier, and both need a person to check.`)}
+  return card(
+    `<h2>Does the classifier beat simple rules?</h2>` +
+      `<p>A second test used ${h.holdout_count} messier memos with abbreviations, ` +
+      `misspellings and traps. Each method was scored once. ` +
+      `One person wrote the rules, the memos and the answers for both tests, ` +
+      `so the results say nothing about real bank memos.</p>
+  ${table(
+    'Three methods on ' + h.holdout_count + ' new invented memos',
+    ['Measure', ...m.map(x => ways[x.id])],
+    [
+      row('Correct', x => x.correct),
+      row('Incorrect', x => x.incorrect),
+      row('No suggestion', x => x.abstained),
+      row('False sales: other money called a sale', x => x.false_sales),
+      row('Value of false sales', x => ng(x.false_sale_kobo)),
+      row('Value of genuine sales missed', x => ng(x.missed_sale_kobo)),
+      row('Decisions left for a person', x => x.reviewer_decisions),
+    ],
+  )}
+  ${notice(
+    `<b>The simple rules did slightly better.</b> They labelled ${r.correct} memos correctly and the ` +
+      `classifier ${c.correct}. Most sales they suggested were wrong: ` +
+      `${r.false_sales} of ${r.suggested_sales} for the rules and ${c.false_sales} of ` +
+      `${c.suggested_sales} for the classifier. The test is too small to rank them. ` +
+      `It gives no reason to add the classifier, and both need a person to check.`,
+  )}
   <p>Counting every credit asks nobody to check. It treats ${ng(h.other_kobo)} of other money as sales.</p>
   <p><b>A field study needs separate permission. No reviewer time saving has been measured.</b></p>
   <div>${details(
@@ -127,7 +186,15 @@ function second(h) {
       ]),
     ),
   )}
-  ${details('How this test was run', `<ol>${h.protocol.map(x => `<li>${x}</li>`).join('')}</ol><p><b>Limits</b></p><ul>${h.limits.map(x => `<li>${x}</li>`).join('')}</ul><p><b>Keyword rules, first match wins</b></p>${pairs(h.keywords.map(k => pair(kinds[k.class], k.words.join(', '))))}`)}</div>`)
+  ${details(
+    'How this test was run',
+    `<ol>${h.protocol.map(x => `<li>${x}</li>`).join('')}</ol><p><b>Limits</b></p><ul>${h.limits
+      .map(x => `<li>${x}</li>`)
+      .join('')}</ul><p><b>Keyword rules, first match wins</b></p>${pairs(
+      h.keywords.map(k => pair(kinds[k.class], k.words.join(', '))),
+    )}`,
+  )}</div>`,
+  )
 }
 export function triage() {
   const t = app.cache.triage
@@ -146,10 +213,37 @@ export function triage() {
       t.holdout_count +
       ' invented bank memos. This page shows its saved results, including the mistake.',
     body: `<div class="stack">
-  ${lead({ label: ['Memo ' + wrong.ref, 'Suggested as a sale'], big: ng(wrong.kobo) + ' was not a sale', text: `“${wrong.memo}” is a reversal: money coming back to the shop. Counting it would overstate receipts by ${ng(wrong.kobo)}.`, action: btn('memo-start', 'Review the suggestions', { kind: 'leaf', icon: 'down' }) })}
-  ${notice('This example is separate from every order. It cannot approve, price or decline anything, or change a quote, limit or statement. It sends memos nowhere.')}
-  <div class="two">${card(`<h2>${t.correct} correct, ${t.incorrect} incorrect, ${t.abstained} with no suggestion</h2><p>It made a suggestion on ${t.holdout_count - t.abstained} of ${t.holdout_count} memos. It found ${m.sale.sale} of the ${sales.length} genuine sales.</p>${table('Results for each kind of credit', ['Really a', 'Correct', 'Incorrect', 'No suggestion'], rows, { foot: ['Total', t.correct, t.incorrect, t.abstained] })}`)}
-  ${card(`<h2>Two memos to question</h2><p><b>${wrong.ref}, ${ng(wrong.kobo)}.</b> The classifier knew “${wrong.known_tokens.join(' ')}” from the 40 invented memos it learned from. It had never seen “${ignored(wrong).join(' ')}”, so it ignored that word.</p><p><b>${big.ref}, ${ng(big.kobo)}.</b> “${big.memo}” is a genuine sale. A separate rule flagged it because it is over five times the usual recent amount. A flag asks for a check. It does not prove a fault.</p>`, 'mint')}</div>
+  ${lead({
+    label: ['Memo ' + wrong.ref, 'Suggested as a sale'],
+    big: ng(wrong.kobo) + ' was not a sale',
+    text: `“${wrong.memo}” is a reversal: money coming back to the shop. Counting it would overstate receipts by ${ng(wrong.kobo)}.`,
+    action: btn('memo-start', 'Review the suggestions', { kind: 'leaf', icon: 'down' }),
+  })}
+  ${notice(
+    'This example is separate from every order. ' +
+      'It cannot approve, price or decline anything, or change a quote, limit or statement. ' +
+      'It sends memos nowhere.',
+  )}
+  <div class="two">${card(
+    `<h2>${t.correct} correct, ${t.incorrect} incorrect, ${t.abstained} with no suggestion</h2>` +
+      `<p>It made a suggestion on ${t.holdout_count - t.abstained} of ${t.holdout_count} memos. ` +
+      `It found ${m.sale.sale} of the ${sales.length} genuine sales.</p>${table(
+        'Results for each kind of credit',
+        ['Really a', 'Correct', 'Incorrect', 'No suggestion'],
+        rows,
+        { foot: ['Total', t.correct, t.incorrect, t.abstained] },
+      )}`,
+  )}
+  ${card(
+    `<h2>Two memos to question</h2><p>` +
+      `<b>${wrong.ref}, ${ng(wrong.kobo)}.</b> The classifier knew “${wrong.known_tokens.join(' ')}” ` +
+      `from the 40 invented memos it learned from. ` +
+      `It had never seen “${ignored(wrong).join(' ')}”, so it ignored that word.</p><p>` +
+      `<b>${big.ref}, ${ng(big.kobo)}.</b> “${big.memo}” is a genuine sale. ` +
+      `A separate rule flagged it because it is over five times the usual recent amount. ` +
+      `A flag asks for a check. It does not prove a fault.</p>`,
+    'mint',
+  )}</div>
   ${review()}${untouched()}${second(app.cache.holdout)}
   ${details(
     'All ' + t.holdout_count + ' memos and their answers',
@@ -184,11 +278,38 @@ app.use({
       const r = example(ref)
       const d = decided.get(ref)
       const pick = (v, label) =>
-        `<label class="check"><input type="radio" name="choice" value="${v}" required aria-invalid="false" data-missing="Choose one." ${d && d.count === (v === 'count') ? 'checked' : ''}><span>${label}</span></label>`
+        `<label class="check"><input type="radio" name="choice" value="${v}" required aria-invalid="false" data-missing="Choose one." ${
+          d && d.count === (v === 'count') ? 'checked' : ''
+        }><span>${label}</span></label>`
       app.popup(
         'Is ' + ref + ' a sale?',
-        `<div class="stack">${pairs(pair('Memo', '“' + r.memo + '”'), pair('Amount', ng(r.kobo)), pair('Suggestion', kinds[r.suggestion]), pair('Words it knew', r.known_tokens.join(', ') || 'None'), pair('Words it ignored', ignored(r).join(', ') || 'None'))}${r.flags.length ? notice('This amount is over five times the usual recent amount. Check it, even if it is a sale.') : ''}
-      ${form('memo-record:' + ref, `<fieldset><legend>Your decision</legend>${pick('count', 'Count as sales')}${pick('exclude', 'Exclude')}</fieldset>${select('Your reason', 'reason', [['', 'Choose a reason'], ...Object.entries(reasons)], d?.reason || '', { attrs: 'required data-missing="Choose a reason."' })}`, 'Record my decision')}</div>`,
+        `<div class="stack">${pairs(
+          pair('Memo', '“' + r.memo + '”'),
+          pair('Amount', ng(r.kobo)),
+          pair('Suggestion', kinds[r.suggestion]),
+          pair('Words it knew', r.known_tokens.join(', ') || 'None'),
+          pair('Words it ignored', ignored(r).join(', ') || 'None'),
+        )}${
+          r.flags.length
+            ? notice(
+                'This amount is over five times the usual recent amount. Check it, even if it is a sale.',
+              )
+            : ''
+        }
+      ${form(
+        'memo-record:' + ref,
+        `<fieldset><legend>Your decision</legend>${pick(
+          'count',
+          'Count as sales',
+        )}${pick('exclude', 'Exclude')}</fieldset>${select(
+          'Your reason',
+          'reason',
+          [['', 'Choose a reason'], ...Object.entries(reasons)],
+          d?.reason || '',
+          { attrs: 'required data-missing="Choose a reason."' },
+        )}`,
+        'Record my decision',
+      )}</div>`,
       )
     },
     async 'memo-clear'() {
@@ -217,6 +338,10 @@ app.use({
   },
   help: {
     triage:
-      '<p>A bank memo is the short note beside a credit. A small program guessed which credits were sales. This page shows where it was right, wrong or unsure.</p><p>Choose <b>Decide</b> beside a memo, then count it or exclude it with a reason. Your choices never reach an order, quote or limit.</p>',
+      '<p>A bank memo is the short note beside a credit. ' +
+      'A small program guessed which credits were sales. ' +
+      'This page shows where it was right, wrong or unsure.</p>' +
+      '<p>Choose <b>Decide</b> beside a memo, then count it or exclude it with a reason. ' +
+      'Your choices never reach an order, quote or limit.</p>',
   },
 })

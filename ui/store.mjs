@@ -8,7 +8,8 @@ export const OLD = ['valo-sandbox-2027-4'] // Saved by the earlier edition. Remo
 export const conflictText =
   'This example changed in another tab. Reload to see the latest decision.'
 export const blockedText =
-  'This browser blocked saving. Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.'
+  'This browser blocked saving. Your latest changes are in this tab only. ' +
+  'Closing or refreshing it loses them, and an older saved copy may open next time.'
 export const CLEARED = 'cleared' // Written for a moment, so other open tabs can tell a clear from an opt-out.
 const stop = (message, code) => Object.assign(Error(message), { code })
 const blank = () => ({ format: 3, slots: {} })

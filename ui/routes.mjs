@@ -85,7 +85,10 @@ export const compared = {
 const cell = ([known, gap, who]) =>
   `<p>${known}</p><p>${tag('Unknown', 'wait')} ${gap}.</p><p class="small">Who must answer: ${who}</p>`
 const row = (kind, no, labels, badge, title, steps) =>
-  `<section class="stack"><div class="between">${eyebrow(no, ...labels)}${badge}</div><h2>${title}</h2><ol class="routes-flow routes-${kind}" role="list">${steps.map(([h, t]) => `<li><h3>${h}</h3><p>${t}</p></li>`).join('')}</ol>`
+  `<section class="stack"><div class="between">${eyebrow(no, ...labels)}${badge}</div>` +
+  `<h2>${title}</h2><ol class="routes-flow routes-${kind}" role="list">${steps
+    .map(([h, t]) => `<li><h3>${h}</h3><p>${t}</p></li>`)
+    .join('')}</ol>`
 const sum = (title, html) =>
   card(`${tag('Assumptions, not quotes or forecasts', 'wait')}<h2>${title}</h2>${html}`)
 export function routes() {
@@ -95,7 +98,8 @@ export function routes() {
   return {
     title: 'Who provides funding? What counts as evidence?',
     sub: 'The first row shows a possible future structure. No capital is committed. The second row describes the local experiment.',
-    body: `<div class="stack routes">
+    body:
+      `<div class="stack routes">
   ${row(
     'later',
     '01',
@@ -127,8 +131,15 @@ export function routes() {
       ['Reconciler confirms', 'A separate local role confirms the record on chain 31337.'],
       ['Visitor checks', 'Change one kobo. The match fails. Restore the record to compare again.'],
     ],
-  )}<p class="routes-claim">A matching fingerprint cannot prove payment, delivery, identity or legal ownership.</p><p>The lab always uses Cedar’s ${ng(cedar.total)} sample. Grove’s total differs. ${link((app.route.view === 'library' ? '#/library/' : '#/app/') + 'lab', 'Open the Cedar receipt replay')}</p></section>
-  <section class="stack"><h2>Three routes on paper</h2><p>No one has been approached. Reject a route if it is unclear who bears losses or which law allows it.</p>
+  )}<p class="routes-claim">A matching fingerprint cannot prove payment, delivery, ` +
+      `identity or legal ownership.</p>` +
+      `<p>The lab always uses Cedar’s ${ng(cedar.total)} sample. Grove’s total differs. ${link(
+        (app.route.view === 'library' ? '#/library/' : '#/app/') + 'lab',
+        'Open the Cedar receipt replay',
+      )}</p></section>
+  <section class="stack"><h2>Three routes on paper</h2>` +
+      `<p>No one has been approached. ` +
+      `Reject a route if it is unclear who bears losses or which law allows it.</p>
   ${card(
     table(
       'Three funding routes, with each unknown and who must answer it',
@@ -141,7 +152,9 @@ export function routes() {
   <section class="stack"><h2>What the sums show</h2>
   ${sum(
     'A lower rate can still cost more',
-    `<p>A ${ng(x.principal)} order repaid in three equal parts starts each 30-day period owing ${c.opening.map(k => ng(k)).join(', then ')}. That adds up to ${ng(c.balance)}. A year is 360 days here.</p>${table(
+    `<p>A ${ng(x.principal)} order repaid in three equal parts starts each 30-day period owing ${c.opening
+      .map(k => ng(k))
+      .join(', then ')}. That adds up to ${ng(c.balance)}. A year is 360 days here.</p>${table(
       'Cost of money for three 30-day periods',
       ['Cost', 'Naira at 22% a year', 'Dollars at 12% a year'],
       [
@@ -149,15 +162,20 @@ export function routes() {
         ['Assumed fees', ng(0), ng(x.charges)],
       ],
       { foot: ['Total', ng(c.naira), ng(c.total)] },
-    )}<p>Dollars look ${ng(c.saving)} cheaper. If a dollar costs ${pct(c.move, 3)} more naira before the first payment, the saving on ${ng(c.exposed)} of dollar debt is gone.</p>`,
+    )}<p>Dollars look ${ng(c.saving)} cheaper. ` +
+      `If a dollar costs ${pct(c.move, 3)} more naira before the first payment, ` +
+      `the saving on ${ng(c.exposed)} of dollar debt is gone.</p>`,
   )}
   <div class="even">${sum(
     'What eight network calls could cost',
-    `<p>The local lab used ${x.gas.toLocaleString('en-GB')} units of gas, a measure of computer work, for four receipts. Only a public network would charge.</p>${table(
-      'Cost of recording one loan',
-      ['Gas price', 'Cost', 'Share of ' + ng(cedar.fee) + ' fee'],
-      x.gwei.map(g => [g + ' gwei', ng(network(g)), pct(network(g) / cedar.fee, 1)]),
-    )}<p class="small">Assumes $3,000 for one ETH and ₦1,500 for a dollar. A gwei is a billionth of an ETH. Leaves out set-up, failed calls, monitoring, key management and review.</p>`,
+    `<p>The local lab used ${x.gas.toLocaleString('en-GB')} units of gas, ` +
+      `a measure of computer work, for four receipts. Only a public network would charge.</p>${table(
+        'Cost of recording one loan',
+        ['Gas price', 'Cost', 'Share of ' + ng(cedar.fee) + ' fee'],
+        x.gwei.map(g => [g + ' gwei', ng(network(g)), pct(network(g) / cedar.fee, 1)]),
+      )}<p class="small">Assumes $3,000 for one ETH and ₦1,500 for a dollar. ` +
+      `A gwei is a billionth of an ETH. ` +
+      `Leaves out set-up, failed calls, monitoring, key management and review.</p>`,
   )}
   ${sum(
     'What would Valo keep from one order?',

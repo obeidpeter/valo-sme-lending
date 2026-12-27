@@ -30,6 +30,43 @@ const bundler = {
   },
 }
 
+// Prettier wraps code at 100 characters, but it never wraps a string, so one line of a screen once
+// ran to 800 characters. docs/Development.md shows the two ways to shorten a line.
+const longest = 140
+const layout = {
+  rules: {
+    'line-length': {
+      meta: {
+        type: 'layout',
+        schema: [],
+        messages: {
+          long:
+            'This line has {{length}} characters. Keep it to {{longest}}: ' +
+            'break it inside ${ }, or join shorter strings with +.',
+        },
+      },
+      create(context) {
+        return {
+          Program(node) {
+            context.sourceCode.lines.forEach((text, i) => {
+              if (text.length > longest)
+                context.report({
+                  node,
+                  loc: {
+                    start: { line: i + 1, column: longest },
+                    end: { line: i + 1, column: text.length },
+                  },
+                  messageId: 'long',
+                  data: { length: text.length, longest },
+                })
+            })
+          },
+        }
+      },
+    },
+  },
+}
+
 const unbundled = [
   ['ExportDefaultDeclaration', 'Use a named export.'],
   ['ExportAllDeclaration', 'Export each name where it is declared.'],
@@ -85,7 +122,8 @@ export default [
     files: ['**/*.mjs'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: globals.node },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
-    rules: shared,
+    plugins: { layout },
+    rules: { ...shared, 'layout/line-length': 'error' },
   },
   {
     // Everything that reaches a browser through bundle.mjs.
@@ -101,5 +139,10 @@ export default [
     // Built by esbuild, which lowers newer syntax for the browser.
     files: ['tour/src/**/*.mjs', 'ethereum/src/**/*.mjs'],
     languageOptions: { ecmaVersion: 'latest', globals: { ...globals.browser, ...globals.node } },
+  },
+  {
+    // Shader code is compact on purpose, and a string cannot be broken inside one of its lines.
+    files: ['tour/src/shaders.mjs'],
+    rules: { 'layout/line-length': 'off' },
   },
 ]

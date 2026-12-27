@@ -545,7 +545,8 @@ test('HTTP server, sessions, transactional controls and SQLite', async t => {
 
 // The database as the edition before two Operations accounts made it: one account for each role,
 // and no handler beside a decision.
-const before = `PRAGMA foreign_keys = ON;
+const before =
+  `PRAGMA foreign_keys = ON;
 CREATE TABLE users (
   account TEXT PRIMARY KEY, role TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, digest TEXT NOT NULL
 );
@@ -563,7 +564,8 @@ CREATE TABLE postings (
   kobo INTEGER NOT NULL CHECK(kobo>0), CHECK(debit<>credit)
 );
 CREATE TABLE audit (
-  seq INTEGER PRIMARY KEY, actor TEXT NOT NULL, event TEXT NOT NULL, day INTEGER NOT NULL, recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  seq INTEGER PRIMARY KEY, actor TEXT NOT NULL, event TEXT NOT NULL, day INTEGER NOT NULL, ` +
+  `recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 PRAGMA user_version = 1;`
 function earlier(file, accounts, s) {

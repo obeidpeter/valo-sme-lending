@@ -112,14 +112,18 @@ let reading
 const absent = why => {
   shelf = false
   const title = 'These pages are in a second file'
-  const text = `<p>The evidence and research pages are kept in <b>${FILE}</b>. ${why} Put the ${FILE} that came with this page into the same folder, then reload.</p>`
+  const text =
+    `<p>The evidence and research pages are kept in <b>${FILE}` +
+    `</b>. ${why} Put the ${FILE} that came with this page into the same folder, then reload.</p>`
   const page = () => ({ title, sub: '', body: notice(text, 'bad') })
   app.use({
     pages: { common: Object.fromEntries(SHELF.map(k => [k, page])) },
     views: {
       library: () => ({
         title,
-        html: `<main class="plain" id="workspace">${logo()}<h1 tabindex="-1">${title}</h1>${text}<p><a class="btn" href="#/">Return to the start</a></p></main>`,
+        html:
+          `<main class="plain" id="workspace">${logo()}<h1 tabindex="-1">${title}</h1>${text}<p>` +
+          `<a class="btn" href="#/">Return to the start</a></p></main>`,
       }),
     },
   })
@@ -205,7 +209,14 @@ const persona = () => (visit.role === 'ops' && visit.seat ? 'ops2' : visit.role)
 const called = k =>
   k === 'sme' ? 'Ada, business owner' : roleOf(k) === 'ops' ? desk[seatOf(k)] : users[k].name
 export const survives =
-  '<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example. It also lifts any access pause.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
+  '<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, ' +
+  'queries and history of that example. It also lifts any access pause.</p><p>' +
+  '<b>What stays</b> is the code in this file. ' +
+  'So do your other saved examples when you load a sample.</p><p>' +
+  '<b>Other open tabs</b> that show the remembered copy become read-only. ' +
+  'A tab with its own copy keeps it until you clear or close that tab.</p>' +
+  '<p>The authenticated local edition is separate and is never touched. ' +
+  'Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
 function controls() {
   const s = app.state
   const m = s.stats || {}
@@ -213,8 +224,19 @@ function controls() {
   app.popup(
     'Demo controls',
     `<div class="stack controls">
-  <p class="small">One fictional case, five roles. Operations has two handlers, so one can check the other’s work. Switching a persona changes the view in this browser. It never grants access to the authenticated local edition.</p>
-  <section><h3>Change role</h3><div class="roles">${people.map(([k, i]) => `<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k === persona()}">${ico(i, 20)}<span><b>${called(k)}</b><small>${k === persona() ? 'Open now' : menus[roleOf(k)].label}</small></span></button>`).join('')}</div></section>
+  <p class="small">One fictional case, five roles. ` +
+      `Operations has two handlers, so one can check the other’s work. ` +
+      `Switching a persona changes the view in this browser. ` +
+      `It never grants access to the authenticated local edition.</p>
+  <section><h3>Change role</h3><div class="roles">${people
+    .map(
+      ([k, i]) =>
+        `<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k === persona()}">` +
+        `${ico(i, 20)}<span><b>${called(k)}</b><small>${
+          k === persona() ? 'Open now' : menus[roleOf(k)].label
+        }</small></span></button>`,
+    )
+    .join('')}</div></section>
   <section><h3>Load a sample</h3><p class="small">This replaces the example that is open now.</p><div class="chips">${Object.entries(
     samples,
   )
@@ -223,8 +245,17 @@ function controls() {
         `<button type="button" class="chip" data-act="sample:${k}" ${app.stale ? 'disabled' : ''}>${l}</button>`,
     )
     .join('')}</div></section>
-  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this example.${moves ? '' : ' You can move it once a loan has been released and is still owed.'}</p><div class="chips">${[1, 30, 91].map(n => `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>+ ${n} day${n > 1 ? 's' : ''}</button>`).join('')}</div></section>
-  <section><h3>Saving</h3>${saving()}<details><summary>What survives a reset?${ico('plus', 16)}</summary><div class="inner">${survives}</div></details></section>
+  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this example.${
+    moves ? '' : ' You can move it once a loan has been released and is still owed.'
+  }</p><div class="chips">${[1, 30, 91]
+    .map(
+      n =>
+        `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>+ ${n} day${n > 1 ? 's' : ''}</button>`,
+    )
+    .join('')}</div></section>
+  <section><h3>Saving</h3>${saving()}<details>` +
+      `<summary>What survives a reset?${ico('plus', 16)}</summary><div class="inner">${survives}</div>` +
+      `</details></section>
   <section><h3>Evidence and research</h3><div class="links">${[
     ['lab', 'Cedar receipt replay'],
     ['triage', 'Memo triage example'],
@@ -245,7 +276,13 @@ const saving = () =>
       )
     : store.status === 'blocked'
       ? notice(blockedText, 'bad')
-      : `<label class="check"><input type="checkbox" data-input="keep" ${store.remembered ? 'checked' : ''}><span>Remember this demo on this device</span></label><p class="small" role="status">${store.remembered ? 'Saved in this browser. Anyone who uses this browser profile can open it.' : 'This demo will close when you leave this tab.'}</p>`
+      : `<label class="check"><input type="checkbox" data-input="keep" ${
+          store.remembered ? 'checked' : ''
+        }><span>Remember this demo on this device</span></label><p class="small" role="status">${
+          store.remembered
+            ? 'Saved in this browser. Anyone who uses this browser profile can open it.'
+            : 'This demo will close when you leave this tab.'
+        }</p>`
 app.use({
   inputs: {
     keep(el, ev) {
@@ -300,7 +337,16 @@ app.use({
       if (!changed()) return load(stage)
       app.popup(
         'Replace this example?',
-        `<div class="stack">${notice('You have made changes to this example. Loading <b>' + samples[stage] + '</b> replaces them. This cannot be undone.', 'bad')}<div class="row">${btn('controls', 'Keep my example')}${btn('replace:' + stage, 'Replace it', { kind: 'danger' })}</div></div>`,
+        `<div class="stack">${notice(
+          'You have made changes to this example. Loading <b>' +
+            samples[stage] +
+            '</b> replaces them. This cannot be undone.',
+          'bad',
+        )}<div class="row">${btn('controls', 'Keep my example')}${btn(
+          'replace:' + stage,
+          'Replace it',
+          { kind: 'danger' },
+        )}</div></div>`,
       )
     },
     replace: load,
@@ -357,7 +403,8 @@ addEventListener('storage', ev => {
     app.stale = 'cleared'
     app.close(false)
   }
-  // A lender whose access has ended loses the file at once, as on the local server. Everyone else keeps a read-only page and any unsent words.
+  // A lender whose access has ended loses the file at once, as on the local server.
+  // Everyone else keeps a read-only page and any unsent words.
   const latest =
     app.stale &&
     !cleared &&

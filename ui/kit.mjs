@@ -72,13 +72,32 @@ const icons = {
   wait: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
 }
 export const ico = (name, size = 18) =>
-  `<svg class="ico" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`
+  `<svg class="ico" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" ` +
+  `fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ` +
+  `stroke-linejoin="round"><path d="${icons[name]}"/></svg>`
 // The wordmark is an outline, so no logo font is loaded.
 export const logo = (dark = false) =>
-  `<span class="brand${dark ? ' dark' : ''}"><svg viewBox="0 0 122 34" width="122" height="34" role="img" aria-label="Valo"><path class="v1" d="M0 3h9l13 27h-9Z"/><path class="v2" d="M25 3h10L22 30h-9Z"/><path class="v3" d="m13 30 4.55-9.48L22 30Z"/><path class="vw" transform="translate(42 5) scale(.0365)" d="M274 700 17 0H146L347 577L551 0H678L420 700ZM890 712Q828 712 787 691Q746 670 726 635Q706 600 706 559Q706 511 730 476Q755 441 803 422Q851 402 921 402H1048Q1048 362 1037 336Q1026 309 1003 296Q980 283 944 283Q903 283 874 302Q845 320 838 358H720Q726 304 756 266Q786 227 836 206Q885 184 944 184Q1015 184 1065 208Q1115 233 1142 278Q1168 324 1168 388V700H1066L1054 619Q1044 639 1028 656Q1013 673 993 686Q973 698 948 705Q922 712 890 712ZM917 617Q946 617 968 606Q991 596 1008 576Q1024 557 1033 533Q1042 509 1045 482V480H934Q899 480 876 488Q853 497 843 513Q833 529 833 550Q833 571 843 586Q853 601 872 609Q891 617 917 617ZM1288 700V-20H1408V700ZM1769 712Q1697 712 1640 678Q1582 645 1550 586Q1517 526 1517 449Q1517 370 1550 310Q1583 251 1640 218Q1698 184 1770 184Q1842 184 1900 218Q1957 251 1990 310Q2022 369 2022 448Q2022 527 1989 586Q1956 645 1898 678Q1841 712 1769 712ZM1769 609Q1805 609 1834 591Q1864 573 1882 537Q1900 501 1900 448Q1900 395 1882 360Q1865 324 1836 306Q1806 288 1770 288Q1735 288 1705 306Q1675 324 1657 360Q1639 395 1639 448Q1639 501 1657 537Q1675 573 1704 591Q1734 609 1769 609Z"/></svg></span>`
+  `<span class="brand${dark ? ' dark' : ''}">` +
+  `<svg viewBox="0 0 122 34" width="122" height="34" role="img" aria-label="Valo">` +
+  `<path class="v1" d="M0 3h9l13 27h-9Z"/><path class="v2" d="M25 3h10L22 30h-9Z"/>` +
+  `<path class="v3" d="m13 30 4.55-9.48L22 30Z"/>` +
+  `<path class="vw" transform="translate(42 5) scale(.0365)" d="M274 700 17 0H146L347 577L551 ` +
+  `0H678L420 700ZM890 712Q828 712 787 691Q746 670 726 635Q706 600 706 559Q706 511 730 476Q755 441 ` +
+  `803 422Q851 402 921 402H1048Q1048 362 1037 336Q1026 309 1003 296Q980 283 944 283Q903 283 874 ` +
+  `302Q845 320 838 358H720Q726 304 756 266Q786 227 836 206Q885 184 944 184Q1015 184 1065 208Q1115 ` +
+  `233 1142 278Q1168 324 1168 388V700H1066L1054 619Q1044 639 1028 656Q1013 673 993 686Q973 698 948 ` +
+  `705Q922 712 890 712ZM917 617Q946 617 968 606Q991 596 1008 576Q1024 557 1033 533Q1042 509 1045 ` +
+  `482V480H934Q899 480 876 488Q853 497 843 513Q833 529 833 550Q833 571 843 586Q853 601 872 609Q891 ` +
+  `617 917 617ZM1288 700V-20H1408V700ZM1769 712Q1697 712 1640 678Q1582 645 1550 586Q1517 526 1517 ` +
+  `449Q1517 370 1550 310Q1583 251 1640 218Q1698 184 1770 184Q1842 184 1900 218Q1957 251 1990 ` +
+  `310Q2022 369 2022 448Q2022 527 1989 586Q1956 645 1898 678Q1841 712 1769 712ZM1769 609Q1805 609 ` +
+  `1834 591Q1864 573 1882 537Q1900 501 1900 448Q1900 395 1882 360Q1865 324 1836 306Q1806 288 1770 ` +
+  `288Q1735 288 1705 306Q1675 324 1657 360Q1639 395 1639 448Q1639 501 1657 537Q1675 573 1704 ` +
+  `591Q1734 609 1769 609Z"/></svg></span>`
 // data-act="name:arg" runs an action. href goes to a page. Use a link for navigation and a button for everything else.
 export const btn = (act, label, { kind = '', icon = '', wide = false, attrs = '' } = {}) =>
-  `<button type="button" class="btn ${kind}${wide ? ' wide' : ''}" data-act="${act}" ${attrs}><span>${label}</span>${icon ? ico(icon, 17) : ''}</button>`
+  `<button type="button" class="btn ${kind}${wide ? ' wide' : ''}" data-act="${act}" ${attrs}>` +
+  `<span>${label}</span>${icon ? ico(icon, 17) : ''}</button>`
 export const goto = (href, label, { kind = '', icon = 'arrow', wide = false, attrs = '' } = {}) =>
   `<a class="btn ${kind}${wide ? ' wide' : ''}" href="${href}" ${attrs}><span>${label}</span>${icon ? ico(icon, 17) : ''}</a>`
 export const link = (href, label, icon = 'arrow') =>
@@ -112,8 +131,18 @@ export const details = (summary, html, open = false) =>
 export const table = (caption, heads, rows, { right = null, show = false, foot = null } = {}) => {
   const r = i => ((right ? right.includes(i) : i > 0) ? ' class="num"' : '')
   const line = (row, cls = '') =>
-    `<tr${cls}>${row.map((v, i) => (i ? `<td${r(i)} data-label="${esc(String(heads[i]).replace(/<[^>]+>/g, ''))}">${v}</td>` : `<th scope="row">${v}</th>`)).join('')}</tr>`
-  return `<table class="table"><caption${show ? '' : ' class="sr"'}>${caption}</caption><thead><tr>${heads.map((h, i) => `<th scope="col"${r(i)}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(x => line(x)).join('')}</tbody>${foot ? `<tfoot>${line(foot)}</tfoot>` : ''}</table>`
+    `<tr${cls}>${row
+      .map((v, i) =>
+        i
+          ? `<td${r(i)} data-label="${esc(String(heads[i]).replace(/<[^>]+>/g, ''))}">${v}</td>`
+          : `<th scope="row">${v}</th>`,
+      )
+      .join('')}</tr>`
+  return `<table class="table"><caption${show ? '' : ' class="sr"'}>${caption}</caption><thead><tr>${heads
+    .map((h, i) => `<th scope="col"${r(i)}>${h}</th>`)
+    .join('')}</tr></thead><tbody>${rows.map(x => line(x)).join('')}</tbody>${
+    foot ? `<tfoot>${line(foot)}</tfoot>` : ''
+  }</table>`
 }
 // An empty required field is not an error yet, so it starts as valid for assistive software.
 const need = 'required aria-invalid="false"'
@@ -131,30 +160,63 @@ export const field = (
   value = '',
   { type = 'text', hint = '', attrs = '', required = true } = {},
 ) =>
-  `<div class="field"><label for="f-${name}">${label}</label>${hint ? `<p class="hint" id="h-${name}">${hint}</p>` : ''}<input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${required ? need : ''} ${hint ? `aria-describedby="h-${name}"` : ''} ${attrs}></div>`
+  `<div class="field"><label for="f-${name}">${label}</label>${
+    hint ? `<p class="hint" id="h-${name}">${hint}</p>` : ''
+  }<input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${required ? need : ''} ${
+    hint ? `aria-describedby="h-${name}"` : ''
+  } ${attrs}></div>`
 export const money = (label, name, value, { hint = '', attrs = '', required = true } = {}) =>
-  `<div class="field"><label for="f-${name}">${label}</label>${hint ? `<p class="hint" id="h-${name}">${hint}</p>` : ''}<div class="naira"><span aria-hidden="true">₦</span><input id="f-${name}" name="${name}" inputmode="decimal" autocomplete="off" value="${esc(value)}" ${required ? need : ''} ${hint ? `aria-describedby="h-${name}"` : ''} ${attrs}></div></div>`
+  `<div class="field"><label for="f-${name}">${label}</label>${
+    hint ? `<p class="hint" id="h-${name}">${hint}</p>` : ''
+  }<div class="naira"><span aria-hidden="true">₦</span>` +
+  `<input id="f-${name}" name="${name}" inputmode="decimal" autocomplete="off" ` +
+  `value="${esc(value)}" ${required ? need : ''} ${
+    hint ? `aria-describedby="h-${name}"` : ''
+  } ${attrs}></div></div>`
 export const area = (
   label,
   name,
   value = '',
   { hint = '', attrs = '', rows = 4, required = true } = {},
 ) =>
-  `<div class="field"><label for="f-${name}">${label}</label>${hint ? `<p class="hint" id="h-${name}">${hint}</p>` : ''}<textarea id="f-${name}" name="${name}" rows="${rows}" ${required ? need : ''} ${hint ? `aria-describedby="h-${name}"` : ''} ${attrs}>${esc(value)}</textarea></div>`
+  `<div class="field"><label for="f-${name}">${label}</label>${
+    hint ? `<p class="hint" id="h-${name}">${hint}</p>` : ''
+  }<textarea id="f-${name}" name="${name}" rows="${rows}" ${required ? need : ''} ${
+    hint ? `aria-describedby="h-${name}"` : ''
+  } ${attrs}>${esc(value)}</textarea></div>`
 export const select = (label, name, options, value = '', { hint = '', attrs = '' } = {}) =>
-  `<div class="field"><label for="f-${name}">${label}</label>${hint ? `<p class="hint" id="h-${name}">${hint}</p>` : ''}<div class="pick"><select id="f-${name}" name="${name}" ${hint ? `aria-describedby="h-${name}"` : ''} ${attrs.replace('required', need)}>${options.map(([v, t]) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${t}</option>`).join('')}</select>${ico('down', 16)}</div></div>`
+  `<div class="field"><label for="f-${name}">${label}</label>${
+    hint ? `<p class="hint" id="h-${name}">${hint}</p>` : ''
+  }<div class="pick"><select id="f-${name}" name="${name}" ${
+    hint ? `aria-describedby="h-${name}"` : ''
+  } ${attrs.replace('required', need)}>${options
+    .map(([v, t]) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${t}</option>`)
+    .join('')}</select>${ico('down', 16)}</div></div>`
 export const tick = (label, name = 'confirm', { checked = false, required = true } = {}) =>
-  `<label class="check"><input type="checkbox" name="${name}" ${checked ? 'checked' : ''} ${required ? need : ''}><span>${label}</span></label>`
+  `<label class="check">` +
+  `<input type="checkbox" name="${name}" ${checked ? 'checked' : ''} ${required ? need : ''}>` +
+  `<span>${label}</span></label>`
 // data-form="name:arg" runs a form handler. novalidate keeps messages in the page, where app.fail can place them.
 export const form = (name, inside, label, { kind = '', icon = '', extra = '' } = {}) =>
-  `<form data-form="${name}" class="stack" novalidate><div class="error" role="alert" hidden></div>${inside}<div class="row"><button class="btn ${kind}" type="submit"><span>${label}</span>${icon ? ico(icon, 17) : ''}</button>${extra}</div></form>`
+  `<form data-form="${name}" class="stack" novalidate><div class="error" role="alert" hidden>` +
+  `</div>${inside}<div class="row"><button class="btn ${kind}" type="submit">` +
+  `<span>${label}</span>${icon ? ico(icon, 17) : ''}</button>${extra}</div></form>`
 export const lender = k =>
   `<span class="lender"><span class="mark ${k}">${ico(k, 18)}</span>${users[k].name}</span>`
 // Monthly bars with the figure inside each bar. The matching table carries the same numbers for everyone else.
 export const bars = rows => {
   const c = assess(rows)
   const max = Math.max(...c.sales, 1)
-  return `<div class="bars" role="img" aria-label="Adjusted receipts by month. ${c.sales.map((v, i) => months[i] + ' ' + ng(v * 100)).join(', ')}.">${c.sales.map((v, i) => `<div><i style="height:${Math.max(26, Math.round((118 * v) / max))}px"><b>${(v / 1e6).toFixed(v < 1e8 ? 1 : 0)}m</b></i><span>${months[i]}</span></div>`).join('')}</div>`
+  return `<div class="bars" role="img" aria-label="Adjusted receipts by month. ${c.sales
+    .map((v, i) => months[i] + ' ' + ng(v * 100))
+    .join(', ')}.">${c.sales
+    .map(
+      (v, i) =>
+        `<div><i style="height:${Math.max(26, Math.round((118 * v) / max))}px"><b>${(
+          v / 1e6
+        ).toFixed(v < 1e8 ? 1 : 0)}m</b></i><span>${months[i]}</span></div>`,
+    )
+    .join('')}</div>`
 }
 export const crumbs = (...parts) =>
   `<p class="crumbs">${parts

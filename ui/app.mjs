@@ -232,7 +232,10 @@ export const app = {
     if (!d.open) opener = mark(document.activeElement)
     drawn = { at: performance.now(), x: press.x, y: press.y }
     d.className = wide ? 'wide' : ''
-    d.innerHTML = `<div class="between"><h2 id="dialog-title" tabindex="-1">${title}</h2><button type="button" class="icon" aria-label="Close" data-act="close">${ico('x', 20)}</button></div><div class="error" role="alert" hidden></div>${html}`
+    d.innerHTML =
+      `<div class="between"><h2 id="dialog-title" tabindex="-1">${title}</h2>` +
+      `<button type="button" class="icon" aria-label="Close" data-act="close">${ico('x', 20)}</button>` +
+      `</div><div class="error" role="alert" hidden></div>${html}`
     if (!d.open) d.showModal()
     d.querySelector('h2').focus()
   },
@@ -311,7 +314,8 @@ const ready = async names => {
   }
 }
 // Unsent entries, by form and field name.
-// words: the visitor changed it, and it is not a confirmation. A confirmation covers what the page showed, so it never outlives a newer copy.
+// words: the visitor changed it, and it is not a confirmation.
+// A confirmation covers what the page showed, so it never outlives a newer copy.
 const typed = root =>
   [...root.querySelectorAll('main form [name]:not([type=file],[name=remember])')].map(x => ({
     form: x.form.dataset.form,
@@ -431,14 +435,25 @@ function banners() {
     (app.told ? notice(`<b>${app.told}</b>`, 'bad', 'role="alert"') : '') +
     (app.stale
       ? notice(
-          `<b>${app.stale === 'cleared' ? 'This example was cleared in another tab.' : app.edition === 'demo' ? 'This example changed in another tab.' : 'This case changed after you opened it.'}</b> This tab is read-only. ${app.stale === 'cleared' ? 'Reload to start again.' : 'Reload to see the latest decision.'} ${btn('reload', 'Reload example', { kind: 'small' })}`,
+          `<b>${
+            app.stale === 'cleared'
+              ? 'This example was cleared in another tab.'
+              : app.edition === 'demo'
+                ? 'This example changed in another tab.'
+                : 'This case changed after you opened it.'
+          }</b> This tab is read-only. ${
+            app.stale === 'cleared'
+              ? 'Reload to start again.'
+              : 'Reload to see the latest decision.'
+          } ${btn('reload', 'Reload example', { kind: 'small' })}`,
           'bad',
           'role="alert"',
         )
       : '') +
     (app.saving === 'blocked'
       ? notice(
-          '<b>This browser blocked saving.</b> Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.',
+          '<b>This browser blocked saving.</b> Your latest changes are in this tab only. ' +
+            'Closing or refreshing it loses them, and an older saved copy may open next time.',
           'bad',
         )
       : '')
@@ -454,7 +469,10 @@ function frame(page) {
         `<a href="#/app/${k}" ${k === page.key ? 'aria-current="page"' : ''}>${label}</a>`,
     )
     .join('')
-  const tools = `<button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button>`
+  const tools =
+    `<button type="button" data-act="controls">Demo controls</button>` +
+    `<button type="button" data-act="help">Help with this view</button>` +
+    `<button type="button" data-act="signout">Sign out</button>`
   let v
   if (app.state.denied)
     v = {
@@ -465,11 +483,20 @@ function frame(page) {
   else v = page.fn.render ? page.fn.render() : page.fn()
   return {
     title: v.title,
-    html: `<div class="work">
-  <aside class="side"><a class="home" href="${app.home()}" aria-label="Valo workspace home">${logo(true)}</a><p class="eyebrow">${m.label}</p><nav aria-label="Workspace">${nav}</nav><div class="tools">${tools}</div></aside>
+    html:
+      `<div class="work">
+  <aside class="side">` +
+      `<a class="home" href="${app.home()}" aria-label="Valo workspace home">${logo(true)}</a>` +
+      `<p class="eyebrow">${m.label}</p><nav aria-label="Workspace">${nav}</nav>` +
+      `<div class="tools">${tools}</div></aside>
   <div class="page">
-    <header class="phone"><a href="${app.home()}" aria-label="Valo workspace home">${logo()}</a><button type="button" class="link" data-act="controls">Demo controls</button><button type="button" class="icon" data-act="menu" aria-label="Open menu">${ico('menu', 22)}</button></header>
-    <section class="bar" aria-label="Demo status"><p class="pill" id="simulation">${simulation}</p><p class="when">${date(app.state.day)}</p><p class="who">${role}<i aria-hidden="true">/</i>${person}</p></section>
+    <header class="phone"><a href="${app.home()}" aria-label="Valo workspace home">${logo()}</a>` +
+      `<button type="button" class="link" data-act="controls">Demo controls</button>` +
+      `<button type="button" class="icon" data-act="menu" aria-label="Open menu">${ico('menu', 22)}` +
+      `</button></header>
+    <section class="bar" aria-label="Demo status">` +
+      `<p class="pill" id="simulation">${simulation}</p><p class="when">${date(app.state.day)}</p>` +
+      `<p class="who">${role}<i aria-hidden="true">/</i>${person}</p></section>
     <main id="workspace" ${app.stale ? 'data-stale' : ''}>
       <div class="notes">${banners()}</div><div class="error" role="alert" hidden></div>
       <div class="head"><h1 tabindex="-1">${v.title}</h1>${v.sub ? `<p class="sub">${v.sub}</p>` : ''}</div>
@@ -481,13 +508,24 @@ function frame(page) {
 }
 // The dark card at the top of each workspace home. It holds the one next action, or says who acts next.
 export function lead({ label = [], big, text, action = '', state = '' }) {
-  return `<section class="lead" aria-label="Next step" data-state="${state}"><div>${eyebrow(...label)}<p class="big">${big}</p><p>${text}</p></div>${action ? `<div class="do">${action}</div>` : ''}</section>`
+  return (
+    `<section class="lead" aria-label="Next step" data-state="${state}">` +
+    `<div>${eyebrow(...label)}<p class="big">${big}</p><p>${text}</p></div>${
+      action ? `<div class="do">${action}</div>` : ''
+    }</section>`
+  )
 }
 // Builds that card from the shared next-action guide. Pass big and label to lead with a figure.
 export function nextCard({ label = [], big = null, text = null } = {}) {
   const n = app.next
   const action = n.wait
-    ? `<p class="waiting">${ico('wait', 18)}<span><b>${n.who === 'No one' ? 'Nothing to do' : 'Waiting for ' + n.who.replace(/^The /, 'the ')}</b>${app.edition === 'demo' && n.who !== 'No one' ? act('controls', 'Change role in Demo controls', '') : ''}</span></p>`
+    ? `<p class="waiting">${ico('wait', 18)}<span><b>${
+        n.who === 'No one' ? 'Nothing to do' : 'Waiting for ' + n.who.replace(/^The /, 'the ')
+      }</b>${
+        app.edition === 'demo' && n.who !== 'No one'
+          ? act('controls', 'Change role in Demo controls', '')
+          : ''
+      }</span></p>`
     : goto('#/app/' + n.go, n.label, { kind: 'leaf' })
   return lead({
     label,
@@ -542,14 +580,25 @@ app.use({
     menu: () =>
       app.popup(
         'Menu',
-        `<nav class="drawer" aria-label="Workspace">${menus[app.role].items.map(([k, l]) => `<a href="#/app/${k}" ${k === app.route.page ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button></div>`,
+        `<nav class="drawer" aria-label="Workspace">${menus[app.role].items
+          .map(
+            ([k, l]) =>
+              `<a href="#/app/${k}" ${k === app.route.page ? 'aria-current="page"' : ''}>${l}</a>`,
+          )
+          .join(
+            '',
+          )}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button>` +
+          `<button type="button" data-act="help">Help with this view</button>` +
+          `<button type="button" data-act="signout">Sign out</button></div>`,
       ),
     help: () => {
       const r = app.role === 'grove' ? 'cedar' : app.role
       const k = app.route.page
       app.popup(
         'Help with this view',
-        `<div class="stack">${helps[r + '.' + k] || helps[k] || '<p>This page shows one part of the sample case.</p>'}<p class="small">Everything here is invented. No bank, payment service, credit bureau or wallet is connected.</p></div>`,
+        `<div class="stack">${
+          helps[r + '.' + k] || helps[k] || '<p>This page shows one part of the sample case.</p>'
+        }<p class="small">Everything here is invented. No bank, payment service, credit bureau or wallet is connected.</p></div>`,
       )
     },
   },
@@ -654,7 +703,8 @@ export async function start({ edition, host, prerendered = false }) {
       console.error(e)
       document.documentElement.classList.remove('booting')
       $('#root').innerHTML =
-        `<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1><p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`
+        `<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1>` +
+        `<p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`
     }
   }
   addEventListener('hashchange', () => {

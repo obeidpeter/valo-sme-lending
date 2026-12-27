@@ -168,10 +168,12 @@ for (const name of readdirSync(file('assets'))) {
 files.set('/ethereum/Valo-Ethereum-Lab.html', [
   readFileSync(file('ethereum/Valo-Ethereum-Lab.html')),
   'text/html',
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; " +
+    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
 ])
 const policy =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+  "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 const packed = new Map()
 // One role's view of the case, with the account it belongs to and the last time a sample replaced the case.
 // Operations also sees which account the owner uses.

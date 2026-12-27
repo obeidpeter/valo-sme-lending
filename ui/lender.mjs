@@ -81,7 +81,8 @@ const changed = () => seen() && seen() < file().inputs
 const versions = () =>
   changed()
     ? notice(
-        `<b>Inputs changed since your review.</b> You reviewed version ${seen()}. The file is now at version ${file().inputs}. Check it again.`,
+        `<b>Inputs changed since your review.</b> You reviewed version ${seen()}. ` +
+          `The file is now at version ${file().inputs}. Check it again.`,
         'bad',
       )
     : ''
@@ -151,7 +152,8 @@ function queue() {
     pricing() ? versions() : '',
     nextCard({ label, big, text }),
     card(
-      `<div class="row"><h2>${short()}’s private list</h2><p>Case 024 · ${esc(org.name)}</p>${status()}<p>Acts next: <b>${n.who}</b></p></div>`,
+      `<div class="row"><h2>${short()}’s private list</h2>` +
+        `<p>Case 024 · ${esc(org.name)}</p>${status()}<p>Acts next: <b>${n.who}</b></p></div>`,
       'lend-list',
     ),
     a.funded
@@ -246,7 +248,12 @@ function evidence() {
       ),
       panel(
         'What is not proven',
-        `<p>The receipts are unverified. The sales and costs are the buyer’s estimate.</p><p class="small">This is input version ${a.inputs}.</p>${open && !asked ? goto('#/app/offers', o ? 'Review your offer' : 'Set your terms', { wide: true }) : link('#/app/offers', 'See your decision record')}`,
+        `<p>The receipts are unverified. The sales and costs are the buyer’s estimate.</p>` +
+          `<p class="small">This is input version ${a.inputs}.</p>${
+            open && !asked
+              ? goto('#/app/offers', o ? 'Review your offer' : 'Set your terms', { wide: true })
+              : link('#/app/offers', 'See your decision record')
+          }`,
         'mint',
       ),
     ),
@@ -310,14 +317,20 @@ function evidence() {
       ),
       panel(
         'The cash-flow rule',
-        `<p>The ceiling is two thirds of what is left after a 10% fall. The first payment is ${ng(t.instalments[0].amount)}.</p><p>The rule is a guide. You decide.</p>`,
+        `<p>The ceiling is two thirds of what is left after a 10% fall. ` +
+          `The first payment is ${ng(t.instalments[0].amount)}.</p><p>The rule is a guide. You decide.</p>`,
         'mint',
       ),
     ),
     two(
       panel(
         'Notes from the buyer',
-        `${talk || '<p>Answers to your questions appear here.</p>'}<p>An isolated example shows software sorting invented memos. It is not connected to this case and sets no price.</p>${link('#/app/triage', 'Open the memo triage example')}`,
+        `${
+          talk || '<p>Answers to your questions appear here.</p>'
+        }<p>An isolated example shows software sorting invented memos. It is not connected to this case and sets no price.</p>${link(
+          '#/app/triage',
+          'Open the memo triage example',
+        )}`,
       ),
       panel(
         'Request evidence',
@@ -342,7 +355,11 @@ function evidence() {
               'Request evidence',
               { kind: 'light' },
             )
-          : `<p>${asked ? 'Wait for the buyer’s answer. Pricing is paused until then.' : 'Questions close once you send an offer or decline.'}</p>`,
+          : `<p>${
+              asked
+                ? 'Wait for the buyer’s answer. Pricing is paused until then.'
+                : 'Questions close once you send an offer or decline.'
+            }</p>`,
       ),
       'even',
     ),
@@ -354,7 +371,10 @@ function preview(bps) {
   if (!t.total) return `<p>${t.message}</p>`
   const gap = cap - most(t)
   const e = profit(bps)
-  return `<div><p class="figure">${ng(t.total)}</p><p>to repay, with a ${ng(t.charge)} charge</p></div>${pairs(dates(t), pair('Effective annual cost', pct(t.annual)))}${facts(
+  return `<div><p class="figure">${ng(t.total)}</p><p>to repay, with a ${ng(t.charge)} charge</p></div>${pairs(
+    dates(t),
+    pair('Effective annual cost', pct(t.annual)),
+  )}${facts(
     [
       'Payment ceiling of ' + ng(cap),
       gap < 0 ? 'Fails by ' + ng(-gap) : `Passes with ${ng(gap)} to spare`,
@@ -394,7 +414,9 @@ const record = () =>
       r.bps ? flat(r.bps) + ' flat, ' + ng(r.total) : 'No new terms',
       typed(r.reason),
     ]),
-    `<p class="small">${file().reviews.length ? '' : 'No decision yet. '}The other lender’s quote is never shown here. Yours is never shown to them.</p>`,
+    `<p class="small">${
+      file().reviews.length ? '' : 'No decision yet. '
+    }The other lender’s quote is never shown here. Yours is never shown to them.</p>`,
     { right: [] },
   )
 const leave = (name, summary, label) =>
@@ -434,7 +456,12 @@ function offers() {
     two(
       panel(
         o ? 'Revise your price' : 'Your price',
-        `${o ? `<p>Offer ${o.edition}: ${flat(o.bps)} flat, ${ng(o.total)} to repay. The buyer can accept it until you revise or decline.</p>` : ''}${form(
+        `${
+          o
+            ? `<p>Offer ${o.edition}: ${flat(o.bps)} flat, ${ng(o.total)} to repay. ` +
+              `The buyer can accept it until you revise or decline.</p>`
+            : ''
+        }${form(
           'lendoffer',
           field('Flat rate for 90 days (%)', 'rate', start / 100, {
             hint: `Between 1 and ${maxBps / 100}. This is a share of the amount, not an annual rate.`,
@@ -512,7 +539,24 @@ function releases() {
     ),
     panel(
       'Record the release',
-      `${form('lendrelease', reason('What did you check?', 'reason', '', changed() ? '' : 'Accepted terms and sample evidence checked') + (changed() ? notice('The buyer changed the figures after your review. ' + link('#/app/evidence', 'Read the new figures'), 'bad') + tick(`I have reviewed the order and receipts, input version ${a.inputs}.`, 'reviewed') : ''), 'Release once')}${leave('lendcancel', 'Decline to fund instead', 'Decline to fund')}`,
+      `${form(
+        'lendrelease',
+        reason(
+          'What did you check?',
+          'reason',
+          '',
+          changed() ? '' : 'Accepted terms and sample evidence checked',
+        ) +
+          (changed()
+            ? notice(
+                'The buyer changed the figures after your review. ' +
+                  link('#/app/evidence', 'Read the new figures'),
+                'bad',
+              ) +
+              tick(`I have reviewed the order and receipts, input version ${a.inputs}.`, 'reviewed')
+            : ''),
+        'Release once',
+      )}${leave('lendcancel', 'Decline to fund instead', 'Decline to fund')}`,
     ),
   )
 }
@@ -573,7 +617,8 @@ function collections() {
     about(),
     m.disputes
       ? notice(
-          '<b>A payment query is open.</b> The buyer has asked about a payment and Operations is checking it. These figures count recorded receipts only.',
+          '<b>A payment query is open.</b> The buyer has asked about a payment and Operations is checking ' +
+            'it. These figures count recorded receipts only.',
           'bad',
         )
       : '',
@@ -583,12 +628,28 @@ function collections() {
       : fell
         ? panel(
             'The claim stays open',
-            `<p>${m.loss ? 'A write-off changes the accounts, not the debt.' : 'No loss is booked. Operations can now review a write-off.'} The buyer still owes ${ng(m.claim)}, and each payment reduces it.</p>${pairs(pair('Principal written off', ng(m.loss)), pair('Principal recovered since', ng(m.recovered)))}`,
+            `<p>${
+              m.loss
+                ? 'A write-off changes the accounts, not the debt.'
+                : 'No loss is booked. Operations can now review a write-off.'
+            } The buyer still owes ${ng(m.claim)}, and each payment reduces it.</p>${pairs(
+              pair('Principal written off', ng(m.loss)),
+              pair('Principal recovered since', ng(m.recovered)),
+            )}`,
           )
         : late >= 90
           ? panel(
               'Record a default',
-              `<p>The oldest payment is ${late} days late. A default is your decision. It does not change the debt or book a loss.</p>${form('lenddefault', reason('Reason', 'cause', 'Say what you checked.') + (m.disputes ? tick('I have checked the open payment query with Operations.', 'reviewed') : ''), 'Record a default', { kind: 'danger' })}`,
+              `<p>The oldest payment is ${late} days late. A default is your decision. ` +
+                `It does not change the debt or book a loss.</p>${form(
+                  'lenddefault',
+                  reason('Reason', 'cause', 'Say what you checked.') +
+                    (m.disputes
+                      ? tick('I have checked the open payment query with Operations.', 'reviewed')
+                      : ''),
+                  'Record a default',
+                  { kind: 'danger' },
+                )}`,
             )
           : late
             ? panel(
@@ -672,7 +733,10 @@ app.use({
       checks = words(d.reason, 'reason')
       app.popup(
         'Release this order once?',
-        `<div class="stack"><p>You cannot undo this. No money moves.</p><div class="row">${btn('lendpay', 'Release ' + ng(file().amount))}${btn('close', 'Go back', { kind: 'light' })}</div></div>`,
+        `<div class="stack"><p>You cannot undo this. No money moves.</p><div class="row">${btn(
+          'lendpay',
+          'Release ' + ng(file().amount),
+        )}${btn('close', 'Go back', { kind: 'light' })}</div></div>`,
       )
     },
     lenddefault: d =>

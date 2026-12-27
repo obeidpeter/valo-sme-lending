@@ -29,7 +29,9 @@ function capital(x) {
       ? [
           ['Principal written off', x.claim ? 'Claim open' : 'Fully recovered'],
           x.loss,
-          `The book value is ₦0. ${x.claim ? ng(x.claim) + ' is still owed.' : 'Nothing is owed now.'} ${ng(x.recovered)} of principal has been recovered.`,
+          `The book value is ₦0. ${
+            x.claim ? ng(x.claim) + ' is still owed.' : 'Nothing is owed now.'
+          } ${ng(x.recovered)} of principal has been recovered.`,
         ]
       : !due
         ? [['Principal repaid', 'Nothing owed'], x.principal]
@@ -86,17 +88,22 @@ function exposure(x) {
     two(
       panel(
         'Share of the ceiling in use',
-        `<p class="figure">${use}</p><div class="fund-bar" role="img" aria-label="${use} out, ${held} reserved"><i style="width:${use}"></i><i class="held" style="width:${held}"></i></div><p>${ng(x.deployed)} of ${ng(x.commitment)} is out.${x.reserved ? ` ${held} is reserved for an accepted offer.` : ''}</p>${table(
-          'Changes in the balance',
-          ['Capital balance', 'Amount'],
-          [
-            ['Ceiling', ng(x.commitment)],
-            ['Reserved, not released', ng(-x.reserved)],
-            ['Principal released', ng(-x.principal)],
-            ['Principal repaid or recovered', ng(x.paid - x.earned)],
-          ],
-          { foot: ['Available', ng(x.available)] },
-        )}`,
+        `<p class="figure">${use}</p>` +
+          `<div class="fund-bar" role="img" aria-label="${use} out, ${held} reserved">` +
+          `<i style="width:${use}"></i><i class="held" style="width:${held}"></i></div>` +
+          `<p>${ng(x.deployed)} of ${ng(x.commitment)} is out.${
+            x.reserved ? ` ${held} is reserved for an accepted offer.` : ''
+          }</p>${table(
+            'Changes in the balance',
+            ['Capital balance', 'Amount'],
+            [
+              ['Ceiling', ng(x.commitment)],
+              ['Reserved, not released', ng(-x.reserved)],
+              ['Principal released', ng(-x.principal)],
+              ['Principal repaid or recovered', ng(x.paid - x.earned)],
+            ],
+            { foot: ['Available', ng(x.available)] },
+          )}`,
         'lend-pair',
       ),
       panel(
@@ -142,7 +149,10 @@ function receipts(x) {
     two(
       panel(
         'Gross receipts',
-        `<p class="figure">${ng(x.paid)}</p>${pairs(pair('Interest', ng(x.earned)), pair('Principal', ng(x.paid - x.earned)))}<p class="small">Gross means before fees and losses. Repaid principal is not income.</p>`,
+        `<p class="figure">${ng(x.paid)}</p>${pairs(
+          pair('Interest', ng(x.earned)),
+          pair('Principal', ng(x.paid - x.earned)),
+        )}<p class="small">Gross means before fees and losses. Repaid principal is not income.</p>`,
       ),
       panel(
         'Forecast and collected interest',
@@ -207,7 +217,8 @@ const evidence = () =>
     'No page here holds live or real data.',
     panel(
       'How these totals are made',
-      '<p>They come from one invented loan. This workspace receives no names or query text. A matching receipt cannot prove payment.</p><div class="links">' +
+      '<p>They come from one invented loan. This workspace receives no names or query text. ' +
+        'A matching receipt cannot prove payment.</p><div class="links">' +
         [
           ['lab', 'Receipt replay'],
           ['facilities', 'Three sample facilities'],

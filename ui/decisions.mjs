@@ -108,7 +108,9 @@ export const rules = [
   {
     name: 'Data Protection Act 2023, section 37',
     site: 'Nigeria Data Protection Commission, ndpc.gov.ng',
-    says: 'A person has the right not to be subject to a decision based solely on automated processing with legal or similar effects. Exceptions apply.',
+    says:
+      'A person has the right not to be subject to a decision based solely on automated processing ' +
+      'with legal or similar effects. Exceptions apply.',
     ask: 'Would any step here count, and what human review is needed?',
   },
   {
@@ -120,7 +122,9 @@ export const rules = [
   {
     name: 'Investments and Securities Act 2025, and a notice of 10 December 2026',
     site: 'Securities and Exchange Commission, sec.gov.ng',
-    says: 'The Act lists virtual and digital assets as securities. The notice says running a digital asset exchange without registration is unlawful.',
+    says:
+      'The Act lists virtual and digital assets as securities. ' +
+      'The notice says running a digital asset exchange without registration is unlawful.',
     ask: 'Would a pool, its tokens or its custody need registration, and who could take part?',
   },
 ]
@@ -129,11 +133,37 @@ const open = () => register.filter(undecided).length
 export const decisions = () => ({
   title: 'Before any live pilot',
   sub: `${open()} of ${register.length} decisions are open.`,
-  body: `<div class="stack">
-  ${notice('<b>A live pilot needs fresh approval, and professional legal and regulatory review.</b> Nothing here is legal advice or permission to start.')}
-  <ol class="stack decisions-list" role="list">${register.map((r, i) => `<li class="card even"><div class="stack">${eyebrow('0' + (i + 1), r.topic)}<h2>${r.decision}</h2><p>Proposed owner: <b>${r.owner}</b></p><p>${tag(r.status, undecided(r) ? 'wait' : '')}</p></div><div class="stack"><h3>Evidence required</h3><ul>${r.evidence.map(e => `<li>${e}.</li>`).join('')}</ul><p><b>Without it:</b> ${r.stops}</p></div></li>`).join('')}</ol>
-  <h2>Public rules to ask counsel about</h2><p>Read on each publisher’s site on ${checked}. Counsel must say if any applies. Links are in docs/Decision-register.md.</p>
-  <div class="even">${rules.map(r => card(`<h3>${r.name}</h3><p class="small">${r.site}</p><p>${r.says}</p><p><b>Question for counsel:</b> ${r.ask}</p>`)).join('')}</div></div>`,
+  body:
+    `<div class="stack">
+  ${notice(
+    '<b>A live pilot needs fresh approval, ' +
+      'and professional legal and regulatory review.</b> Nothing here is legal advice or ' +
+      'permission to start.',
+  )}
+  <ol class="stack decisions-list" role="list">${register
+    .map(
+      (r, i) =>
+        `<li class="card even"><div class="stack">${eyebrow(
+          '0' + (i + 1),
+          r.topic,
+        )}<h2>${r.decision}</h2><p>Proposed owner: <b>${r.owner}</b></p><p>${tag(
+          r.status,
+          undecided(r) ? 'wait' : '',
+        )}</p></div><div class="stack"><h3>Evidence required</h3><ul>${r.evidence
+          .map(e => `<li>${e}.</li>`)
+          .join('')}</ul><p><b>Without it:</b> ${r.stops}</p></div></li>`,
+    )
+    .join('')}</ol>
+  <h2>Public rules to ask counsel about</h2>` +
+    `<p>Read on each publisher’s site on ${checked}. Counsel must say if any applies. ` +
+    `Links are in docs/Decision-register.md.</p>
+  <div class="even">${rules
+    .map(r =>
+      card(
+        `<h3>${r.name}</h3><p class="small">${r.site}</p><p>${r.says}</p><p><b>Question for counsel:</b> ${r.ask}</p>`,
+      ),
+    )
+    .join('')}</div></div>`,
 })
 app.use({
   help: {

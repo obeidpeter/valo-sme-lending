@@ -87,11 +87,32 @@ function record(lab, r, i) {
   const ok = now === r.commitment
   return {
     ok,
-    html: `<section class="card replay-record" data-ok="${ok}"><div class="between"><h2>Cedar example · ${label(i)}</h2>${tag(ok ? 'Match' : 'Mismatch', ok ? '' : 'bad')}</div>
-  ${pairs(pair('Date', day(r)), pair('Principal' + (more ? ' with one kobo added' : ''), ng(principal, true), more ? 'bad' : ''), pair('Interest', ng(r.interestKobo, true)), pair('Separate lender fee' + (r.feeKobo ? ', not charged to the buyer' : ''), ng(r.feeKobo, true)))}
-  <dl class="prints"><div><dt>Stored fingerprint</dt><dd>${r.commitment}</dd></div><div class="${ok ? '' : 'bad'}"><dt>Recalculated in this browser</dt><dd>${now}</dd></div></dl>
+    html:
+      `<section class="card replay-record" data-ok="${ok}"><div class="between"><h2>Cedar example · ${label(i)}</h2>${tag(
+        ok ? 'Match' : 'Mismatch',
+        ok ? '' : 'bad',
+      )}</div>
+  ${pairs(
+    pair('Date', day(r)),
+    pair(
+      'Principal' + (more ? ' with one kobo added' : ''),
+      ng(principal, true),
+      more ? 'bad' : '',
+    ),
+    pair('Interest', ng(r.interestKobo, true)),
+    pair(
+      'Separate lender fee' + (r.feeKobo ? ', not charged to the buyer' : ''),
+      ng(r.feeKobo, true),
+    ),
+  )}
+  <dl class="prints"><div><dt>Stored fingerprint</dt><dd>${r.commitment}</dd></div>` +
+      `<div class="${ok ? '' : 'bad'}"><dt>Recalculated in this browser</dt><dd>${now}</dd></div></dl>
   <p>${ok ? 'The two copies of this record agree.' : 'One kobo changed the whole fingerprint. The two copies no longer agree.'}</p>
-  ${btn('kobo:' + i, more ? 'Restore the record' : 'Add one kobo', { kind: 'light small', icon: more ? 'refresh' : 'plus', attrs: `aria-label="${more ? 'Restore the record: ' : 'Add one kobo: '}${label(i)}"` })}</section>`,
+  ${btn('kobo:' + i, more ? 'Restore the record' : 'Add one kobo', {
+    kind: 'light small',
+    icon: more ? 'refresh' : 'plus',
+    attrs: `aria-label="${more ? 'Restore the record: ' : 'Add one kobo: '}${label(i)}"`,
+  })}</section>`,
   }
 }
 // The sample never follows the open case, so say how the totals compare.
@@ -103,7 +124,11 @@ function compare(total) {
   const list = a.chosen ? [[a.chosen, a.offers[a.chosen]]] : Object.entries(a.offers)
   const same = list.length && list.every(([k, o]) => k === 'cedar' && o.total === total)
   const now = list.map(([k, o]) => ng(o.total) + ' with ' + users[k].name).join(' and ')
-  return `<b>${same ? 'Same total, separate loan.' : 'Why the figures differ.'}</b> ${own ? 'Your order' : 'The open case'} is for ${ng(a.amount)}${now ? ' and totals ' + now : ' and has no quote yet'}. ${apart} ${same ? 'Payments you record are not added here.' : 'No choice of lender or amount changes them.'}`
+  return `<b>${same ? 'Same total, separate loan.' : 'Why the figures differ.'}</b> ${
+    own ? 'Your order' : 'The open case'
+  } is for ${ng(a.amount)}${now ? ' and totals ' + now : ' and has no quote yet'}. ${apart} ${
+    same ? 'Payments you record are not added here.' : 'No choice of lender or amount changes them.'
+  }`
 }
 const steps = [
   ['Cedar sample', 'One simulated release and three receipts. No live case data.'],
@@ -121,12 +146,59 @@ export function replay() {
     title: 'Check the Cedar receipts',
     sub: 'Four saved records from a fictional loan. Change one by a single kobo and see whether the check notices.',
     body: `<div class="stack">
-  ${lead({ label: ['Cedar example', 'Local Ethereum lab', 'No payment rail'], state: bad.length ? 'mismatch' : 'match', big: bad.length > 1 ? bad.length + ' records do not match' : bad.length ? bad[0] + ' does not match' : 'All four records match', text: 'A match shows that two copies agree. It cannot prove payment, delivery, identity or ownership.', action: btn('kobo:lead', bad.length ? 'Restore every record' : 'Add one kobo to payment 1', { kind: 'leaf', icon: bad.length ? 'refresh' : 'plus' }) })}
+  ${lead({
+    label: ['Cedar example', 'Local Ethereum lab', 'No payment rail'],
+    state: bad.length ? 'mismatch' : 'match',
+    big:
+      bad.length > 1
+        ? bad.length + ' records do not match'
+        : bad.length
+          ? bad[0] + ' does not match'
+          : 'All four records match',
+    text: 'A match shows that two copies agree. It cannot prove payment, delivery, identity or ownership.',
+    action: btn('kobo:lead', bad.length ? 'Restore every record' : 'Add one kobo to payment 1', {
+      kind: 'leaf',
+      icon: bad.length ? 'refresh' : 'plus',
+    }),
+  })}
   ${notice(compare(total) + (app.role ? ' ' + link(app.home(), 'Back to the workspace') : ''))}
   <div class="even">${records.map(r => r.html).join('')}</div>
-  <div class="two">${card(`<h2>What a match can and cannot show</h2><p>A fingerprint is a short code worked out from every field in a record. Change any field and the code changes.</p><p><b>It shows</b> that the stored copy and this page hold the same date and amounts.</p><p><b>It cannot show</b> that the invoice is genuine, the goods arrived, the people are who they say, money moved or anyone owns the stock.</p><p>Two accounts could also agree on a wrong entry. Ask for a bank record and proof of delivery.</p><p>The sums run in this browser and the records never leave it. No network, wallet or token is involved.</p>`)}
-  ${card(`<h2>${lab.summary.passed} of ${n} recorded checks passed</h2><p>The lab is a separate offline page. It repeats every check on a private test chain inside your browser.</p>${goto('ethereum/Valo-Ethereum-Lab.html', 'Rerun all ' + n + ' checks', { kind: 'light', icon: 'out', attrs: 'target="_blank" rel="noopener"' })}<p class="small">Opens a new tab.${app.edition === 'demo' ? ' Keep the ethereum folder beside this file.' : ''}</p>${details('See the ' + n + ' checks', `<p class="small">Names as the lab recorded them. A “commitment” is a fingerprint. An expected refusal counts as a pass.</p><ol class="replay-checks">${lab.checks.map(c => `<li>${c}</li>`).join('')}</ol>`)}`, 'mint')}</div>
-  <section class="stack">${eyebrow('How the example was made', 'Test chain ' + lab.chainId)}<ol class="replay-steps">${steps.map(([h, t]) => `<li><b>${h}</b><p>${t}</p></li>`).join('')}</ol></section></div>`,
+  <div class="two">${card(
+    `<h2>What a match can and cannot show</h2>` +
+      `<p>A fingerprint is a short code worked out from every field in a record. ` +
+      `Change any field and the code changes.</p><p>` +
+      `<b>It shows</b> that the stored copy and this page hold the same date and amounts.</p><p>` +
+      `<b>It cannot show</b> that the invoice is genuine, the goods arrived, ` +
+      `the people are who they say, money moved or anyone owns the stock.</p>` +
+      `<p>Two accounts could also agree on a wrong entry. ` +
+      `Ask for a bank record and proof of delivery.</p>` +
+      `<p>The sums run in this browser and the records never leave it. ` +
+      `No network, wallet or token is involved.</p>`,
+  )}
+  ${card(
+    `<h2>${lab.summary.passed} of ${n} recorded checks passed</h2>` +
+      `<p>The lab is a separate offline page. ` +
+      `It repeats every check on a private test chain inside your browser.</p>${goto(
+        'ethereum/Valo-Ethereum-Lab.html',
+        'Rerun all ' + n + ' checks',
+        { kind: 'light', icon: 'out', attrs: 'target="_blank" rel="noopener"' },
+      )}<p class="small">Opens a new tab.${
+        app.edition === 'demo' ? ' Keep the ethereum folder beside this file.' : ''
+      }</p>${details(
+        'See the ' + n + ' checks',
+        `<p class="small">Names as the lab recorded them. A “commitment” is a fingerprint. ` +
+          `An expected refusal counts as a pass.</p><ol class="replay-checks">${lab.checks
+            .map(c => `<li>${c}</li>`)
+            .join('')}</ol>`,
+      )}`,
+    'mint',
+  )}</div>
+  <section class="stack">${eyebrow(
+    'How the example was made',
+    'Test chain ' + lab.chainId,
+  )}<ol class="replay-steps">${steps
+    .map(([h, t]) => `<li><b>${h}</b><p>${t}</p></li>`)
+    .join('')}</ol></section></div>`,
   }
 }
 replay.needs = ['lab']
@@ -151,6 +223,9 @@ app.use({
     },
   },
   help: {
-    lab: '<p>This page recalculates four saved records from a fictional Cedar loan. Add one kobo to a record and it no longer matches. Restore it and it matches again.</p><p>The records belong to a separate example. They do not follow your order.</p>',
+    lab:
+      '<p>This page recalculates four saved records from a fictional Cedar loan. ' +
+      'Add one kobo to a record and it no longer matches. Restore it and it matches again.</p>' +
+      '<p>The records belong to a separate example. They do not follow your order.</p>',
   },
 })

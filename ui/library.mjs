@@ -35,7 +35,14 @@ export const reading = arg => {
   const v = shelf[k]()
   return {
     title: v.title,
-    html: `<div class="reading"><header class="reader"><a href="#/" aria-label="Valo home">${logo()}</a><p class="pill">${simulation}</p>${goto('#/', 'Back to Valo', { kind: 'light small', icon: 'back' })}</header><main id="workspace"><div class="error" role="alert" hidden></div><div class="head"><h1 tabindex="-1">${v.title}</h1>${v.sub ? `<p class="sub">${v.sub}</p>` : ''}</div>${tabs(k, '#/library/')}${v.body}</main></div>`,
+    html:
+      `<div class="reading"><header class="reader"><a href="#/" aria-label="Valo home">${logo()}</a>` +
+      `<p class="pill">${simulation}</p>${goto('#/', 'Back to Valo', {
+        kind: 'light small',
+        icon: 'back',
+      })}</header><main id="workspace"><div class="error" role="alert" hidden></div><div class="head"><h1 tabindex="-1">${v.title}</h1>${
+        v.sub ? `<p class="sub">${v.sub}</p>` : ''
+      }</div>${tabs(k, '#/library/')}${v.body}</main></div>`,
   }
 }
 reading.needs = ['lab', 'triage', 'holdout', 'facilities']

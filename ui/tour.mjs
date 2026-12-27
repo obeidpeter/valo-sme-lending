@@ -45,7 +45,9 @@ const upTo = (q, day, late) => {
 }
 const result = k => {
   const q = quote(k)
-  return `${short(k)} totals ${ng(q.total)}. After ${ng(q.costs)} of other costs, this order makes a ${ng(Math.abs(q.profit))} ${q.profit < 0 ? 'loss' : 'profit'}.`
+  return `${short(k)} totals ${ng(q.total)}. After ${ng(q.costs)} of other costs, this order makes a ${ng(Math.abs(q.profit))} ${
+    q.profit < 0 ? 'loss' : 'profit'
+  }.`
 }
 const matched =
   '<p>These are sample records. A matching record does not prove that money moved.</p>'
@@ -56,17 +58,56 @@ const future = '<b>Future option. Not a current feature.</b>'
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const key = (name, label, attrs = '', kind = 'small') => btn('tour:' + name, label, { kind, attrs })
 const pick = (label, name, ...items) =>
-  `<div class="tour-pick" role="group" aria-label="${label}">${items.map(([v, l]) => key(`set:${name}:${v}`, l, `aria-pressed="${String(t[name] || '') === v}"`)).join('')}</div>`
+  `<div class="tour-pick" role="group" aria-label="${label}">${items
+    .map(([v, l]) => key(`set:${name}:${v}`, l, `aria-pressed="${String(t[name] || '') === v}"`))
+    .join('')}</div>`
 const proofs = [
   q =>
-    `<p>The supplier asks for ${ng(q.amount)}. The owner expects to sell the stock for more.</p>${facts(['Stock cost on the invoice', ng(q.amount)], ['Sales the owner expects', ng(q.sales)], ['Margin before expenses', ng(q.margin)])}`,
+    `<p>The supplier asks for ${ng(q.amount)}. The owner expects to sell the stock for more.</p>${facts(
+      ['Stock cost on the invoice', ng(q.amount)],
+      ['Sales the owner expects', ng(q.sales)],
+      ['Margin before expenses', ng(q.margin)],
+    )}`,
   q =>
-    `${pick('Lender', 'bank', ['cedar', 'Cedar Finance'], ['grove', 'Grove Credit'])}${facts([short(t.bank) + '’s charge', ng(q.charge)], ['Total to repay', ng(q.total)])}${fee(q)}${pick('Offer', 'accepted', ['', 'Not accepted yet'], ['true', 'Offer accepted'])}<p>${t.accepted ? `One proposed naira payment of ${ng(q.amount)} would go from ${users[t.bank].name} to the supplier. ${future}` : 'No payment to the supplier is proposed before the owner accepts.'}</p>`,
+    `${pick('Lender', 'bank', ['cedar', 'Cedar Finance'], ['grove', 'Grove Credit'])}${facts(
+      [short(t.bank) + '’s charge', ng(q.charge)],
+      ['Total to repay', ng(q.total)],
+    )}${fee(q)}${pick(
+      'Offer',
+      'accepted',
+      ['', 'Not accepted yet'],
+      ['true', 'Offer accepted'],
+    )}<p>${
+      t.accepted
+        ? `One proposed naira payment of ${ng(q.amount)} would go from ${users[t.bank].name} to the supplier. ${future}`
+        : 'No payment to the supplier is proposed before the owner accepts.'
+    }</p>`,
   () =>
-    `${pick('Delivery', 'missing', ['', 'All cartons arrived'], ['true', 'One is missing'])}${facts(['Cartons on the invoice', cartons], ['Cartons on the sample delivery note', cartons - Number(t.missing), t.missing ? 'bad' : ''])}<p>${t.missing ? tag('Reconciliation paused', 'bad') + 'Ask the supplier about the missing carton first.' : tag('Counts agree') + 'The two records can be compared.'}</p>${records}`,
+    `${pick('Delivery', 'missing', ['', 'All cartons arrived'], ['true', 'One is missing'])}${facts(
+      ['Cartons on the invoice', cartons],
+      ['Cartons on the sample delivery note', cartons - Number(t.missing), t.missing ? 'bad' : ''],
+    )}<p>${
+      t.missing
+        ? tag('Reconciliation paused', 'bad') + 'Ask the supplier about the missing carton first.'
+        : tag('Counts agree') + 'The two records can be compared.'
+    }</p>${records}`,
   q => {
     const s = upTo(q, t.day, t.late)
-    return `${pick('Day', 'day', ['30', 'Day 30'], ['60', 'Day 60'], ['90', 'Day 90'])}${pick('Payments', 'late', ['', 'Paid on time'], ['true', 'Two missed'])}${t.accepted ? '' : '<p>This example assumes that the owner accepts the offer.</p>'}${t.missing ? '<p>One carton is still missing, so the delivery check stays open.</p>' : ''}${facts([`Due ${date(s.last.day)}`, ng(s.last.amount) + ' ' + (t.late && t.day > 30 ? tag('Missed', 'bad') : tag('Received'))], ['Received so far', ng(s.paid)], ['Missed so far', ng(s.missed), s.missed ? 'bad' : ''])}<p><b>${result(t.bank)}</b></p>${matched}`
+    return `${pick('Day', 'day', ['30', 'Day 30'], ['60', 'Day 60'], ['90', 'Day 90'])}${pick(
+      'Payments',
+      'late',
+      ['', 'Paid on time'],
+      ['true', 'Two missed'],
+    )}${t.accepted ? '' : '<p>This example assumes that the owner accepts the offer.</p>'}${
+      t.missing ? '<p>One carton is still missing, so the delivery check stays open.</p>' : ''
+    }${facts(
+      [
+        `Due ${date(s.last.day)}`,
+        ng(s.last.amount) + ' ' + (t.late && t.day > 30 ? tag('Missed', 'bad') : tag('Received')),
+      ],
+      ['Received so far', ng(s.paid)],
+      ['Missed so far', ng(s.missed), s.missed ? 'bad' : ''],
+    )}<p><b>${result(t.bank)}</b></p>${matched}`
   },
 ]
 const line = () => {
@@ -74,7 +115,11 @@ const line = () => {
   const s = upTo(q, t.day, t.late)
   return [
     `The invoice is ${ng(q.amount)}. Expected sales are ${ng(q.sales)}.`,
-    `${users[t.bank].name}. The charge is ${ng(q.charge)}.${t.accepted ? ' One proposed payment would go to the supplier. Future option, not a current feature.' : ''}`,
+    `${users[t.bank].name}. The charge is ${ng(q.charge)}.${
+      t.accepted
+        ? ' One proposed payment would go to the supplier. Future option, not a current feature.'
+        : ''
+    }`,
     t.missing
       ? 'One carton is missing. Reconciliation is paused.'
       : `Both records show ${cartons} cartons.`,
@@ -82,9 +127,27 @@ const line = () => {
   ][t.stop]
 }
 const describe = () =>
-  `A small shop on a glass plinth, joined by a ring of light to the supplier’s boxes, a lender${t.mode === 'live' ? ', a calendar' : ''} and a receipt. ${names[t.stop]}. ${line()}`
+  `A small shop on a glass plinth, joined by a ring of light to the supplier’s boxes, a lender${
+    t.mode === 'live' ? ', a calendar' : ''
+  } and a receipt. ${names[t.stop]}. ${line()}`
 const steps = () =>
-  `<ol class="tour-stops">${names.map((n, i) => `<li${i === t.stop ? ' class="on"' : ''}><button type="button" data-act="tour:stop:${i}" ${i === t.stop ? 'aria-current="step"' : ''}><span>0${i + 1}</span>${n}</button>${i === t.stop ? `<div class="tour-proof">${proofs[i](quote(t.bank))}</div>` : ''}</li>`).join('')}</ol><div class="tour-nav">${t.stop ? key('back', 'Back') : ''}${t.stop < 3 ? btn('tour:next', 'Next: ' + names[t.stop + 1].toLowerCase(), { icon: 'arrow', kind: t.mode === 'live' ? 'small leaf' : 'small' }) : ''}${act('tour:swap:/text', 'Read as text')}</div>`
+  `<ol class="tour-stops">${names
+    .map(
+      (n, i) =>
+        `<li${i === t.stop ? ' class="on"' : ''}><button type="button" data-act="tour:stop:${i}" ${
+          i === t.stop ? 'aria-current="step"' : ''
+        }><span>0${i + 1}</span>${n}</button>${
+          i === t.stop ? `<div class="tour-proof">${proofs[i](quote(t.bank))}</div>` : ''
+        }</li>`,
+    )
+    .join('')}</ol><div class="tour-nav">${t.stop ? key('back', 'Back') : ''}${
+    t.stop < 3
+      ? btn('tour:next', 'Next: ' + names[t.stop + 1].toLowerCase(), {
+          icon: 'arrow',
+          kind: t.mode === 'live' ? 'small leaf' : 'small',
+        })
+      : ''
+  }${act('tour:swap:/text', 'Read as text')}</div>`
 const full = () => $('.tour.full')
 const sound = ' The still tour has every fact and control.'
 const bar = () => {
@@ -110,10 +173,21 @@ const bar = () => {
                 'small leaf',
               )),
         loading: `<p>Loading the 3D scene. The still tour works while you wait.</p>${key('still', 'Cancel')}`,
-        live: `<p id="tour-keys">Drag to turn. Select an object or use the left and right arrow keys to change stop.</p>${key('still', 'Use the still picture')}`,
+        live: `<p id="tour-keys">Drag to turn. Select an object or use the left and right arrow keys to change stop.</p>${key(
+          'still',
+          'Use the still picture',
+        )}`,
       }[t.mode]
     }</div>`,
-    `<div class="tour-tools" role="group" aria-label="View">${key('out', '−', 'aria-label="Zoom out"')}<output>${t.zoom}×</output>${key('in', '+', 'aria-label="Zoom in"')}${key('reset', 'Reset')}${key('full', full() ? 'Exit full screen' : 'Full screen')}</div>`,
+    `<div class="tour-tools" role="group" aria-label="View">${key(
+      'out',
+      '−',
+      'aria-label="Zoom out"',
+    )}<output>${t.zoom}×</output>${key(
+      'in',
+      '+',
+      'aria-label="Zoom in"',
+    )}${key('reset', 'Reset')}${key('full', full() ? 'Exit full screen' : 'Full screen')}</div>`,
   ]
   return (side.matches ? rows.reverse() : rows).join('')
 }
@@ -131,7 +205,22 @@ narrow.addEventListener('change', arrange)
 const side = matchMedia('(max-width:999px) and (max-height:500px) and (min-width:600px)')
 side.addEventListener('change', () => draw())
 const shell = () =>
-  `<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close', 'Close tour', 'x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Simulation only', 'No money moves')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p></div><div id="tour-steps"></div><div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic">${picture('scene', 'width="900" height="900" alt=""')}</div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div><p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
+  `<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act(
+    'tour:close',
+    'Close tour',
+    'x',
+  )}</header><main id="workspace"><div class="tour-side">${eyebrow(
+    'Simulation only',
+    'No money moves',
+  )}<h1 tabindex="-1">From invoice to repayment.</h1>` +
+  `<p class="tour-sub">Trace one fictional ₦2 million order through a small shop, ` +
+  `a supplier and a lender.</p></div><div id="tour-steps"></div><div class="tour-stage">` +
+  `<div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt ` +
+  `tour-keys"><div class="tour-pic">${picture(
+    'scene',
+    'width="900" height="900" alt=""',
+  )}</div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div>` +
+  `<p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
 const say = x => {
   const p = $('#tour-say')
   if (p) p.textContent = x
@@ -324,7 +413,9 @@ function article() {
     ) +
       fee(c) +
       `<p>If the owner accepts, one proposed naira payment of ${ng(c.amount)} would go from the lender to the supplier. ${future}</p>`,
-    `<p>The invoice lists ${cartons} cartons. If the sample delivery note shows ${cartons - 1}, pause and ask the supplier about the missing carton first.</p>${records}`,
+    `<p>The invoice lists ${cartons} cartons. ` +
+      `If the sample delivery note shows ${cartons - 1}, ` +
+      `pause and ask the supplier about the missing carton first.</p>${records}`,
     /** @type {[string, any][]} */ ([
       ['Cedar', c],
       ['Grove', g],
@@ -348,7 +439,15 @@ function article() {
       )
       .join('') + `<p><b>${result('cedar')}</b></p><p>${result('grove')}</p>${matched}`,
   ]
-  return `<div class="tour-text"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo()}</a>${act('tour:swap:', 'Open the picture tour')}</header><main id="workspace"><h1 tabindex="-1">From invoice to repayment.</h1><p>One fictional ₦2 million order, in four steps. No money moves.</p>${parts.map((p, i) => `<section><h2>${names[i]}</h2>${p}</section>`).join('')}${act('tour:close', 'Close the tour', 'x')}</main></div>`
+  return (
+    `<div class="tour-text"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo()}</a>${act(
+      'tour:swap:',
+      'Open the picture tour',
+    )}</header><main id="workspace"><h1 tabindex="-1">From invoice to repayment.</h1>` +
+    `<p>One fictional ₦2 million order, in four steps. No money moves.</p>${parts
+      .map((p, i) => `<section><h2>${names[i]}</h2>${p}</section>`)
+      .join('')}${act('tour:close', 'Close the tour', 'x')}</main></div>`
+  )
 }
 app.use({
   views: {

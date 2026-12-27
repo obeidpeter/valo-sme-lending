@@ -78,9 +78,24 @@ const row = (x, more = '') =>
 const made = () => app.store.list().filter(x => x.id !== 'tour')
 const screen = (title, sub, body, back = '') => ({
   title,
-  html: `<div class="access"><aside class="access-art" aria-label="About this demo">${picture('podium', 'width="720" height="900" alt=""')}<a href="#/" aria-label="Valo home">${logo(true)}</a><div class="dark">${eyebrow('Demonstration', 'Fictional data')}<p class="access-line">One order, four perspectives.</p><p>No real application. No transfers. No wallet.</p></div></aside>
-<div class="access-side"><header><a class="link" href="#/${back}">${ico('back', 17)}<span>Back${back ? '' : '<span class="access-wide"> to Valo</span>'}</span></a><span class="access-wide">${act('try', 'Try the demo', 'out')}</span><a class="access-narrow" href="#/" aria-label="Valo home">${logo()}</a></header>
-<main id="workspace">${eyebrow('Simulation only', 'No money moves')}<h1 tabindex="-1">${title}</h1><p class="sub">${sub}</p>${body}</main></div></div>`,
+  html: `<div class="access"><aside class="access-art" aria-label="About this demo">${picture(
+    'podium',
+    'width="720" height="900" alt=""',
+  )}<a href="#/" aria-label="Valo home">${logo(true)}</a><div class="dark">${eyebrow(
+    'Demonstration',
+    'Fictional data',
+  )}<p class="access-line">One order, four perspectives.</p><p>No real application. No transfers. No wallet.</p></div></aside>
+<div class="access-side"><header><a class="link" href="#/${back}">${ico('back', 17)}<span>Back${
+    back ? '' : '<span class="access-wide"> to Valo</span>'
+  }</span></a><span class="access-wide">${act(
+    'try',
+    'Try the demo',
+    'out',
+  )}</span><a class="access-narrow" href="#/" aria-label="Valo home">${logo()}</a></header>
+<main id="workspace">${eyebrow(
+    'Simulation only',
+    'No money moves',
+  )}<h1 tabindex="-1">${title}</h1><p class="sub">${sub}</p>${body}</main></div></div>`,
 })
 const foot = (lead, to, label) =>
   `<div class="access-foot"><p>${lead}</p>${link(to, label)}<span class="access-narrow">${act('try', 'Try the demo')}</span></div>`
@@ -92,7 +107,11 @@ const errors = {
 const keepNote = () =>
   app.store.status === 'blocked'
     ? notice(blockedText, 'bad')
-    : `<p class="small">${app.store.remembered ? 'Saved in this browser. Anyone who uses this browser profile can open it.' : 'This demo will close when you leave this tab.'}</p>`
+    : `<p class="small">${
+        app.store.remembered
+          ? 'Saved in this browser. Anyone who uses this browser profile can open it.'
+          : 'This demo will close when you leave this tab.'
+      }</p>`
 // Login below the profile list. Redrawing only this part keeps focus on the list.
 function rest() {
   const { who, code, shown, wrong } = now
@@ -100,11 +119,35 @@ function rest() {
   const why = wrong ? 'aria-describedby="access-wrong"' : ''
   const need = at =>
     `<span class="access-${at}">${act('access-new', 'Need a new code?', '')}</span>`
-  return `<div class="field"><div class="access-top"><b id="access-code">Demo code</b>${stuck ? '' : `<button type="button" class="link" data-act="access-fill" ${why}>Use sample code</button>`}</div>
-  <div class="access-code${wrong ? ' off' : ''}"><output aria-labelledby="access-code">${!code ? 'No code yet' : shown ? `<b>${spaced(code)}</b>` : '<b aria-hidden="true">••••••</b><span class="sr">Six digits, hidden</span>'}</output>${code ? act('access-show', (shown ? 'Hide' : 'Show') + '<span class="sr"> code</span>', '') : ''}</div>
+  return (
+    `<div class="field"><div class="access-top"><b id="access-code">Demo code</b>${
+      stuck
+        ? ''
+        : `<button type="button" class="link" data-act="access-fill" ${why}>Use sample code</button>`
+    }</div>
+  <div class="access-code${wrong ? ' off' : ''}"><output aria-labelledby="access-code">${
+    !code
+      ? 'No code yet'
+      : shown
+        ? `<b>${spaced(code)}</b>`
+        : '<b aria-hidden="true">••••••</b><span class="sr">Six digits, hidden</span>'
+  }</output>${
+    code ? act('access-show', (shown ? 'Hide' : 'Show') + '<span class="sr"> code</span>', '') : ''
+  }</div>
   ${wrong ? `<p class="wrong" id="access-wrong" role="alert">${errors[wrong]}</p>` : ''}</div>
-  <div><div class="access-top"><label class="check"><input type="checkbox" name="remember" data-input="access-keep" ${app.store.remembered ? 'checked' : ''}><span>Remember this demo on this device</span></label>${stuck ? '' : need('wide')}</div><div id="access-note" role="status">${keepNote()}</div></div>
-  ${stuck ? goto('#/code', 'Get a new demo code', { wide: true, attrs: why }) + link('#/', 'Return home', '') : `<button type="submit" class="btn wide${back().length ? ' light' : ''}"><span>Open ${who ? people[roleOf(who)][1] + ' ' : ''}workspace</span>${ico('arrow', 17)}</button>` + need('narrow')}`
+  <div><div class="access-top"><label class="check"><input type="checkbox" name="remember" data-input="access-keep" ${
+    app.store.remembered ? 'checked' : ''
+  }><span>Remember this demo on this device</span></label>${stuck ? '' : need('wide')}</div>` +
+    `<div id="access-note" role="status">${keepNote()}</div></div>
+  ${
+    stuck
+      ? goto('#/code', 'Get a new demo code', { wide: true, attrs: why }) +
+        link('#/', 'Return home', '')
+      : `<button type="submit" class="btn wide${back().length ? ' light' : ''}"><span>Open ${
+          who ? people[roleOf(who)][1] + ' ' : ''
+        }workspace</span>${ico('arrow', 17)}</button>` + need('narrow')
+  }`
+  )
 }
 const byId = id => document.getElementById('access-' + id)
 function redraw(focus) {
@@ -135,12 +178,36 @@ function login() {
     'Choose a fictional profile. Use the sample code provided here. Never enter your own password or bank details.',
     (first
       ? card(
-          `<h2>Open your saved example</h2>${again(first)}${more.length ? details('Other saved examples (' + more.length + ')', more.map(again).join('')) : ''}${link('#/clear', 'Clear saved examples', '')}`,
+          `<h2>Open your saved example</h2>${again(first)}${
+            more.length
+              ? details('Other saved examples (' + more.length + ')', more.map(again).join(''))
+              : ''
+          }${link('#/clear', 'Clear saved examples', '')}`,
           'mint',
         ) + '<h3>Or choose a demo profile</h3>'
       : '') +
-      `<form data-form="access-login" class="stack" novalidate><div class="error" role="alert" hidden></div>${select('Demo profile', 'profile', [['', 'Choose a demo profile'], ...Object.entries(people).map(([k, p]) => [k, p[0] + ' · ' + p[2]]), ...made().map((x, i) => [x.id, `Profile ${i + 1}: ${nameOf(x)}`])], now.who, { attrs: 'required data-missing="Choose a demo profile to continue." data-input="access-who"' })}<div id="access-live" class="stack">${rest()}</div></form>
-    ${details('How this login works', `<p>The code is a walkthrough prop. It protects nothing. It lasts 10 minutes, or until you use a new one.</p>${act('access-old', 'See an expired code', '')}`)}
+      `<form data-form="access-login" class="stack" novalidate><div class="error" role="alert" hidden></div>${select(
+        'Demo profile',
+        'profile',
+        [
+          ['', 'Choose a demo profile'],
+          ...Object.entries(people).map(([k, p]) => [k, p[0] + ' · ' + p[2]]),
+          ...made().map((x, i) => [x.id, `Profile ${i + 1}: ${nameOf(x)}`]),
+        ],
+        now.who,
+        {
+          attrs:
+            'required data-missing="Choose a demo profile to continue." data-input="access-who"',
+        },
+      )}<div id="access-live" class="stack">${rest()}</div></form>
+    ${details(
+      'How this login works',
+      `<p>The code is a walkthrough prop. It protects nothing. It lasts 10 minutes, or until you use a new one.</p>${act(
+        'access-old',
+        'See an expired code',
+        '',
+      )}`,
+    )}
     ${foot('First visit?', '#/register', 'Create a demo profile')}`,
   )
 }
@@ -160,7 +227,11 @@ function code() {
       `${eyebrow(p[0], p[1])}<p class="access-digits">${spaced(digits(now.who, count + 1))}</p><p>For this walkthrough only</p>`,
       'pine',
     ) +
-      `<p>Use the new code to return to login. The old sample code will stop working.</p>${btn('access-use', 'Use sample code', { wide: true, icon: 'arrow' })}${link('#/login', 'Cancel', '')}`,
+      `<p>Use the new code to return to login. The old sample code will stop working.</p>${btn(
+        'access-use',
+        'Use sample code',
+        { wide: true, icon: 'arrow' },
+      )}${link('#/login', 'Cancel', '')}`,
     'login',
   )
 }
@@ -170,14 +241,23 @@ const starts = () => people[actor()][3]
 const start = () => (starts().includes(draft.stage) ? draft.stage : starts()[0])
 const place = () => businesses[draft.shop].market + ' · ' + businesses[draft.shop].trade
 const radios = (name, ...list) =>
-  `<div class="access-picks">${list.map(([v, title, text]) => `<label class="access-pick"><input type="radio" name="${name}" value="${v}" data-input="access-draft" ${draft[name] === v ? 'checked' : ''}><b>${title}</b><span>${text}</span></label>`).join('')}</div>`
+  `<div class="access-picks">${list
+    .map(
+      ([v, title, text]) =>
+        `<label class="access-pick"><input type="radio" name="${name}" value="${v}" data-input="access-draft" ${
+          draft[name] === v ? 'checked' : ''
+        }><b>${title}</b><span>${text}</span></label>`,
+    )
+    .join('')}</div>`
 function register(arg) {
   draft ??= { role: 'sme', bank: 'cedar', shop: '0', reached: 1 }
   const n = Math.min(Number(arg) || 1, draft.reached)
   const next = { kind: 'wide', icon: 'arrow' }
   const live = { attrs: 'data-input="access-draft"' }
   const of = `<span class="access-narrow">${n} of 3 <i>/</i> </span>`
-  const steps = `<ol class="access-steps">${['Workspace', 'Sample profile', 'Review'].map((x, i) => `<li ${i + 1 === n ? 'aria-current="step"' : ''}><b>${i + 1}</b>${x}</li>`).join('')}</ol>`
+  const steps = `<ol class="access-steps">${['Workspace', 'Sample profile', 'Review']
+    .map((x, i) => `<li ${i + 1 === n ? 'aria-current="step"' : ''}><b>${i + 1}</b>${x}</li>`)
+    .join('')}</ol>`
   if (n === 1)
     return screen(
       'Create a demo profile',
@@ -185,8 +265,20 @@ function register(arg) {
       steps +
         form(
           'access-role',
-          `<fieldset><legend class="sr">Workspace</legend>${radios('role', ['sme', 'Business owner', 'Compare offers for stock'], ['lender', 'Lender', 'Review an application'], ['fund', 'Treasury', 'Inspect capital at risk'], ['ops', 'Operations', 'Resolve a payment issue'])}</fieldset>
-    <fieldset id="access-bank" ${draft.role === 'lender' ? '' : 'hidden'}><legend>Which lender?</legend>${radios('bank', ['cedar', 'Cedar Finance', 'Sees only its own quotes'], ['grove', 'Grove Credit', 'Sees only its own quotes'])}</fieldset>`,
+          `<fieldset><legend class="sr">Workspace</legend>${radios(
+            'role',
+            ['sme', 'Business owner', 'Compare offers for stock'],
+            ['lender', 'Lender', 'Review an application'],
+            ['fund', 'Treasury', 'Inspect capital at risk'],
+            ['ops', 'Operations', 'Resolve a payment issue'],
+          )}</fieldset>
+    <fieldset id="access-bank" ${
+      draft.role === 'lender' ? '' : 'hidden'
+    }><legend>Which lender?</legend>${radios(
+      'bank',
+      ['cedar', 'Cedar Finance', 'Sees only its own quotes'],
+      ['grove', 'Grove Credit', 'Sees only its own quotes'],
+    )}</fieldset>`,
           'Choose a sample profile',
           next,
         ) +
@@ -235,7 +327,9 @@ function register(arg) {
       ) +
       form(
         'access-create',
-        `<div><label class="check"><input type="checkbox" name="confirm" required data-missing="Confirm this is a demo to continue."><span>I understand this is a simulation.</span></label>${keepNote()}</div>`,
+        `<div><label class="check">` +
+          `<input type="checkbox" name="confirm" required data-missing="Confirm this is a demo to ` +
+          `continue."><span>I understand this is a simulation.</span></label>${keepNote()}</div>`,
         'Create demo profile',
         next,
       ) +
@@ -261,7 +355,9 @@ const clear = () =>
             .join('') ||
             '<p>Nothing is saved. You can still clear anything left by an earlier edition.</p>'),
       ) +
-      `<div class="error" role="alert" hidden></div>${btn('access-stay', 'Keep my demo', { wide: true })}${btn('access-clear', 'Clear saved examples', { kind: 'danger', wide: true })}`,
+      `<div class="error" role="alert" hidden></div>${btn('access-stay', 'Keep my demo', {
+        wide: true,
+      })}${btn('access-clear', 'Clear saved examples', { kind: 'danger', wide: true })}`,
   )
 // Reload first, because another tab may have changed or cleared the saved copy.
 async function reopen(id, fresh = false) {
@@ -317,7 +413,14 @@ app.use({
       const x = app.store.list().find(s => s.id === id)
       app.popup(
         'Start fresh?',
-        `<div class="stack"><p>${nameOf(x)} goes back to its starting sample: <b>${samples[x.profile.stage]}</b>.</p>${notice('Your changes will be removed. This cannot be undone.', 'bad')}<div class="row">${btn('close', 'Keep my example')}${btn('access-restart:' + id, 'Start fresh', { kind: 'danger' })}</div></div>`,
+        `<div class="stack"><p>${nameOf(x)} goes back to its starting sample: <b>${samples[x.profile.stage]}</b>.</p>${notice(
+          'Your changes will be removed. This cannot be undone.',
+          'bad',
+        )}<div class="row">${btn('close', 'Keep my example')}${btn(
+          'access-restart:' + id,
+          'Start fresh',
+          { kind: 'danger' },
+        )}</div></div>`,
       )
     },
     async 'access-restart'(id) {

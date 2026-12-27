@@ -24,7 +24,8 @@ function render() {
   }[view]
   if (view === 'receipts') {
     box.innerHTML =
-      '<div class="labels cols"><span>Event</span><span>Date</span><span>SME amount</span><span>Confirmation</span><span>Status</span><span></span></div>' +
+      '<div class="labels cols"><span>Event</span><span>Date</span><span>SME amount</span>' +
+      '<span>Confirmation</span><span>Status</span><span></span></div>' +
       data.receipts
         .map(
           (r, i) =>
@@ -54,7 +55,9 @@ function render() {
                 nl(r.submitGas + r.confirmGas) + ' gas · confirmed in block ' + r.block,
               ],
             ]) +
-            '<div class="sandbox"><p>Compare this record with a copy containing one extra kobo of principal. This recalculates the fingerprint locally.</p><div class="row"><button data-change="' +
+            ('<div class="sandbox">' +
+              '<p>Compare this record with a copy containing one extra kobo of principal. ' +
+              'This recalculates the fingerprint locally.</p><div class="row"><button data-change="') +
             i +
             '">Add one kobo</button><span role="status" class="verify" id="match' +
             i +
@@ -84,7 +87,11 @@ function render() {
       '</div>'
   } else {
     box.innerHTML =
-      '<div class="row filters"><label for="filter">Show transactions</label><select id="filter"><option value="all">All outcomes</option><option value="ok">Succeeded</option><option value="fail">Expected reverts</option></select></div><div class="labels blocks"><span>Block</span><span>Method</span><span>Sender</span><span>Gas</span><span>Hash</span><span>Outcome</span><span></span></div><div id="items"></div>'
+      '<div class="row filters"><label for="filter">Show transactions</label><select id="filter">' +
+      '<option value="all">All outcomes</option><option value="ok">Succeeded</option>' +
+      '<option value="fail">Expected reverts</option></select></div><div class="labels blocks">' +
+      '<span>Block</span><span>Method</span><span>Sender</span><span>Gas</span><span>Hash</span>' +
+      '<span>Outcome</span><span></span></div><div id="items"></div>'
     const draw = () => {
       el('items').innerHTML = data.blocks
         .filter(
@@ -149,8 +156,13 @@ async function simulate() {
         ['Four records', nl(data.receiptGas) + ' gas across eight successful calls'],
         ['Local chain', data.blocks.length + ' linked blocks · Shanghai EVM'],
       ]) +
-      '<p>Each run replays the synthetic 9% flat Cedar Finance offer from the bundled Valo application engine. The independent checks include expected rejections. Contract calls use local test ETH for gas. Gas figures exclude any real network prices, settlement or foreign exchange costs.</p>' +
-      '<p>The lab does not connect to your active loan dashboard. A deterministic test salt makes each example reproducible and offers no privacy protection for real data. Exported JSON includes the synthetic amounts for checking.</p>'
+      ('<p>Each run replays the synthetic 9% flat Cedar Finance offer from the bundled Valo application ' +
+        'engine. The independent checks include expected rejections. ' +
+        'Contract calls use local test ETH for gas. ' +
+        'Gas figures exclude any real network prices, settlement or foreign exchange costs.</p>') +
+      ('<p>The lab does not connect to your active loan dashboard. ' +
+        'A deterministic test salt makes each example reproducible and offers no privacy protection for ' +
+        'real data. Exported JSON includes the synthetic amounts for checking.</p>')
     render()
     el('save').disabled = false
   } catch (error) {
