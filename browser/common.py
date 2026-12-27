@@ -92,11 +92,21 @@ def controls(page):
 
 
 # A page is drawn again a moment after a role, a sample or the address changes, so a test that reads it
-# at once can catch the page before. BEFORE marks what is on screen now, and DRAWN is true once a new
-# drawing has replaced it. Every drawing replaces all of #root.
+# at once can catch the page before. BEFORE marks what is on screen now. Every drawing replaces all of
+# #root, so the mark is gone once the new page is there.
 BEFORE = "document.querySelector('#root > *')?.setAttribute('data-before', '')"
-DRAWN = "!document.querySelector('#root > [data-before]')"
-SHUT = "!document.querySelector('#modal').open"
+
+
+# These two wait with a locator and not with wait_for_function. The local edition's policy forbids
+# evaluating a string, and a scripted wait works there only if it is already true at its first look.
+def drawn(page):
+    """Returns once a new drawing has replaced the one that BEFORE marked."""
+    page.locator("#root > [data-before]").wait_for(state="detached")
+
+
+def shut(page):
+    """Returns once the dialog is closed."""
+    page.locator("#modal[open]").wait_for(state="detached")
 
 
 def role(page, name):
@@ -104,7 +114,8 @@ def role(page, name):
     controls(page)
     page.evaluate(BEFORE)
     page.locator(f'#modal [data-act="persona:{name}"]').click()
-    page.wait_for_function(f"{SHUT} && {DRAWN}")
+    shut(page)
+    drawn(page)
 
 
 def sample(page, stage):
@@ -115,10 +126,11 @@ def sample(page, stage):
     page.locator(f'#modal [data-act="sample:{stage}"]').click()
     # An example with changes asks before it is replaced. An untouched one is replaced at once.
     again = f'#modal [data-act="replace:{stage}"]'
-    page.wait_for_function(f"{SHUT} || document.querySelector('{again}')")
+    page.locator(f"#modal:not([open]), {again}").first.wait_for(state="attached")
     if page.locator(again).count():
         page.locator(again).click()
-    page.wait_for_function(f"{SHUT} && {DRAWN}")
+    shut(page)
+    drawn(page)
 
 
 # The evidence and research pages are the demo's second file, read when one of them is first opened.
@@ -134,7 +146,7 @@ def go(page, name):
         name,
     )
     if moved:
-        page.wait_for_function(DRAWN)
+        drawn(page)
     page.wait_for_timeout(80)
     if name.split("/")[0] in SHELF:
         page.locator("#workspace .shelf, #workspace .notice.bad").first.wait_for()

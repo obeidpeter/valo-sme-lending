@@ -46,7 +46,9 @@ def send(p, name, note=None):
 
 
 def said(p, note):
-    p.wait_for_function("t => document.querySelector('#message').textContent.includes(t)", arg=note)
+    # A locator, because this edition's policy forbids evaluating a string,
+    # and a scripted wait does that whenever it has to wait.
+    p.locator("#message", has_text=re.compile(re.escape(note))).wait_for(state="attached")
 
 
 def press(p, act):
