@@ -179,6 +179,11 @@ export const amount = kobo => {
   const whole = (value / 100n).toLocaleString('en-GB')
   return '₦' + whole + (value % 100n ? '.' + String(value % 100n).padStart(2, '0') : '')
 }
+export const calendarDate = value =>
+  new Date(value + 'T00:00:00Z').toLocaleDateString('en-GB', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  })
 export const time = value =>
   new Date(value).toLocaleString('en-GB', {
     timeZone: 'Africa/Lagos',
@@ -205,7 +210,112 @@ export function unassigned() {
   )
 }
 
-export function applications(account, smes, sme, loans, check) {
+const stageOf = loan => loan.servicing?.status ?? loan.fundingStatus ?? loan.status
+const stages = [
+  ['all', 'All stages'],
+  ['review', 'Submitted or in review'],
+  ['funding', 'Approved or funding'],
+  ['active', 'In repayment'],
+  ['repaid', 'Repaid'],
+  ['closed', 'Closed without funding'],
+]
+
+function stageGroup(loan) {
+  if (loan.servicing) return loan.servicing.status === 'repaid' ? 'repaid' : 'active'
+  if (['submitted', 'in_review'].includes(loan.status)) return 'review'
+  if (['approved', 'offered', 'accepted', 'signed', 'prepared'].includes(stageOf(loan)))
+    return 'funding'
+  return 'closed'
+}
+
+function nextStep(loan, owner) {
+  const { documents, servicing, offerExpiresAt } = loan
+  if (servicing) {
+    if (servicing.status === 'repaid') return 'Paid in full'
+    if (servicing.dueKobo) return amount(servicing.dueKobo) + ' due now'
+    return amount(servicing.nextDueKobo) + ' due ' + calendarDate(servicing.nextDueDate)
+  }
+  if (documents) {
+    const { uploaded, rejected, verified } = documents
+    if (rejected)
+      return owner ? 'Replace the documents marked for changes' : 'Waiting for replacements'
+    if (!owner && loan.status === 'submitted') return 'Start review'
+    if (!owner && uploaded > verified) return 'Documents to review'
+    if (uploaded < 5)
+      return uploaded + ' of 5 uploaded · ' + (owner ? 'Complete the file' : 'Waiting for the SME')
+    return verified < 5 ? verified + ' of 5 verified · Under review' : 'All documents verified'
+  }
+  const step = {
+    approved: 'Waiting for an offer',
+    offered: owner ? 'Review the offer' : 'Awaiting SME acceptance',
+    accepted: owner ? 'Review the agreement' : 'Awaiting signature',
+    signed: 'Awaiting payment preparation',
+    prepared: 'Awaiting independent release',
+  }[stageOf(loan)]
+  if (!step) return ''
+  return offerExpiresAt ? step + ' · Deadline ' + time(offerExpiresAt) : step
+}
+
+// Sum only confirmed balances for this business. Arrears are already in the
+// due amount, which can also include an instalment falling due today.
+function businessBalance(loans) {
+  const accounts = loans.map(loan => loan.servicing).filter(Boolean)
+  if (!accounts.length) return ''
+  const sum = key => amount(accounts.reduce((total, item) => total + BigInt(item[key]), 0n))
+  const value = (label, key) => `<div><dt>${label}</dt><dd class="figure">${sum(key)}</dd></div>`
+  return card(
+    '<dl class="servicing-metrics">' +
+      value('Outstanding balance', 'outstandingKobo') +
+      value('Due now', 'dueKobo') +
+      value('In arrears', 'overdueKobo') +
+      '</dl><p class="small">This business only. Due now includes arrears and instalments due today in Lagos.</p>',
+    'pine',
+  )
+}
+
+function applicationRow(loan, sme, owner) {
+  const stage = stageOf(loan)
+  const next = nextStep(loan, owner)
+  const urgent = loan.documents?.rejected || loan.servicing?.dueKobo
+  return `<a class="pilot-row" href="${home(sme)}/loans/${loan.id}" data-stage="${stageGroup(loan)}" data-id="${loan.id}">
+    <div><b>${esc(loan.purpose)}</b><p class="small">${time(loan.consentedAt)} · ${loan.id.slice(0, 8)}</p>
+    ${next ? '<p class="small next' + (urgent ? ' loss' : '') + '">' + next + '</p>' : ''}</div>
+    <strong><span class="small">Requested</span>${amount(loan.principalKobo)}</strong>${badge(stage)}${ico('arrow')}</a>`
+}
+
+function applicationSearch(count) {
+  if (count < 2) return ''
+  return (
+    '<div class="app-filters">' +
+    field('Find an application', 'findApplication', '', {
+      type: 'search',
+      required: false,
+      attrs: 'autocomplete="off" placeholder="Purpose or loan ID"',
+    }) +
+    select('Stage', 'applicationStage', stages, 'all') +
+    act('clear-applications', 'Clear filters', 'x') +
+    '</div>'
+  )
+}
+
+export function filterApplications(root) {
+  const input = root.querySelector('[name="findApplication"]')
+  const stage = root.querySelector('[name="applicationStage"]').value
+  const search = input.value.trim().toLowerCase()
+  const rows = root.querySelectorAll('.pilot-row')
+  let shown = 0
+  for (const row of rows) {
+    const purpose = row.querySelector('b').textContent.toLowerCase()
+    const matches = purpose.includes(search) || row.dataset.id.includes(search)
+    row.hidden = !matches || (stage !== 'all' && row.dataset.stage !== stage)
+    if (!row.hidden) shown++
+  }
+  const count = shown === rows.length ? shown : shown + ' of ' + rows.length
+  root.querySelector('#application-count').textContent = '(' + count + ')'
+  root.querySelector('#applications-empty').hidden = !!shown
+}
+
+export function applications(account, smes, sme, loans, check, unavailable = false) {
   const owner = isOwner(account)
   const counts = new Map()
   for (const { name } of smes) counts.set(name, (counts.get(name) || 0) + 1)
@@ -246,15 +356,11 @@ export function applications(account, smes, sme, loans, check) {
       ? goto(home(sme) + '/new', 'New application', { icon: 'plus' })
       : goto('#/operations', 'View work queue', { icon: 'chart' }),
   )
-  const rows = loans
-    .map(
-      loan => `<a class="pilot-row" href="${home(sme)}/loans/${loan.id}">
-    <div><b>${esc(loan.purpose)}</b><p class="small">${time(loan.consentedAt)}</p></div>
-    <strong>${amount(loan.principalKobo)}</strong>${badge(loan.servicing?.status ?? loan.fundingStatus ?? loan.status)}${ico('arrow')}</a>`,
-    )
-    .join('')
+  const count = `<span id="application-count" aria-live="polite">(${loans.length})</span>`
+  const rows = loans.map(loan => applicationRow(loan, sme, owner)).join('')
   const list = rows
-    ? `<div class="pilot-rows">${rows}</div>`
+    ? applicationSearch(loans.length) +
+      `<div class="pilot-rows">${rows}<p id="applications-empty" hidden>No matching applications. Try clearing the filters.</p></div>`
     : empty(
         'No applications yet',
         owner
@@ -263,8 +369,17 @@ export function applications(account, smes, sme, loans, check) {
       )
   return (
     heading +
+    (unavailable
+      ? notice(
+          'That business link is unavailable. Showing ' + esc(sme.name) + ' instead.',
+          'bad',
+          'role="status"',
+        )
+      : '') +
+    businessBalance(loans) +
     `<div class="pilot-columns"><section class="stack">
-    ${group(`<h2>Applications (${loans.length})</h2>`, refresh)}${list}</section>${sidebar}</div>`
+    ${group(`<h2>Applications ${count}</h2>`, refresh)}
+    ${list}</section>${sidebar}</div>`
   )
 }
 
@@ -384,11 +499,16 @@ export function detail(account, sme, loan, check, report) {
         : '') +
       '</div>'
     : ''
+  const guidance = {
+    rejected: 'Open the documents to see what needs replacing and why.',
+    pending: 'All five documents are uploaded. Your lender is reviewing the file.',
+    incomplete: 'Open Application documents to provide the remaining files.',
+  }
   const blocked =
     actions && !check.approvalRef
       ? notice(
           isOwner(account)
-            ? 'Submit the business documents, invoice and financial statement for lender verification.'
+            ? guidance[check.status] ?? guidance.incomplete
             : 'Approval requires five verified documents and a current credit assessment.',
         )
       : actions && report && !ready && loan.status === 'in_review'

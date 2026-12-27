@@ -189,6 +189,9 @@ export async function checkVerification(
       await a.review(lender, id, { status: 'rejected' }, 400)
       const rejection = { status: 'rejected', reason: 'Registration number is unclear' }
       await a.review(lender, id, rejection)
+      await expect(owner, a.path, 201, order)
+      const progress = async () => (await expect(owner, a.path, 200)).loans[0].documents
+      assert.deepEqual(await progress(), { uploaded: 1, rejected: 1, verified: 0 })
       assert.equal(
         (await expect(owner, a.kyc, 200)).documents.find(d => d.id === id).reason,
         rejection.reason,
@@ -201,6 +204,7 @@ export async function checkVerification(
         type: 'application/pdf',
       })
       assert.notEqual(next.id, id)
+      assert.deepEqual(await progress(), { uploaded: 1, rejected: 0, verified: 0 })
       await a.preview(lender, id, 404)
       await a.review(lender, id, verified, 409)
       await a.review(lender, next.id, verified, 409)
@@ -210,6 +214,7 @@ export async function checkVerification(
       await a.preview(lender, next.id, 200, 2)
       await a.review(lender, next.id)
       await a.review(lender, next.id)
+      assert.deepEqual(await progress(), { uploaded: 1, rejected: 0, verified: 1 })
       const updated = await expect(owner, a.kyc, 200, {
         ...profile,
         previous: profileId,
@@ -221,6 +226,7 @@ export async function checkVerification(
       const revised = await expect(lender, a.kyc, 200)
       assert.equal(revised.status, 'incomplete')
       assert.ok(revised.documents.every(d => d.status === 'missing'))
+      assert.deepEqual(await progress(), { uploaded: 0, rejected: 0, verified: 0 })
     },
   )
 
@@ -314,6 +320,10 @@ export async function checkVerification(
       await expect(lender, changes, 409, { ...approve, approvalRef: randomUUID() })
       const prior = await prepareApproval(url, expect, a.owner, a.reviewer, loan)
       const original = await expect(lender, verification, 200)
+      const listed = (await expect(owner, a.path, 200)).loans
+      const counts = id => listed.find(item => item.id === id).documents
+      assert.deepEqual(counts(loan.id), { uploaded: 5, rejected: 0, verified: 5 })
+      assert.deepEqual(counts(other.id), { uploaded: 3, rejected: 0, verified: 3 })
       const otherChanges = a.loanPath(other) + '/transitions'
       await expect(lender, otherChanges, 200, review)
       await expect(lender, otherChanges, 409, { ...approve, ...prior })

@@ -215,7 +215,7 @@ footer.pilot-width {
 .pilot-row {
   display: grid;
   gap: 8px 20px;
-  grid-template-columns: minmax(0, 1fr) auto 176px auto;
+  grid-template-columns: minmax(0, 1.8fr) minmax(134px, 1fr) minmax(122px, 0.92fr) 18px;
   align-items: center;
   padding: 20px;
   background: var(--white);
@@ -223,6 +223,36 @@ footer.pilot-width {
   border: 1px solid var(--line);
   border-radius: var(--r);
   text-decoration: none;
+}
+.pilot-row[hidden] {
+  display: none;
+}
+.app-filters {
+  display: grid;
+  gap: 12px 18px;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(195px, 1fr) auto;
+}
+.app-filters .link {
+  align-self: end;
+  min-height: 48px;
+}
+.pilot-row strong {
+  text-align: right;
+}
+.pilot-row strong .small {
+  display: block;
+  font-weight: 400;
+}
+.pilot-row .next {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.pilot-row .next.loss {
+  color: var(--loss);
+}
+#workspace.pilot-width :is(.figure, .num, .tag) {
+  overflow-wrap: anywhere;
 }
 .pilot-row .tag {
   justify-self: end;
@@ -266,10 +296,20 @@ footer.pilot-width {
     padding-block: 24px 36px;
     gap: 20px;
   }
+  .app-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-filters .link {
+    justify-self: start;
+    min-height: 36px;
+  }
   .pilot-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
     padding: 16px;
     gap: 8px;
+  }
+  .pilot-row .tag {
+    max-width: 148px;
   }
   .pilot-row .ico {
     justify-self: end;
@@ -282,6 +322,7 @@ footer.pilot-width {
     padding-right: 24px;
   }
   .pilot-row strong {
+    text-align: left;
     font-size: 15px;
   }
 }

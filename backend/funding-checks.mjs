@@ -165,7 +165,10 @@ export async function checkFunding(t, context) {
       assert.equal(agreement.signedAt, null)
       assert.equal(events.length, 1)
       assert.doesNotMatch(JSON.stringify(await a.read()), /rationale|committedKobo|risk|salesKobo/)
-      assert.equal((await expect(borrower, a.path, 200)).loans[0].fundingStatus, 'offered')
+      const listed = (await expect(borrower, a.path, 200)).loans[0]
+      assert.equal(listed.fundingStatus, 'offered')
+      assert.equal(listed.offerExpiresAt, offer.expiresAt)
+      assert.equal(listed.documents, null)
     },
   )
 

@@ -192,6 +192,23 @@ def verify_documents(owner, lender):
     owner.reload()
     expect(owner.locator('article[data-kind="address"]')).to_contain_text(reason)
     screenshot(owner, "owner-correction")
+    with owner.context.new_page() as overview:
+        overview.goto(owner.url.split("/loans/")[0])
+        expect(overview.get_by_text("Replace the documents marked for changes")).to_be_visible()
+        expect(overview.locator("main")).not_to_contain_text(reason)
+        expect(overview).to_have_title("Applications · Valo SME")
+        search = overview.get_by_label("Find an application")
+        search.fill("CARTONS")
+        expect(overview.locator(".pilot-row:visible")).to_have_count(1)
+        overview.get_by_label("Stage", exact=True).select_option("closed")
+        expect(overview.get_by_text("No matching applications.", exact=False)).to_be_visible()
+        button(overview, "Clear filters")
+        expect(search).to_be_focused()
+        expect(overview.locator(".pilot-row:visible")).to_have_count(2)
+        search.fill(owner.url.split("/loans/")[1].split("/")[0])
+        expect(overview.locator(".pilot-row:visible")).to_contain_text("Buy cartons")
+        overview.set_viewport_size({"width": 320, "height": 750})
+        check_workspace(overview, "applications-narrow")
     upload(owner, "address", "12 Sample Road, Lagos", replace=True)
     owner.get_by_role("link", name="Back to application").click()
     lender.get_by_role("link", name="Application documents").click()
@@ -653,6 +670,14 @@ def service_loan(owner, lender, checker, fixture, shop):
     expect(owner.locator("main")).not_to_contain_text(note)
     expect(owner.locator("main")).not_to_contain_text(RATIONALE)
     screenshot(owner, "servicing-sme")
+    with owner.context.new_page() as overview:
+        overview.goto(owner.url.split("/loans/")[0])
+        expect(overview.locator(".servicing-metrics")).to_contain_text("₦232,500.30")
+        expect(overview.locator(".pilot-row").filter(has_text="Buy cartons")).to_contain_text(
+            "₦50,833.27 due now"
+        )
+        expect(overview.locator("main")).not_to_contain_text(PROMISE)
+        expect(overview.locator("main")).not_to_contain_text(note)
 
     # The second receipt clears the first instalment and both future instalments.
     record_payment(lender, second, "232500.30", today.isoformat())

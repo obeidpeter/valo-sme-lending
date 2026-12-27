@@ -22,6 +22,10 @@ function render(html) {
   if (caseForm) caseFields(caseForm)
   root.removeAttribute('aria-busy')
   const heading = root.querySelector('h1')
+  // Keep names and amounts out of browser history and tab titles.
+  const label = root.querySelector('.pilot-picker') ? 'Applications' : heading?.textContent
+  const title = label?.startsWith('₦') ? 'Application details' : label
+  document.title = title ? title + ' · Valo SME' : 'Valo SME'
   heading?.focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
@@ -151,7 +155,9 @@ async function load(focusKind = '', savedAction = '') {
       show(view.workspace(account, content), { sme, loan, check })
     if (!smes.length) return workspace(view.unassigned())
     const [, kind, id, action, loanId, section] = location.hash.split('/')
-    const sme = (kind === 'smes' && smes.find(item => item.id === id)) || smes[0]
+    const selected = kind === 'smes' && smes.find(item => item.id === id)
+    const unavailable = Boolean(kind === 'smes' && id && !selected)
+    const sme = selected || smes[0]
     const base = '#/smes/' + sme.id
     const path = 'smes/' + sme.id + '/loans'
     if (!owner && id === sme.id && action === 'administration') {
@@ -216,6 +222,7 @@ async function load(focusKind = '', savedAction = '') {
         sme,
         loans.sort((a, b) => b.consentedAt.localeCompare(a.consentedAt)),
         check,
+        unavailable,
       ),
       sme,
     )
@@ -351,10 +358,11 @@ document.addEventListener('submit', async event => {
 })
 
 document.addEventListener('input', event => {
-  if (event.target instanceof HTMLInputElement && event.target.name === 'deskQuery')
-    filterDesk(root)
-  if (event.target instanceof HTMLInputElement && event.target.name === 'findLoan')
-    filterPortfolio(root)
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) return
+  if (input.name === 'findApplication') view.filterApplications(root)
+  if (input.name === 'deskQuery') filterDesk(root)
+  if (input.name === 'findLoan') filterPortfolio(root)
 })
 
 document.addEventListener('change', event => {
@@ -362,6 +370,7 @@ document.addEventListener('change', event => {
   if (!(target instanceof HTMLSelectElement)) return
   if (target.name === 'caseAction') caseFields(target.form)
   if (target.name === 'category') filterDesk(root)
+  if (target.name === 'applicationStage') view.filterApplications(root)
   if (target.name === 'sme') location.hash = '#/smes/' + target.value
   if (target.name === 'portfolio') filterPortfolio(root)
   if (target.name === 'lastMonth') updateMonths(target.value)
@@ -377,6 +386,16 @@ document.addEventListener('click', async event => {
   const action = event.target.closest('[data-act]')?.getAttribute('data-act')
   if (!action) return
   event.preventDefault()
+  if (action === 'clear-applications') {
+    const input = root.querySelector('input[name="findApplication"]')
+    const stage = root.querySelector('select[name="applicationStage"]')
+    if (input instanceof HTMLInputElement && stage instanceof HTMLSelectElement) {
+      input.value = ''
+      stage.value = 'all'
+      view.filterApplications(root)
+      input.focus()
+    }
+  }
   if (action === 'skip') root.querySelector('h1')?.focus()
   if (action === 'exposure') document.getElementById('exposure')?.focus()
   if (action === 'refresh') await load()

@@ -125,13 +125,9 @@ export async function checkSessions(pool, ownerIdentity) {
     await me(next, 200)
     // Begin a write in one tab, then finish signing out in another tab
     // after the first session check but before the JSON body completes.
-    const reading = new Promise(resolve => {
-      app.once('request', incoming => {
-        incoming.on('newListener', event => {
-          if (event === 'readable') resolve(true)
-        })
-      })
-    })
+    // This fixture runs serially. The first pool release is the session
+    // lookup committing, independent of the Node stream implementation.
+    const reading = once(pool, 'release', { signal: AbortSignal.timeout(5000) })
     const slow = request({
       host: '127.0.0.1',
       port,

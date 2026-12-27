@@ -38,6 +38,7 @@ function portfolioRow(loan) {
     : 'Paid in full'
   const attention = [
     loan.reviewCount && tag(loan.reviewCount + ' awaiting review', 'wait'),
+    loan.needsFollowUp && tag('Follow-up due', 'wait'),
     overdue && `<p class="small">${followDate(loan)}</p>`,
   ]
     .filter(Boolean)

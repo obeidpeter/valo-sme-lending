@@ -54,6 +54,16 @@ const loanFields = `l.id, l.sme_id AS "smeId", l.principal_kobo AS "principalKob
   l.purpose, l.consented_at AS "consentedAt"`
 const fundingStatus = `CASE WHEN l.status='approved' THEN pilot.funding_status(l.sme_id,l.id)
   END AS "fundingStatus"`
+// The application list needs counts and offer deadlines only. Keep scans,
+// review reasons and underwriting notes out of the paginated read.
+const progress = `CASE WHEN l.status IN ('submitted','in_review') THEN (
+    SELECT json_build_object('uploaded',count(*),
+      'verified',count(*) FILTER (WHERE r.status='verified'),
+      'rejected',count(*) FILTER (WHERE r.status='rejected'))
+    FROM pilot.current_documents(l.sme_id,l.id) d
+    LEFT JOIN pilot.document_reviews r ON r.document_id=d.id
+  ) END AS documents,
+  (SELECT o.expires_at FROM pilot.offers o WHERE o.sme_id=l.sme_id AND o.loan_id=l.id) AS "offerExpiresAt"`
 const loan = row => ({ ...found(row), principalKobo: Number(row.principalKobo) })
 const servicingJoin = `LEFT JOIN pilot.servicing_accounts a ON a.sme_id=l.sme_id AND a.loan_id=l.id`
 function loanWithBalance(row) {
@@ -116,7 +126,8 @@ async function read(db, actor, { me, smeId, loanId, after }) {
   }
   if (!loanId) {
     const { rows } = await db.query(
-      `SELECT ${loanFields}, l.status, l.version, ${fundingStatus}, to_jsonb(a) AS account
+      `SELECT ${loanFields}, l.status, l.version, ${fundingStatus},
+        ${progress}, to_jsonb(a) AS account
        FROM pilot.loans l ${servicingJoin}
        WHERE l.sme_id = $1 AND ($2::uuid IS NULL OR l.id > $2) ORDER BY l.id LIMIT 51`,
       [smeId, after],

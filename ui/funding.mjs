@@ -15,7 +15,7 @@ import {
   pairs,
   tick,
 } from './widgets.mjs'
-import { amount, badge, group, time } from './pilot-views.mjs'
+import { amount, badge, calendarDate, group, time } from './pilot-views.mjs'
 import { contextPath, documentCard } from './verification.mjs'
 
 const nextStep = {
@@ -53,11 +53,7 @@ function summary({ terms, offer, disbursement, status }) {
 }
 
 // Dates are already calendar days in Lagos. Keep the day unchanged in every browser.
-export const date = value =>
-  new Date(value + 'T00:00:00Z').toLocaleDateString('en-GB', {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
-  })
+export const date = calendarDate
 
 function repayments({ terms, disbursement, status }) {
   const dueDates = disbursement?.dueDates
