@@ -198,7 +198,7 @@ export function createServer({ pool, authenticate, web = null, monitor = null })
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
-    monitor?.observe(req, res)
+    monitor?.observe(req, res, Boolean(browser))
     let reserved
     active++
     try {

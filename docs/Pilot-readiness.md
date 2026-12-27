@@ -34,6 +34,8 @@ A single database check runs every ten seconds. The API rejects new requests wit
 
 The proxy limits requests, sign-in attempts, connections and body sizes. The application also limits concurrent work and allows two simultaneous uploads or operations reads per authenticated identity per process. Inspect 429 responses before changing nginx thresholds, particularly for shared networks. External identity provider throttling is still required.
 
+Opening the login page or signing out can trigger a browser session check. A browser-enabled server counts a 401 from `GET /v1/me` with neither a cookie nor an Authorization header in `valo_signed_out_checks_total`. It also counts that response in the HTTP 401 total. Failed sign-in redirects, all 403s and every other 401, including attempts with invalid credentials, contribute to `valo_access_denials_total` and its alert. Investigate unusual anonymous traffic through the HTTP totals and proxy controls.
+
 ## Wire and test monitoring
 
 1. Install supported versions of Prometheus, node_exporter, Alertmanager and promtool on the private monitoring host. The example assumes a single application host and local scrapes. Run each as its own restricted account. Bind **all** web interfaces to 127.0.0.1 and disable Alertmanager clustering for this topology. Restrict host access. Protect stored data and configure approved retention.

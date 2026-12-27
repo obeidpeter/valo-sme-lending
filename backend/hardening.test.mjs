@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { chmod, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { get } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -167,6 +168,47 @@ test('request IDs, logs and metric labels exclude paths, headers, exception text
     metrics + JSON.stringify(logs),
     /private-|Bearer|callback|cookie|subject|state=|authorization/i,
   )
+})
+
+test('signed-out browser checks keep HTTP 401 without paging for failed credentials', async t => {
+  const { monitor, logs } = fixture()
+  await monitor.refresh()
+  const probe = await listen(t, monitor.probes)
+  const options = {
+    monitor,
+    pool: null,
+    authenticate: async () => {
+      throw Error('Rejected token')
+    },
+  }
+  const url = await listen(
+    t,
+    createServer({ ...options, web: { origin: 'https://pilot.example.test' } }),
+  )
+  const check = (path, headers = {}) =>
+    new Promise((resolve, reject) => {
+      get(url + path, { headers: { host: 'pilot.example.test', ...headers } }, response => {
+        response.resume()
+        response.on('end', () => resolve(response.statusCode))
+      }).on('error', reject)
+    })
+  for (let i = 0; i < 21; i++) assert.equal(await check('/v1/me'), 401)
+  const metrics = async () => (await fetch(probe + '/metrics')).text()
+  const initial = await metrics()
+  assert.match(initial, /valo_http_requests_total\{area="api",status="401"\} 21\n/)
+  assert.match(initial, /valo_access_denials_total 0\n/)
+  assert.match(initial, /valo_signed_out_checks_total 21\n/)
+
+  assert.equal(await check('/v1/me', { authorization: 'Bearer private-token' }), 401)
+  assert.equal(await check('/v1/me', { cookie: '__Host-valo=private-malformed' }), 401)
+  assert.equal(await check('/v1/smes'), 401)
+  assert.equal(await check('/auth/callback?code=private-example'), 303)
+  const api = await listen(t, createServer(options))
+  assert.equal((await fetch(api + '/v1/me')).status, 401)
+  const after = await metrics()
+  assert.match(after, /valo_signed_out_checks_total 21\n/)
+  assert.match(after, /valo_access_denials_total 5\n/)
+  assert.doesNotMatch(after + JSON.stringify(logs), /private-/)
 })
 
 function signal() {

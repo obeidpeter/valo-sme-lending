@@ -27,6 +27,7 @@ export function monitoring({
   let inflight = 0
   let failures = 0
   let denials = 0
+  let signedOutChecks = 0
   let duration = 0
   const counts = new Map()
   const buckets = bounds.map(() => 0)
@@ -49,7 +50,7 @@ export function monitoring({
     }
   }
 
-  function observe(req, res) {
+  function observe(req, res, browserEnabled = false) {
     const id = randomUUID()
     const area = areaFor(req.url)
     const started = clock()
@@ -61,7 +62,17 @@ export function monitoring({
       const status = res.writableFinished ? res.statusCode : 499
       const failedLogin =
         area === 'auth' && String(res.getHeader('location')).startsWith('/?error=')
-      if (failedLogin || status === 401 || status === 403) denials++
+      // The browser asks who is signed in before displaying the login page.
+      // Preserve the 401 in request totals and count any supplied credentials as usual.
+      const signedOut =
+        browserEnabled &&
+        status === 401 &&
+        req.method === 'GET' &&
+        req.url === '/v1/me' &&
+        req.headers.authorization === undefined &&
+        req.headers.cookie === undefined
+      if (signedOut) signedOutChecks++
+      else if (failedLogin || status === 401 || status === 403) denials++
       const labels = `area="${area}",status="${status}"`
       counts.set(labels, (counts.get(labels) ?? 0) + 1)
       duration += seconds
@@ -94,6 +105,12 @@ export function monitoring({
     metric('db_connections', 'gauge', pool.totalCount, 'Current PostgreSQL pool size.')
     metric('db_check_failures_total', 'counter', failures, 'Failed database readiness checks.')
     metric('access_denials_total', 'counter', denials, 'Sign-in failures and denied requests.')
+    metric(
+      'signed_out_checks_total',
+      'counter',
+      signedOutChecks,
+      'Anonymous browser session checks.',
+    )
     lines.push('# HELP valo_http_requests_total Application requests by area and status.')
     lines.push('# TYPE valo_http_requests_total counter')
     for (const [labels, count] of counts) lines.push(`valo_http_requests_total{${labels}} ${count}`)
