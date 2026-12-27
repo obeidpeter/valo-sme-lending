@@ -1,2 +1,2 @@
-import {mount} from './scene.mjs'
-globalThis.ValoTour={mount}
+import { mount } from './scene.mjs'
+globalThis.ValoTour = { mount }

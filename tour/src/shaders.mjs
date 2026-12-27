@@ -1,5 +1,5 @@
 // Shaders. Diffuse light comes from the baked map. Highlights and glass are worked out per pixel with a few cheap terms.
-const common=`
+const common = `
 precision highp float;
 uniform sampler2D uNoise;
 varying vec3 vP;varying vec3 vN;
@@ -14,12 +14,14 @@ vec3 show(vec3 c){c=film(c);return mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),v
 float edge(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float dither(){return (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;}
 `
-export const solidVertex=`
+export const solidVertex = `
 attribute vec3 color;attribute vec4 aux;attribute vec2 own;
 varying vec3 vP;varying vec3 vN;varying vec3 vC;varying vec2 vL;varying vec4 vA;varying vec2 vO;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;vC=color;vL=uv;vA=aux;vO=own;gl_Position=projectionMatrix*viewMatrix*w;}
 `
-export const solidFragment=common+`
+export const solidFragment =
+  common +
+  `
 uniform sampler2D uLight;uniform sampler2D uPicture;uniform float uLit;uniform vec3 uTint;uniform vec4 uTile;uniform vec2 uEdge;
 varying vec3 vC;varying vec2 vL;varying vec4 vA;varying vec2 vO;
 void main(){
@@ -58,12 +60,14 @@ void main(){
 #endif
 }
 `
-export const glassVertex=`
+export const glassVertex = `
 attribute vec4 aux;
 varying vec3 vP;varying vec3 vN;varying vec4 vA;varying vec3 vO;varying vec2 vU;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vO=position;vN=normal;vA=aux;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}
 `
-export const glassFragment=common+`
+export const glassFragment =
+  common +
+  `
 uniform float uGlow;uniform vec4 uSize;uniform float uSeed;uniform float uRound;
 varying vec4 vA;varying vec3 vO;varying vec2 vU;
 void main(){
@@ -102,7 +106,9 @@ void main(){
 #endif
 }
 `
-export const topFragment=common+`
+export const topFragment =
+  common +
+  `
 uniform sampler2D uLight;uniform float uGlow;uniform vec4 uSize;uniform vec4 uChart;uniform float uSeed;
 varying vec4 vA;varying vec3 vO;varying vec2 vU;
 void main(){
@@ -128,7 +134,7 @@ void main(){
 #endif
 }
 `
-export const lineVertex=`
+export const lineVertex = `
 attribute vec3 dir;attribute vec3 side;uniform float uPixel;
 varying vec3 vS;varying float vW;varying float vPix;
 void main(){
@@ -138,7 +144,7 @@ void main(){
   gl_Position=projectionMatrix*p;
 }
 `
-export const lineFragment=`
+export const lineFragment = `
 precision highp float;
 uniform float uGlow;uniform vec3 uColor;uniform float uDash;
 varying vec3 vS;varying float vW;varying float vPix;
@@ -155,8 +161,8 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }
 `
-export const backVertex=`varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,1.,1.);}`
-export const backFragment=`
+export const backVertex = `varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,1.,1.);}`
+export const backFragment = `
 precision highp float;varying vec2 vU;
 void main(){
   vec2 p=vU-vec2(.5,.46);float d=length(p*vec2(1.,.95));

@@ -1,112 +1,192 @@
-import {test} from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {seed,change,project,stages,users} from './engine.mjs'
-import {next,firstTicket} from './ui/guide.mjs'
-const edit=(s,actor,action,args={})=>change(s,actor,{action,...args})
-const see=(s,r)=>next(project(s,r))
-test('V05 every role has exactly one next action or one waiting reason in every sample state',()=>{
- const extra={
-  verification:edit(seed('draft'),'sme','apply',{purpose:'Restock',amount:2e8,selected:['cedar','grove'],consent:true}),
-  declined:edit(edit(seed('offers'),'cedar','decline',{reason:'Too thin'}),'grove','decline',{reason:'Too thin'}),
-  paused:edit(seed('offers'),'ops','access',{user:'cedar',pause:true}),
-  question:edit(seed('review'),'cedar','request',{reason:'Which supplier?'}),
-  defaulted:edit(seed('late'),'cedar','default',{reason:'Late'})
- }
- extra.written=edit(extra.defaulted,'ops','writeoff')
- for(const [label,s] of [...stages.map(x=>[x,seed(x)]),...Object.entries(extra)])for(const r of Object.keys(users)){
-  const n=see(s,r),at=label+' '+r
-  assert.ok(n.who&&n.title&&n.text&&n.state,at)
-  assert.equal(n.wait,!n.go,at);assert.equal(!!n.label,!!n.go,at)
-  assert.doesNotMatch(n.text+n.title,/undefined|NaN|null/,at)
-  if(r==='fund')assert.doesNotMatch(JSON.stringify(n),/Wuse|Ada|Cedar|Grove/,at)
- }
+import { seed, change, project, stages, users } from './engine.mjs'
+import { next, firstTicket } from './ui/guide.mjs'
+const edit = (s, actor, action, args = {}) => change(s, actor, { action, ...args })
+const see = (s, r) => next(project(s, r))
+test('V05 every role has exactly one next action or one waiting reason in every sample state', () => {
+  const extra = {
+    verification: edit(seed('draft'), 'sme', 'apply', {
+      purpose: 'Restock',
+      amount: 2e8,
+      selected: ['cedar', 'grove'],
+      consent: true,
+    }),
+    declined: edit(
+      edit(seed('offers'), 'cedar', 'decline', { reason: 'Too thin' }),
+      'grove',
+      'decline',
+      { reason: 'Too thin' },
+    ),
+    paused: edit(seed('offers'), 'ops', 'access', { user: 'cedar', pause: true }),
+    question: edit(seed('review'), 'cedar', 'request', { reason: 'Which supplier?' }),
+    defaulted: edit(seed('late'), 'cedar', 'default', { reason: 'Late' }),
+  }
+  extra.written = edit(extra.defaulted, 'ops', 'writeoff')
+  for (const [label, s] of [...stages.map(x => [x, seed(x)]), ...Object.entries(extra)])
+    for (const r of Object.keys(users)) {
+      const n = see(s, r),
+        at = label + ' ' + r
+      assert.ok(n.who && n.title && n.text && n.state, at)
+      assert.equal(n.wait, !n.go, at)
+      assert.equal(!!n.label, !!n.go, at)
+      assert.doesNotMatch(n.text + n.title, /undefined|NaN|null/, at)
+      if (r === 'fund') assert.doesNotMatch(JSON.stringify(n), /Wuse|Ada|Cedar|Grove/, at)
+    }
 })
-test('V05 named states route each role to the right place',()=>{
- const cases=[['draft','sme','apply'],['offers','sme','loan'],['review','cedar','evidence'],['accepted','cedar','releases'],['accepted','sme',null],
-  ['late','sme','payments'],['late','fund','exposure'],['late','cedar','collections'],['dispute','ops','complaints/7'],['settled','sme','payments'],['active','ops',null]]
- for(const [stage,r,go] of cases)assert.equal(see(seed(stage),r).go,go,stage+' '+r)
- assert.equal(see(seed('late'),'sme').title,'Two missed payments')
- assert.equal(see(seed('late'),'fund').title,'One loan is 91 days overdue')
- let s=seed('offers')
- s=edit(s,'sme','estimate',{sales:25e7,costs:8e6,saleDay:20})
- assert.equal(see(s,'cedar').state,'changed')
- const zero=edit(seed('draft'),'sme','statement',{rows:Array.from({length:6},()=>[0,0,0,0,0,10,0])})
- assert.equal(see(zero,'sme').state,'blocked')
-})
-
-test('V05 Operations is told when a paused owner holds up the order',()=>{
- const pause=(s,user)=>edit(s,'ops','access',{user,pause:true})
- for(const stage of ['offers','active']){
-  const n=see(pause(seed(stage),'sme'),'ops');assert.equal(n.state,'paused',stage);assert.equal(n.go,'access');assert.match(n.text,/Wuse Stockroom|cannot act/)
- }
- assert.notEqual(see(pause(seed('accepted'),'sme'),'ops').state,'paused') // Cedar acts next, so nothing waits for the owner.
-})
-test('V05 while the owner is paused, every role that waits for the owner waits for Operations',()=>{
- const pause=s=>edit(s,'ops','access',{user:'sme',pause:true})
- for(const s of [seed('offers'),seed('active'),edit(seed('review'),'cedar','request',{reason:'Who is the supplier?'})]){
-  assert.equal(see(s,'cedar').who,'The owner');const p=pause(s)
-  for(const role of ['cedar',...s.case.chosen?[]:['fund']])assert.equal(see(p,role).who,'Operations',role)
-  assert.match(see(p,'cedar').text,/restore the buyer’s access/);assert.equal(see(p,'ops').state,'paused')
- }
-})
-test('S04 Operations sees the account of an owner who joined by invitation',()=>{
- const s=project(edit(seed('offers'),'ops','access',{user:'sme',pause:true}),'ops')
- assert.match(next({...s,owner:'sme'}).text,/^Ada Okoro/);assert.match(next(s).text,/^Ada Okoro/);assert.match(next({...s,owner:'pilot-one'}).text,/^Owner account pilot-one/);assert.match(next({...s,owner:null}).text,/^The owner cannot act/)
-})
-test('V12 the first ticket is one that still needs a reply',()=>{
- const t=status=>({status})
- assert.equal(firstTicket([t('Resolved'),t('Answered'),t('Open')]),2)
- assert.equal(firstTicket([t('Resolved'),t('Answered')]),1)
- assert.equal(firstTicket([t('Resolved')]),-1);assert.equal(firstTicket([]),-1)
-})
-test('V05 the guide names the right work after a pause, a reply and a full recovery',()=>{
- let s=seed('review')
- for(const user of ['cedar','grove'])s=edit(s,'ops','access',{user,pause:true})
- assert.equal(see(s,'sme').who,'Operations');assert.match(see(s,'sme').text,/Cedar Finance and Grove Credit cannot act/)
- s=edit(seed('late'),'sme','ticket',{kind:'other',text:'When is this due?'})
- s=edit(edit(s,'ops','acknowledge',{id:0}),'ops','respond',{id:0,answer:'It was due in March'})
- assert.match(see(s,'ops').title,/Close the ticket/)
- s=edit(s,'sme','ticket',{kind:'payment',text:'Missing payment',ref:'REF-9',amount:1000})
- assert.equal(see(s,'ops').title,'A payment needs matching')
- s=edit(edit(seed('late'),'cedar','default',{reason:'No reply'}),'ops','writeoff')
- assert.equal(see(s,'fund').state,'written')
- s=edit(s,'ops','payment',{ref:'REC-ALL',amount:project(s,'ops').stats.outstanding})
- assert.equal(see(s,'fund').state,'settled');assert.equal(project(s,'fund').stats.claim,0)
+test('V05 named states route each role to the right place', () => {
+  const cases = [
+    ['draft', 'sme', 'apply'],
+    ['offers', 'sme', 'loan'],
+    ['review', 'cedar', 'evidence'],
+    ['accepted', 'cedar', 'releases'],
+    ['accepted', 'sme', null],
+    ['late', 'sme', 'payments'],
+    ['late', 'fund', 'exposure'],
+    ['late', 'cedar', 'collections'],
+    ['dispute', 'ops', 'complaints/7'],
+    ['settled', 'sme', 'payments'],
+    ['active', 'ops', null],
+  ]
+  for (const [stage, r, go] of cases) assert.equal(see(seed(stage), r).go, go, stage + ' ' + r)
+  assert.equal(see(seed('late'), 'sme').title, 'Two missed payments')
+  assert.equal(see(seed('late'), 'fund').title, 'One loan is 91 days overdue')
+  let s = seed('offers')
+  s = edit(s, 'sme', 'estimate', { sales: 25e7, costs: 8e6, saleDay: 20 })
+  assert.equal(see(s, 'cedar').state, 'changed')
+  const zero = edit(seed('draft'), 'sme', 'statement', {
+    rows: Array.from({ length: 6 }, () => [0, 0, 0, 0, 0, 10, 0]),
+  })
+  assert.equal(see(zero, 'sme').state, 'blocked')
 })
 
-test('V05 a paused lender is never named as the one who acts next',()=>{
- const pause=(s,user)=>edit(s,'ops','access',{user,pause:true})
- let s=pause(seed('accepted'),'cedar')
- assert.deepEqual([see(s,'sme').who,see(s,'sme').state],['Operations','paused-release']);assert.deepEqual([see(s,'ops').who,see(s,'ops').go],['You','access'])
- s=pause(seed('late'),'cedar');assert.equal(see(s,'ops').state,'paused')
- s=pause(seed('review'),'cedar');assert.equal(see(s,'ops').state,'offers')
- s=pause(s,'grove');assert.match(see(s,'ops').text,/Cedar Finance and Grove Credit cannot act/)
- s=edit(edit(seed('review'),'cedar','decline',{reason:'Too thin'}),'grove','decline',{reason:'Too thin'})
- assert.equal(see(s,'ops').who,'The owner');assert.equal(see(pause(s,'cedar'),'ops').state,'declined')
+test('V05 Operations is told when a paused owner holds up the order', () => {
+  const pause = (s, user) => edit(s, 'ops', 'access', { user, pause: true })
+  for (const stage of ['offers', 'active']) {
+    const n = see(pause(seed(stage), 'sme'), 'ops')
+    assert.equal(n.state, 'paused', stage)
+    assert.equal(n.go, 'access')
+    assert.match(n.text, /Wuse Stockroom|cannot act/)
+  }
+  assert.notEqual(see(pause(seed('accepted'), 'sme'), 'ops').state, 'paused') // Cedar acts next, so nothing waits for the owner.
+})
+test('V05 while the owner is paused, every role that waits for the owner waits for Operations', () => {
+  const pause = s => edit(s, 'ops', 'access', { user: 'sme', pause: true })
+  for (const s of [
+    seed('offers'),
+    seed('active'),
+    edit(seed('review'), 'cedar', 'request', { reason: 'Who is the supplier?' }),
+  ]) {
+    assert.equal(see(s, 'cedar').who, 'The owner')
+    const p = pause(s)
+    for (const role of ['cedar', ...(s.case.chosen ? [] : ['fund'])])
+      assert.equal(see(p, role).who, 'Operations', role)
+    assert.match(see(p, 'cedar').text, /restore the buyer’s access/)
+    assert.equal(see(p, 'ops').state, 'paused')
+  }
+})
+test('S04 Operations sees the account of an owner who joined by invitation', () => {
+  const s = project(edit(seed('offers'), 'ops', 'access', { user: 'sme', pause: true }), 'ops')
+  assert.match(next({ ...s, owner: 'sme' }).text, /^Ada Okoro/)
+  assert.match(next(s).text, /^Ada Okoro/)
+  assert.match(next({ ...s, owner: 'pilot-one' }).text, /^Owner account pilot-one/)
+  assert.match(next({ ...s, owner: null }).text, /^The owner cannot act/)
+})
+test('V12 the first ticket is one that still needs a reply', () => {
+  const t = status => ({ status })
+  assert.equal(firstTicket([t('Resolved'), t('Answered'), t('Open')]), 2)
+  assert.equal(firstTicket([t('Resolved'), t('Answered')]), 1)
+  assert.equal(firstTicket([t('Resolved')]), -1)
+  assert.equal(firstTicket([]), -1)
+})
+test('V05 the guide names the right work after a pause, a reply and a full recovery', () => {
+  let s = seed('review')
+  for (const user of ['cedar', 'grove']) s = edit(s, 'ops', 'access', { user, pause: true })
+  assert.equal(see(s, 'sme').who, 'Operations')
+  assert.match(see(s, 'sme').text, /Cedar Finance and Grove Credit cannot act/)
+  s = edit(seed('late'), 'sme', 'ticket', { kind: 'other', text: 'When is this due?' })
+  s = edit(edit(s, 'ops', 'acknowledge', { id: 0 }), 'ops', 'respond', {
+    id: 0,
+    answer: 'It was due in March',
+  })
+  assert.match(see(s, 'ops').title, /Close the ticket/)
+  s = edit(s, 'sme', 'ticket', {
+    kind: 'payment',
+    text: 'Missing payment',
+    ref: 'REF-9',
+    amount: 1000,
+  })
+  assert.equal(see(s, 'ops').title, 'A payment needs matching')
+  s = edit(edit(seed('late'), 'cedar', 'default', { reason: 'No reply' }), 'ops', 'writeoff')
+  assert.equal(see(s, 'fund').state, 'written')
+  s = edit(s, 'ops', 'payment', { ref: 'REC-ALL', amount: project(s, 'ops').stats.outstanding })
+  assert.equal(see(s, 'fund').state, 'settled')
+  assert.equal(project(s, 'fund').stats.claim, 0)
+})
+
+test('V05 a paused lender is never named as the one who acts next', () => {
+  const pause = (s, user) => edit(s, 'ops', 'access', { user, pause: true })
+  let s = pause(seed('accepted'), 'cedar')
+  assert.deepEqual([see(s, 'sme').who, see(s, 'sme').state], ['Operations', 'paused-release'])
+  assert.deepEqual([see(s, 'ops').who, see(s, 'ops').go], ['You', 'access'])
+  s = pause(seed('late'), 'cedar')
+  assert.equal(see(s, 'ops').state, 'paused')
+  s = pause(seed('review'), 'cedar')
+  assert.equal(see(s, 'ops').state, 'offers')
+  s = pause(s, 'grove')
+  assert.match(see(s, 'ops').text, /Cedar Finance and Grove Credit cannot act/)
+  s = edit(edit(seed('review'), 'cedar', 'decline', { reason: 'Too thin' }), 'grove', 'decline', {
+    reason: 'Too thin',
+  })
+  assert.equal(see(s, 'ops').who, 'The owner')
+  assert.equal(see(pause(s, 'cedar'), 'ops').state, 'declined')
 })
 
 // Found by independent review of the finished screens, 27 December 2026.
-test('V05 every dashboard names the person who really acts next',()=>{
- const who=(s,...roles)=>roles.map(r=>see(s,r).who),pause=(s,user)=>edit(s,'ops','access',{user,pause:true})
- let s=seed('draft');assert.deepEqual(who(s,'cedar','grove','fund','ops'),Array(4).fill('The owner'))
- s=edit(s,'sme','apply',{selected:['cedar'],purpose:'Stock',amount:2e8,consent:true})
- assert.deepEqual(who(s,'sme','cedar','fund','ops'),['Operations','Operations','Operations','You'])
- assert.equal(see(s,'grove').who,'The owner') // it was never asked, and learns nothing about the check
- s=seed('review');assert.deepEqual(who(s,'fund','ops'),['The lender','Cedar Finance and Grove Credit'])
- s=edit(s,'cedar','offer',{bps:900,reason:'Fine'});assert.deepEqual(who(s,'fund','ops'),['The owner','The owner'])
- s=seed('offers');assert.deepEqual(who(s,'fund','ops'),['The owner','The owner'])
- for(const stage of ['accepted','late','settled'])assert.deepEqual([see(seed(stage),'grove').who,see(seed(stage),'grove').state],['No one','closed'],stage)
- assert.equal(see(pause(seed('accepted'),'cedar'),'fund').who,'Operations')
- // A question that only a paused lender can use is not the owner's next action.
- s=edit(seed('review'),'cedar','request',{reason:'Who is the supplier?'});assert.equal(see(s,'sme').state,'question');assert.equal(see(s,'ops').who,'The owner')
- s=pause(s,'cedar');assert.equal(see(s,'sme').state,'waiting');assert.equal(see(s,'sme').who,'Grove Credit')
- s=edit(edit(seed('late'),'cedar','default',{reason:'No reply'}),'ops','writeoff')
- assert.deepEqual([see(s,'ops').state,see(s,'ops').who],['written','The owner'])
+test('V05 every dashboard names the person who really acts next', () => {
+  const who = (s, ...roles) => roles.map(r => see(s, r).who),
+    pause = (s, user) => edit(s, 'ops', 'access', { user, pause: true })
+  let s = seed('draft')
+  assert.deepEqual(who(s, 'cedar', 'grove', 'fund', 'ops'), Array(4).fill('The owner'))
+  s = edit(s, 'sme', 'apply', { selected: ['cedar'], purpose: 'Stock', amount: 2e8, consent: true })
+  assert.deepEqual(who(s, 'sme', 'cedar', 'fund', 'ops'), [
+    'Operations',
+    'Operations',
+    'Operations',
+    'You',
+  ])
+  assert.equal(see(s, 'grove').who, 'The owner') // it was never asked, and learns nothing about the check
+  s = seed('review')
+  assert.deepEqual(who(s, 'fund', 'ops'), ['The lender', 'Cedar Finance and Grove Credit'])
+  s = edit(s, 'cedar', 'offer', { bps: 900, reason: 'Fine' })
+  assert.deepEqual(who(s, 'fund', 'ops'), ['The owner', 'The owner'])
+  s = seed('offers')
+  assert.deepEqual(who(s, 'fund', 'ops'), ['The owner', 'The owner'])
+  for (const stage of ['accepted', 'late', 'settled'])
+    assert.deepEqual(
+      [see(seed(stage), 'grove').who, see(seed(stage), 'grove').state],
+      ['No one', 'closed'],
+      stage,
+    )
+  assert.equal(see(pause(seed('accepted'), 'cedar'), 'fund').who, 'Operations')
+  // A question that only a paused lender can use is not the owner's next action.
+  s = edit(seed('review'), 'cedar', 'request', { reason: 'Who is the supplier?' })
+  assert.equal(see(s, 'sme').state, 'question')
+  assert.equal(see(s, 'ops').who, 'The owner')
+  s = pause(s, 'cedar')
+  assert.equal(see(s, 'sme').state, 'waiting')
+  assert.equal(see(s, 'sme').who, 'Grove Credit')
+  s = edit(edit(seed('late'), 'cedar', 'default', { reason: 'No reply' }), 'ops', 'writeoff')
+  assert.deepEqual([see(s, 'ops').state, see(s, 'ops').who], ['written', 'The owner'])
 })
-test('V05 a quote on hold is mentioned while another lender can still reply',()=>{
- let s=change(seed('review'),'cedar',{action:'offer',bps:900,reason:'Checked records'});s=change(s,'ops',{action:'access',user:'cedar',pause:true})
- assert.match(see(s,'sme').text,/Grove.*Cedar Finance is paused, so that quote is on hold/);assert.match(see(s,'ops').text,/Cedar Finance is paused, so its reply is on hold/)
+test('V05 a quote on hold is mentioned while another lender can still reply', () => {
+  let s = change(seed('review'), 'cedar', { action: 'offer', bps: 900, reason: 'Checked records' })
+  s = change(s, 'ops', { action: 'access', user: 'cedar', pause: true })
+  assert.match(see(s, 'sme').text, /Grove.*Cedar Finance is paused, so that quote is on hold/)
+  assert.match(see(s, 'ops').text, /Cedar Finance is paused, so its reply is on hold/)
 })
-test('V05 a lender with no review is not told that the order changed',()=>{
- const s=seed('offers');s.case.reviews=[];assert.equal(see(s,'cedar').state,'offers')
+test('V05 a lender with no review is not told that the order changed', () => {
+  const s = seed('offers')
+  s.case.reviews = []
+  assert.equal(see(s, 'cedar').state, 'offers')
 })

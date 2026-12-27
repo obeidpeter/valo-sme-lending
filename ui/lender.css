@@ -1,17 +1,76 @@
-.lend-note{display:block;font-size:14px;line-height:1.45;font-weight:400;color:var(--soft);white-space:normal}
-.lend-list{padding-block:18px}
-.lend-owed .facts{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.lend-wide .num{padding-left:10px}
-.lend-long .table{font-size:14px}.lend-long .table .num{padding-left:8px}
-@media(min-width:640px) and (max-width:720px){.lend-long{padding-inline:14px}.lend-long .table{font-size:13px}.lend-long .table .num{padding-left:5px}}
-@media(min-width:640px){.lend-list p:last-child{margin-left:auto}.lend-wide .typed{display:block;min-width:8.5em}}
-@media(max-width:639px){
-.table td:empty{display:none}
-.lend-wide .table td{flex-wrap:wrap;gap:0 16px}.table .lend-note{flex-basis:100%}
-.lend-wide .table td:last-child:not(.num){text-align:left}
-.lend-pair .table tr{display:flex;justify-content:space-between;gap:16px}
-.lend-pair tbody th[scope=row]{font-weight:400}
-.lend-pair .table th[scope=row],.lend-pair .table td{padding:0}
-.lend-pair .table .num{white-space:nowrap}
-.lend-pair .table td::before{content:none}
+.lend-note {
+  display: block;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  color: var(--soft);
+  white-space: normal;
+}
+.lend-list {
+  padding-block: 18px;
+}
+.lend-owed .facts {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.lend-wide .num {
+  padding-left: 10px;
+}
+.lend-long .table {
+  font-size: 14px;
+}
+.lend-long .table .num {
+  padding-left: 8px;
+}
+@media (min-width: 640px) and (max-width: 720px) {
+  .lend-long {
+    padding-inline: 14px;
+  }
+  .lend-long .table {
+    font-size: 13px;
+  }
+  .lend-long .table .num {
+    padding-left: 5px;
+  }
+}
+@media (min-width: 640px) {
+  .lend-list p:last-child {
+    margin-left: auto;
+  }
+  .lend-wide .typed {
+    display: block;
+    min-width: 8.5em;
+  }
+}
+@media (max-width: 639px) {
+  .table td:empty {
+    display: none;
+  }
+  .lend-wide .table td {
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .table .lend-note {
+    flex-basis: 100%;
+  }
+  .lend-wide .table td:last-child:not(.num) {
+    text-align: left;
+  }
+  .lend-pair .table tr {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .lend-pair tbody th[scope='row'] {
+    font-weight: 400;
+  }
+  .lend-pair .table th[scope='row'],
+  .lend-pair .table td {
+    padding: 0;
+  }
+  .lend-pair .table .num {
+    white-space: nowrap;
+  }
+  .lend-pair .table td::before {
+    content: none;
+  }
 }

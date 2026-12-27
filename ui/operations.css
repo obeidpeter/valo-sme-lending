@@ -1,21 +1,84 @@
 /* Operations: ticket steps, quoted messages and evidence rows. */
-.ops-check td{font-weight:600}
-.ops-wide p{overflow-wrap:anywhere}
-.ops-wide .num{white-space:nowrap}
-.ops-mid .table :is(th,td){vertical-align:middle;align-items:center}
-.ops-mid td::before{flex:none}
-.ops-post .field{align-content:start}
-.ops-said{padding-left:16px;border-left:3px solid var(--edge);overflow-wrap:anywhere}
-.ops-steps{list-style:none;padding:0;counter-reset:n}
-.ops-steps li{position:relative;counter-increment:n;padding:3px 0 18px 44px}
-.ops-steps li::before{content:counter(n);position:absolute;left:0;top:0;display:grid;place-items:center;width:30px;height:30px;border:1.5px solid var(--edge);border-radius:50%;font-size:14px;font-weight:600}
-.ops-steps .done::before{content:'✓';background:var(--emerald);color:#fff}
-.ops-steps .now::before{background:var(--pine);color:#fff}
-.ops-steps .now>*+*{margin-top:10px}
-@media(max-width:1159px){.two:has(>.ops-wide){grid-template-columns:minmax(0,1fr)}}
-@media(max-width:639px){
-.ops-check tr{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
-.ops-check .table th{font-weight:400;padding:0}
-.ops-check .table td::before{content:none}
+.ops-check td {
+  font-weight: 600;
 }
-.ops-check td.num{white-space:normal}
+.ops-wide p {
+  overflow-wrap: anywhere;
+}
+.ops-wide .num {
+  white-space: nowrap;
+}
+.ops-mid .table :is(th, td) {
+  vertical-align: middle;
+  align-items: center;
+}
+.ops-mid td::before {
+  flex: none;
+}
+.ops-post .field {
+  align-content: start;
+}
+.ops-said {
+  padding-left: 16px;
+  border-left: 3px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.ops-steps {
+  list-style: none;
+  padding: 0;
+  counter-reset: n;
+}
+.ops-steps li {
+  position: relative;
+  counter-increment: n;
+  padding: 3px 0 18px 44px;
+}
+.ops-steps li::before {
+  content: counter(n);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--edge);
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ops-steps .done::before {
+  content: '✓';
+  background: var(--emerald);
+  color: #fff;
+}
+.ops-steps .now::before {
+  background: var(--pine);
+  color: #fff;
+}
+.ops-steps .now > * + * {
+  margin-top: 10px;
+}
+@media (max-width: 1159px) {
+  .two:has(> .ops-wide) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  .ops-check tr {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .ops-check .table th {
+    font-weight: 400;
+    padding: 0;
+  }
+  .ops-check .table td::before {
+    content: none;
+  }
+}
+.ops-check td.num {
+  white-space: normal;
+}

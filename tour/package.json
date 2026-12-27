@@ -4,7 +4,9 @@
   "type": "module",
   "version": "1.0.0",
   "description": "Optional 3D view of one fictional stock order. One offline script, no network use.",
-  "engines": {"node": ">=22"},
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "bake": "node bake.mjs",
     "build": "node build.mjs"

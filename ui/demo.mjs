@@ -1,10 +1,10 @@
 // The browser demo. Every role is a persona on one saved example in this browser. It is not a security boundary.
 // The authenticated local edition uses local.mjs and never loads this file.
-import {users,seed,change,project,businesses} from '../engine.mjs'
-import {createStore,KEY,CLEARED,conflictText,blockedText} from './store.mjs'
-import {samples} from './guide.mjs'
-import {app,start,menus} from './app.mjs'
-import {btn,date,notice,link,ico} from './kit.mjs'
+import { users, seed, change, project, businesses } from '../engine.mjs'
+import { createStore, KEY, CLEARED, conflictText, blockedText } from './store.mjs'
+import { samples } from './guide.mjs'
+import { app, start, menus } from './app.mjs'
+import { btn, date, notice, link, ico } from './kit.mjs'
 import './landing.mjs'
 import './access.mjs'
 import './info.mjs'
@@ -12,126 +12,315 @@ import './owner.mjs'
 import './lender.mjs'
 import './treasury.mjs'
 import './operations.mjs'
-import {reading} from './library.mjs'
+import { reading } from './library.mjs'
 import './tour.mjs'
-import {portfolioView} from '../portfolio.mjs'
-const VISIT='valo-visit'
-const area=name=>{try{return globalThis[name]}catch{return {getItem(){throw Error()},setItem(){throw Error()},removeItem(){throw Error()}}}}
-const session=area('sessionStorage'),local=area('localStorage')
-let visit={role:null,slot:null}
-const now=()=>new Date().toISOString()
-const remember=()=>{try{session.setItem(VISIT,JSON.stringify(visit))}catch{}}
-const store=createStore({session,local,tell:x=>{if(x==='conflict')app.stale=true}})
-app.store=store;Object.defineProperty(app,'saving',{get:()=>store.status})
-const show=()=>visit.role&&store.has(visit.slot)?project(store.read(visit.slot),visit.role):{actor:null}
-const host={
-  async act(data,{as}={}){
-    const full=change(store.read(visit.slot),as||visit.role,data,now())
-    store.commit(visit.slot,full,now());app.forget()
+import { portfolioView } from '../portfolio.mjs'
+const VISIT = 'valo-visit'
+const area = name => {
+  try {
+    return globalThis[name]
+  } catch {
+    return {
+      getItem() {
+        throw Error()
+      },
+      setItem() {
+        throw Error()
+      },
+      removeItem() {
+        throw Error()
+      },
+    }
+  }
+}
+const session = area('sessionStorage'),
+  local = area('localStorage')
+let visit = { role: null, slot: null }
+const now = () => new Date().toISOString()
+const remember = () => {
+  try {
+    session.setItem(VISIT, JSON.stringify(visit))
+  } catch {}
+}
+const store = createStore({
+  session,
+  local,
+  tell: x => {
+    if (x === 'conflict') app.stale = true
+  },
+})
+app.store = store
+Object.defineProperty(app, 'saving', { get: () => store.status })
+const show = () =>
+  visit.role && store.has(visit.slot)
+    ? project(store.read(visit.slot), visit.role)
+    : { actor: null }
+const host = {
+  async act(data, { as } = {}) {
+    const full = change(store.read(visit.slot), as || visit.role, data, now())
+    store.commit(visit.slot, full, now())
+    app.forget()
     // Two tabs can save within the same few milliseconds. The one that was replaced must not report success.
-    if(store.remembered){
-      await new Promise(ok=>setTimeout(ok,50))
-      if(store.changed(visit.slot))throw Object.assign(Error(conflictText),{code:'conflict'})
+    if (store.remembered) {
+      await new Promise(ok => setTimeout(ok, 50))
+      if (store.changed(visit.slot)) throw Object.assign(Error(conflictText), { code: 'conflict' })
     }
     return show()
   },
-  reload(){
-    const made=()=>store.has(visit.slot)?[store.profile(visit.slot)?.stage,store.read(visit.slot).version]:[],was=made()
-    store.reload();const now=made(),s=show()
-    if(now[0]!==was[0]||now[1]<was[1])app.fresh() // Another tab loaded a sample again.
-    if(!s.actor)app.leave();return s
+  reload() {
+    const made = () =>
+        store.has(visit.slot)
+          ? [store.profile(visit.slot)?.stage, store.read(visit.slot).version]
+          : [],
+      was = made()
+    store.reload()
+    const now = made(),
+      s = show()
+    if (now[0] !== was[0] || now[1] < was[1]) app.fresh() // Another tab loaded a sample again.
+    if (!s.actor) app.leave()
+    return s
   },
-  data(name){return name==='facilities'?portfolioView(visit.role||'guest'):globalThis.VALO_DATA[name]}
+  data(name) {
+    return name === 'facilities' ? portfolioView(visit.role || 'guest') : globalThis.VALO_DATA[name]
+  },
 }
 // Opens a saved or new example as one persona. Access screens call this after their own checks.
-app.enter=async({slot='tour',role='sme',stage='offers',shop=businesses[0],profile=null,fresh=false,go=null}={})=>{
-  if(!fresh)store.reload() // Another tab may have saved a newer copy. Starting fresh never replaces one unseen.
-  if(fresh||!store.has(slot))store.create(slot,{full:seed(stage,shop),profile:{...profile,stage,shop:shop.name},at:now(),replace:fresh})
-  store.opened(slot,role)
-  if(fresh||slot!==visit.slot)app.fresh()
-  visit={role,slot};remember();app.stale=false;app.cache={};app.state=show()
-  app.go('app/'+(go||menus[role].home))
+app.enter = async ({
+  slot = 'tour',
+  role = 'sme',
+  stage = 'offers',
+  shop = businesses[0],
+  profile = null,
+  fresh = false,
+  go = null,
+} = {}) => {
+  if (!fresh) store.reload() // Another tab may have saved a newer copy. Starting fresh never replaces one unseen.
+  if (fresh || !store.has(slot))
+    store.create(slot, {
+      full: seed(stage, shop),
+      profile: { ...profile, stage, shop: shop.name },
+      at: now(),
+      replace: fresh,
+    })
+  store.opened(slot, role)
+  if (fresh || slot !== visit.slot) app.fresh()
+  visit = { role, slot }
+  remember()
+  app.stale = false
+  app.cache = {}
+  app.state = show()
+  app.go('app/' + (go || menus[role].home))
 }
-app.leave=()=>{store.leave();visit={role:null,slot:null};try{session.removeItem(VISIT)}catch{};app.state={actor:null};app.stale=false;app.cache={}}
-app.current=()=>({...visit,profile:visit.slot&&store.has(visit.slot)?store.profile(visit.slot):null})
-const changed=()=>{const p=store.profile(visit.slot);return store.read(visit.slot).version!==seed(p?.stage||'offers').version}
-const people=[['sme','store'],['cedar','cedar'],['grove','grove'],['fund','chart'],['ops','shield']]
-export const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example. It also lifts any access pause.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
-function controls(){
-  const s=app.state,m=s.stats||{},moves=m.outstanding>0&&!app.stale
-  app.popup('Demo controls',`<div class="stack controls">
-  <p class="small">One fictional case, five personas. Switching a persona changes the view in this browser. It never grants access to the authenticated local edition.</p>
-  <section><h3>Change role</h3><div class="roles">${people.map(([k,i])=>`<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k===visit.role}">${ico(i,20)}<span><b>${k==='sme'?'Ada, business owner':users[k].name}</b><small>${k===visit.role?'Open now':menus[k].label}</small></span></button>`).join('')}</div></section>
-  <section><h3>Load a sample</h3><p class="small">This replaces the example that is open now.</p><div class="chips">${Object.entries(samples).map(([k,l])=>`<button type="button" class="chip" data-act="sample:${k}" ${app.stale?'disabled':''}>${l}</button>`).join('')}</div></section>
-  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this example.${moves?'':' You can move it once a loan has been released and is still owed.'}</p><div class="chips">${[1,30,91].map(n=>`<button type="button" class="chip" data-act="advance:${n}" ${moves?'':'disabled'}>+ ${n} day${n>1?'s':''}</button>`).join('')}</div></section>
-  <section><h3>Saving</h3>${saving()}<details><summary>What survives a reset?${ico('plus',16)}</summary><div class="inner">${survives}</div></details></section>
-  <section><h3>Evidence and research</h3><div class="links">${[['lab','Cedar receipt replay'],['triage','Memo triage example'],['facilities','Three sample facilities'],['routes','Funding routes compared'],['decisions','Before any live pilot']].map(([k,l])=>link('#/app/'+k,l)).join('')}</div></section></div>`,{wide:true})
+app.leave = () => {
+  store.leave()
+  visit = { role: null, slot: null }
+  try {
+    session.removeItem(VISIT)
+  } catch {}
+  app.state = { actor: null }
+  app.stale = false
+  app.cache = {}
 }
-const saving=()=>app.stale==='cleared'?notice('Another tab cleared this example. Close this window, then reload the example to start again.','bad'):store.status==='blocked'?notice(blockedText,'bad')
-  :`<label class="check"><input type="checkbox" data-input="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small" role="status">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
-app.use({
-  views:{library:reading},
-  inputs:{
-    keep(el,ev){
-      if(ev.type==='input')return
-      try{store.remember(el.checked)}catch(e){return app.fail(e)}finally{el.checked=store.remembered}
-      // Coming from an older copy, only typed words stay. Untouched fields and confirmations follow the newest one.
-      const words=app.stale&&app.unsent()
-      app.stale=false;app.state=show();app.render({keep:!words}).then(()=>{if(words)app.retype(words)})
-      app.say(store.remembered?'Saved on this device':'No longer saved on this device')
-      el.closest('section').querySelector('.small').textContent=store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'
-    }
-  },
-  actions:{
-    controls,
-    persona(role){
-      if(app.stale&&app.stale!=='cleared'){
-        host.reload();app.stale=false // The next role opens the latest copy.
-        if(!store.has(visit.slot)){app.leave();app.close(false);app.say('This example is no longer saved on this device');return app.go('login')}
-      }
-      visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)
-    },
-    sample(stage){
-      if(!changed())return load(stage)
-      app.popup('Replace this example?',`<div class="stack">${notice('You have made changes to this example. Loading <b>'+samples[stage]+'</b> replaces them. This cannot be undone.','bad')}<div class="row">${btn('controls','Keep my example')}${btn('replace:'+stage,'Replace it',{kind:'danger'})}</div></div>`)
-    },
-    replace:load,
-    async advance(days){app.close(false);await app.act({action:'advance',days:Number(days)},{as:'ops',note:'Date moved forward'})},
-    signout(){const kept=store.remembered&&app.stale!=='cleared';if(app.stale==='cleared')store.reload();app.leave();app.close(false);app.go('');app.say(kept?'Signed out. Your example is saved on this device.':'Signed out. The example in this tab is gone.')}
-  }
+app.current = () => ({
+  ...visit,
+  profile: visit.slot && store.has(visit.slot) ? store.profile(visit.slot) : null,
 })
-async function load(stage){
-  const p=store.profile(visit.slot)||{},shop=businesses.find(b=>b.name===p.shop)||businesses[0]
-  store.create(visit.slot,{full:seed(stage,shop),profile:{...p,stage},at:now(),replace:true})
-  app.fresh();app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]);app.go('app/'+menus[visit.role].home)
+const changed = () => {
+  const p = store.profile(visit.slot)
+  return store.read(visit.slot).version !== seed(p?.stage || 'offers').version
 }
-const saved=/^(clear|login|register|data)$/ // Pages that say what is saved
-addEventListener('storage',ev=>{
-  if(ev.key!==KEY&&ev.key!==null)return
-  const view=app.route?.view,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
-  if(!visit.slot){
+const people = [
+  ['sme', 'store'],
+  ['cedar', 'cedar'],
+  ['grove', 'grove'],
+  ['fund', 'chart'],
+  ['ops', 'shield'],
+]
+export const survives =
+  '<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example. It also lifts any access pause.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
+function controls() {
+  const s = app.state,
+    m = s.stats || {},
+    moves = m.outstanding > 0 && !app.stale
+  app.popup(
+    'Demo controls',
+    `<div class="stack controls">
+  <p class="small">One fictional case, five personas. Switching a persona changes the view in this browser. It never grants access to the authenticated local edition.</p>
+  <section><h3>Change role</h3><div class="roles">${people.map(([k, i]) => `<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k === visit.role}">${ico(i, 20)}<span><b>${k === 'sme' ? 'Ada, business owner' : users[k].name}</b><small>${k === visit.role ? 'Open now' : menus[k].label}</small></span></button>`).join('')}</div></section>
+  <section><h3>Load a sample</h3><p class="small">This replaces the example that is open now.</p><div class="chips">${Object.entries(
+    samples,
+  )
+    .map(
+      ([k, l]) =>
+        `<button type="button" class="chip" data-act="sample:${k}" ${app.stale ? 'disabled' : ''}>${l}</button>`,
+    )
+    .join('')}</div></section>
+  <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this example.${moves ? '' : ' You can move it once a loan has been released and is still owed.'}</p><div class="chips">${[1, 30, 91].map(n => `<button type="button" class="chip" data-act="advance:${n}" ${moves ? '' : 'disabled'}>+ ${n} day${n > 1 ? 's' : ''}</button>`).join('')}</div></section>
+  <section><h3>Saving</h3>${saving()}<details><summary>What survives a reset?${ico('plus', 16)}</summary><div class="inner">${survives}</div></details></section>
+  <section><h3>Evidence and research</h3><div class="links">${[
+    ['lab', 'Cedar receipt replay'],
+    ['triage', 'Memo triage example'],
+    ['facilities', 'Three sample facilities'],
+    ['routes', 'Funding routes compared'],
+    ['decisions', 'Before any live pilot'],
+  ]
+    .map(([k, l]) => link('#/app/' + k, l))
+    .join('')}</div></section></div>`,
+    { wide: true },
+  )
+}
+const saving = () =>
+  app.stale === 'cleared'
+    ? notice(
+        'Another tab cleared this example. Close this window, then reload the example to start again.',
+        'bad',
+      )
+    : store.status === 'blocked'
+      ? notice(blockedText, 'bad')
+      : `<label class="check"><input type="checkbox" data-input="keep" ${store.remembered ? 'checked' : ''}><span>Remember this demo on this device</span></label><p class="small" role="status">${store.remembered ? 'Saved in this browser. Anyone who uses this browser profile can open it.' : 'This demo will close when you leave this tab.'}</p>`
+app.use({
+  views: { library: reading },
+  inputs: {
+    keep(el, ev) {
+      if (ev.type === 'input') return
+      try {
+        store.remember(el.checked)
+      } catch (e) {
+        return app.fail(e)
+      } finally {
+        el.checked = store.remembered
+      }
+      // Coming from an older copy, only typed words stay. Untouched fields and confirmations follow the newest one.
+      const words = app.stale && app.unsent()
+      app.stale = false
+      app.state = show()
+      app.render({ keep: !words }).then(() => {
+        if (words) app.retype(words)
+      })
+      app.say(store.remembered ? 'Saved on this device' : 'No longer saved on this device')
+      el.closest('section').querySelector('.small').textContent = store.remembered
+        ? 'Saved in this browser. Anyone who uses this browser profile can open it.'
+        : 'This demo will close when you leave this tab.'
+    },
+  },
+  actions: {
+    controls,
+    persona(role) {
+      if (app.stale && app.stale !== 'cleared') {
+        host.reload()
+        app.stale = false // The next role opens the latest copy.
+        if (!store.has(visit.slot)) {
+          app.leave()
+          app.close(false)
+          app.say('This example is no longer saved on this device')
+          return app.go('login')
+        }
+      }
+      visit.role = role
+      remember()
+      if (store.has(visit.slot)) store.opened(visit.slot, role)
+      app.cache = {}
+      app.state = show()
+      app.close(false)
+      app.say('Now viewing as ' + (role === 'sme' ? 'Ada, business owner' : users[role].name))
+      app.go('app/' + menus[role].home)
+    },
+    sample(stage) {
+      if (!changed()) return load(stage)
+      app.popup(
+        'Replace this example?',
+        `<div class="stack">${notice('You have made changes to this example. Loading <b>' + samples[stage] + '</b> replaces them. This cannot be undone.', 'bad')}<div class="row">${btn('controls', 'Keep my example')}${btn('replace:' + stage, 'Replace it', { kind: 'danger' })}</div></div>`,
+      )
+    },
+    replace: load,
+    async advance(days) {
+      app.close(false)
+      await app.act(
+        { action: 'advance', days: Number(days) },
+        { as: 'ops', note: 'Date moved forward' },
+      )
+    },
+    signout() {
+      const kept = store.remembered && app.stale !== 'cleared'
+      if (app.stale === 'cleared') store.reload()
+      app.leave()
+      app.close(false)
+      app.go('')
+      app.say(
+        kept
+          ? 'Signed out. Your example is saved on this device.'
+          : 'Signed out. The example in this tab is gone.',
+      )
+    },
+  },
+})
+async function load(stage) {
+  const p = store.profile(visit.slot) || {},
+    shop = businesses.find(b => b.name === p.shop) || businesses[0]
+  store.create(visit.slot, {
+    full: seed(stage, shop),
+    profile: { ...p, stage },
+    at: now(),
+    replace: true,
+  })
+  app.fresh()
+  app.cache = {}
+  app.state = show()
+  app.close(false)
+  app.say('Loaded: ' + samples[stage])
+  app.go('app/' + menus[visit.role].home)
+}
+const saved = /^(clear|login|register|data)$/ // Pages that say what is saved
+addEventListener('storage', ev => {
+  if (ev.key !== KEY && ev.key !== null) return
+  const view = app.route?.view,
+    cleared = ev.key === null || ev.newValue === CLEARED || ev.oldValue === CLEARED
+  if (!visit.slot) {
     // With an older copy in hand, keep it. Start fresh then still refuses to replace a decision this page never showed.
-    if(view==='clear'||cleared||ev.newValue===null||!store.list().length)store.reload()
+    if (view === 'clear' || cleared || ev.newValue === null || !store.list().length) store.reload()
     // These pages say what is saved, so they follow at once. Choices already made on them stay.
-    return saved.test(view)?app.render({keep:true}):undefined
+    return saved.test(view) ? app.render({ keep: true }) : undefined
   }
-  const was=store.status
-  if(store.changed(visit.slot,cleared)&&cleared){app.stale='cleared';app.close(false)}
+  const was = store.status
+  if (store.changed(visit.slot, cleared) && cleared) {
+    app.stale = 'cleared'
+    app.close(false)
+  }
   // A lender whose access has ended loses the file at once, as on the local server. Everyone else keeps a read-only page and any unsent words.
-  const latest=app.stale&&!cleared&&menus[visit.role].label==='Lender'&&app.state.case&&store.latest(visit.slot)
-  if(latest&&!project(latest,visit.role).case){
-    store.reload();app.stale=false;app.cache={};app.state=show();app.close(false)
-    if(view!=='app')return saved.test(view)?app.render({keep:true}):undefined
+  const latest =
+    app.stale &&
+    !cleared &&
+    menus[visit.role].label === 'Lender' &&
+    app.state.case &&
+    store.latest(visit.slot)
+  if (latest && !project(latest, visit.role).case) {
+    store.reload()
+    app.stale = false
+    app.cache = {}
+    app.state = show()
+    app.close(false)
+    if (view !== 'app') return saved.test(view) ? app.render({ keep: true }) : undefined
     app.say('Another tab changed this example. This file is no longer open to you.')
-    return app.render({moved:true})
+    return app.render({ moved: true })
   }
-  if(app.stale==='cleared'&&saved.test(view))host.reload() // Nothing is left to return to, so these pages must not offer it.
-  if(saved.test(view)||(app.stale||store.status!==was)&&view==='app')app.render({keep:true})
+  if (app.stale === 'cleared' && saved.test(view)) host.reload() // Nothing is left to return to, so these pages must not offer it.
+  if (saved.test(view) || ((app.stale || store.status !== was) && view === 'app'))
+    app.render({ keep: true })
 })
 // A page brought back by the Back button may hold an older copy.
-addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
-globalThis.VALO_ART??={}
-for(const i of document.querySelectorAll('#root img[data-art]'))globalThis.VALO_ART[i.dataset.art]=i.src
-try{const v=JSON.parse(session.getItem(VISIT));if(v&&Object.hasOwn(users,v.role)&&store.has(v.slot))visit=v}catch{}
-try{app.state=show()}catch{visit={role:null,slot:null}} // A damaged example never stops the demo from opening.
-start({edition:'demo',host,prerendered:!!document.querySelector('#root main')})
+addEventListener('pageshow', ev => {
+  if (ev.persisted) location.reload()
+})
+globalThis.VALO_ART ??= {}
+for (const i of document.querySelectorAll('#root img[data-art]'))
+  globalThis.VALO_ART[i.dataset.art] = i.src
+try {
+  const v = JSON.parse(session.getItem(VISIT))
+  if (v && Object.hasOwn(users, v.role) && store.has(v.slot)) visit = v
+} catch {}
+try {
+  app.state = show()
+} catch {
+  visit = { role: null, slot: null }
+} // A damaged example never stops the demo from opening.
+start({ edition: 'demo', host, prerendered: !!document.querySelector('#root main') })
