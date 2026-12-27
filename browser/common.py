@@ -34,13 +34,29 @@ class Suite:
 
     def done(self):
         print(f"{self.name}: {self.passed} passed, {len(self.failed)} failed", flush=True)
+        # On GitHub, a suite that is run on its own leaves its failures as notes on the run.
+        if getenv("GITHUB_ACTIONS") == "true" and not getenv("VALO_RUNNER"):
+            for label in self.failed[:8]:
+                print(f"::error title={self.name}::{label.replace('%', '%25')[:900]}", flush=True)
         sys.exit(1 if self.failed else 0)
 
 
 @contextmanager
 def chromium():
+    with engine("chromium") as b:
+        yield b
+
+
+@contextmanager
+def engine(name):
+    """name: chromium, firefox or webkit. Only Chromium takes CHROME_BIN and the sandbox switch."""
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=getenv("CHROME_BIN") or None, args=["--no-sandbox"])
+        options = (
+            {"executable_path": getenv("CHROME_BIN") or None, "args": ["--no-sandbox"]}
+            if name == "chromium"
+            else {}
+        )
+        b = getattr(p, name).launch(**options)
         try:
             yield b
         finally:

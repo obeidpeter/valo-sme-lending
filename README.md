@@ -83,18 +83,23 @@ The affordability rule is not a probability of default. A person makes every dec
 
 ## Check it
 
-Requires Node.js 24. The browser checks also need Python 3.10+, Playwright for Python with Chromium, and axe-core 4.10.3. These are for testing only.
+Opening the demo or starting the local edition needs no install. Building and checking them does: Node.js 24 with `npm ci`, and for the browser checks Python 3.10+ with the two commands below.
 
+    npm ci
+    python3 -m pip install -r requirements-dev.txt
+    python3 -m playwright install chromium
+
+Then:
+
+    npm run lint
     node --test
     node bundle.mjs
     node ethereum/run.mjs
     python3 browser/run.py
 
-`CHROME_BIN` points to a Chromium executable and `AXE_JS` to `axe.min.js`. `browser/run.py loading` runs one suite. Recorded results are in `qa/`.
+`npm run lint` checks formatting, lint rules and types. `node --test` runs the rules and confirms that `Valo-Demo.html` matches the sources. `node bundle.mjs` rebuilds that file. `browser/run.py loading` runs one suite. `CHROME_BIN` names a Chromium to use instead of the one Playwright installs. `VALO_ENGINE=firefox python3 browser/test_engines.py` runs the core journey in Firefox, and `webkit` in the engine behind Safari. Recorded results are in `qa/`.
 
-    python3 -m pip install playwright
-    python3 -m playwright install chromium
-    npm install --no-save --package-lock=false --ignore-scripts axe-core@4.10.3
+GitHub runs all of this on every pull request: see `.github/workflows/checks.yml`.
 
 ## What has not been shown
 

@@ -1,5 +1,6 @@
-"""Builds the demo and runs every browser suite. Usage: CHROME_BIN=… AXE_JS=… python3 browser/run.py [suite …]
-Suites run three at a time. The loading suite runs alone, because other work would distort its timings."""
+"""Builds the demo and runs every browser suite. Usage: python3 browser/run.py [suite …]
+Suites run three at a time. The loading suite runs alone, because other work would distort its timings.
+CHROME_BIN names a Chromium to use instead of Playwright's own. VALO_LOGS names a folder for each suite's output."""
 
 import os
 import subprocess
@@ -13,6 +14,19 @@ here = Path(__file__).resolve().parent
 root = here.parent
 logs = Path(os.getenv("VALO_LOGS")) if os.getenv("VALO_LOGS") else None
 names = sys.argv[1:] or sorted(p.stem[5:] for p in here.glob("test_*.py"))
+# axe-core arrives with npm ci. AXE_JS can name another copy.
+axe = root / "node_modules/axe-core/axe.min.js"
+if not os.getenv("AXE_JS") and axe.exists():
+    os.environ["AXE_JS"] = str(axe)
+# On GitHub a failed check also becomes a note on the run, so it can be read without opening the log.
+github = os.getenv("GITHUB_ACTIONS") == "true"
+
+
+def note(title, line):
+    safe = line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::error title={title.replace(',', ' ').replace(':', ' ')}::{safe[:900]}", flush=True)
+
+
 with TemporaryDirectory() as tmp:
     demo = Path(tmp) / "Valo-Demo.html"
     subprocess.run(["node", "bundle.mjs", str(demo)], cwd=root, check=True)
@@ -25,7 +39,7 @@ with TemporaryDirectory() as tmp:
         began = time.time()
         r = subprocess.run(
             [sys.executable, str(here / f"test_{name.split('@')[0]}.py")],
-            env={**os.environ, "VALO_DEMO": str(demo), **extra},
+            env={**os.environ, "VALO_DEMO": str(demo), "VALO_RUNNER": "1", **extra},
             capture_output=True,
             text=True,
         )
@@ -42,6 +56,9 @@ with TemporaryDirectory() as tmp:
             sep="\n     " if bad else "",
             flush=True,
         )
+        if github:
+            for line in bad[:6]:
+                note("Browser suite " + name, line)
         return r.returncode
 
     jobs = [(n, {}) for n in names if n not in ("loading", "accessibility")]
