@@ -20,6 +20,8 @@ The [loan servicing guide](docs/Pilot-servicing.md) covers the lender portfolio,
 
 Start with the [pilot readiness checklist and monitoring runbook](docs/Pilot-readiness.md) before staging the service. Follow the [Linux deployment](docs/Pilot-deployment.md), [operator access](docs/Pilot-access.md) and [encrypted backup and recovery](docs/Pilot-recovery.md) guides for a private rehearsal. A technical pass does not authorise live lending.
 
+Follow the [private staging acceptance test](docs/Pilot-acceptance.md) to check the complete lending journey and reconcile the figures across accounts.
+
 **Use fictional details and sample documents only.** PostgreSQL saves the scans, agreements and review history. No money moves. The offline demo and local SQLite edition below remain separate. Their sample passwords and invitation do not grant pilot access.
 
 ## Try the offline demo
