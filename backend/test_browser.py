@@ -34,8 +34,8 @@ def statement_summary():
 
 def screenshot(page, name):
     folder = os.getenv("PILOT_SCREENSHOTS")
+    page.evaluate("document.fonts.ready")
     if folder:
-        page.evaluate("document.fonts.ready")
         page.screenshot(path=Path(folder) / (name + ".png"), full_page=True)
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
@@ -74,7 +74,7 @@ def onboard_lender(page, choice, name):
     login(page, choice)
     expect(page.locator("h1")).to_have_text("Set up your lender profile")
     if choice == "Lender":
-        screenshot(page, "lender-profile")
+        check_workspace(page, "lender-profile")
     page.get_by_label("Display name").fill(name)
     page.get_by_label("Institution name").fill("Pilot Bank")
     page.get_by_role("checkbox").check()
@@ -89,6 +89,8 @@ def fixture_command(fixture, shop, command):
 
 def application(page, purpose, retry=False):
     page.get_by_role("link", name="New application").click()
+    expect(page.get_by_label("Amount in naira")).to_be_visible()
+    check_workspace(page, "new-application")
     page.get_by_label("Amount in naira").fill("250,000.50")
     page.get_by_label("What will you buy?").fill(purpose)
     button(page, "Submit application")
@@ -142,7 +144,7 @@ def review(lender, kind, reason=None):
         card.get_by_label("Reason for rejection").fill(reason)
     card.get_by_role("checkbox").check()
     if reason:
-        screenshot(lender, "lender-review")
+        check_workspace(lender, "lender-review")
     button(card, "Save review")
     expect(card).to_contain_text("Needs changes" if reason else "Verified")
 
@@ -162,7 +164,7 @@ def verify_documents(owner, lender):
     owner.get_by_label("Role in the business").select_option("owner")
     owner.get_by_label("ID type").select_option("passport")
     owner.get_by_role("checkbox").check()
-    screenshot(owner, "owner-verification")
+    check_workspace(owner, "owner-verification")
     button(owner, "Save verification details")
     upload(owner, "registration", "Registration · RC123456")
     upload(owner, "identity", "Sample owner · Passport")
@@ -175,7 +177,7 @@ def verify_documents(owner, lender):
     expect(owner.get_by_role("button", name="Save review")).to_have_count(0)
     button(invoice, "Close document")
     expect(invoice.locator("img")).to_have_count(0)
-    screenshot(owner, "owner-documents")
+    check_workspace(owner, "owner-documents")
 
     lender.get_by_role("link", name="Application documents").click()
     expect(lender.get_by_text("RC123456", exact=True)).to_be_visible()
@@ -191,7 +193,7 @@ def verify_documents(owner, lender):
 
     owner.reload()
     expect(owner.locator('article[data-kind="address"]')).to_contain_text(reason)
-    screenshot(owner, "owner-correction")
+    check_workspace(owner, "owner-correction")
     with owner.context.new_page() as overview:
         overview.goto(owner.url.split("/loans/")[0])
         expect(overview.get_by_text("Replace the documents marked for changes")).to_be_visible()
@@ -214,7 +216,7 @@ def verify_documents(owner, lender):
     lender.get_by_role("link", name="Application documents").click()
     review(lender, "address")
     expect(lender.get_by_text("5 of 5 documents verified")).to_be_visible()
-    screenshot(lender, "verified-documents")
+    check_workspace(lender, "verified-documents")
     lender.get_by_role("link", name="Back to application").click()
 
 
@@ -227,7 +229,7 @@ def underwrite(lender):
         expect(lender.locator(".stress-line.binding")).to_contain_text(gap)
         lender.get_by_label("Underwriting rationale").fill(rationale)
         lender.get_by_role("checkbox").check()
-        screenshot(lender, shot)
+        check_workspace(lender, shot)
         button(lender, "Save assessment")
         expect(lender.get_by_role("button", name="Revise assessment")).to_be_visible()
         expect(lender.locator("main")).to_contain_text(rationale)
@@ -260,9 +262,9 @@ def underwrite(lender):
     assess("9", "Watch risk", "₦90,833.52", "₦1,166.48", RATIONALE, "credit-preview")
     lender.get_by_text("Earlier assessments (1)").click()
     expect(lender.get_by_text(first_note, exact=True)).to_be_visible()
-    screenshot(lender, "credit-complete")
+    check_workspace(lender, "credit-complete")
     lender.set_viewport_size({"width": 1360, "height": 850})
-    screenshot(lender, "credit-desktop")
+    check_workspace(lender, "credit-desktop")
     lender.set_viewport_size({"width": 390, "height": 850})
     lender.get_by_role("link", name="Back to application").click()
 
@@ -300,7 +302,7 @@ def pilot_controls(lender, fixture, shop):
             check_workspace(lender, "pilot-administration")
         lender_page(lender, "Operations")
         if paused:
-            screenshot(lender, "lender-operations-mobile")
+            check_workspace(lender, "lender-operations-mobile")
         lender.get_by_role("link", name="Buy cartons").click()
         expect(lender.locator("h1")).to_have_text("₦250,000.50")
         if paused:
@@ -371,7 +373,7 @@ def fund(owner, lender, checker, fixture, shop):
     check_invoice(lender)
     lender.get_by_label("Supplier name").fill("Cedar Supplies")
     lender.get_by_label("Invoice reference").fill("INV-0042")
-    screenshot(lender, "issue-offer")
+    check_workspace(lender, "issue-offer")
     confirm_action(lender, "issue", "Issue offer")
     expect(lender.get_by_text("Offer issued", exact=True).first).to_be_visible()
     expect(funding_form(lender, "accept")).to_have_count(0)
@@ -383,7 +385,7 @@ def fund(owner, lender, checker, fixture, shop):
     for value in ["Cedar Supplies", "INV-0042", "₦272,500.55", "₦90,833.52", "₦90,833.51"]:
         expect(owner.locator("main")).to_contain_text(value)
     expect(owner.locator("main")).not_to_contain_text(RATIONALE)
-    screenshot(owner, "sme-offer")
+    check_workspace(owner, "sme-offer")
     draft = agreement(owner)
     confirm_action(owner, "accept", "Accept offer")
     expect(funding_form(owner, "sign")).to_be_visible()
@@ -398,7 +400,7 @@ def fund(owner, lender, checker, fixture, shop):
     expect(funding_form(owner, "sign").get_by_role("alert")).to_be_visible()
     button(owner, "Refresh")
     owner.get_by_label("Representative name").fill("Sample owner")
-    screenshot(owner, "sme-agreement")
+    check_workspace(owner, "sme-agreement")
     confirm_action(owner, "sign", "Sign agreement")
     expect(owner.get_by_text("Agreement signed", exact=True).first).to_be_visible()
     expect(funding_form(owner, "prepare")).to_have_count(0)
@@ -425,7 +427,7 @@ def fund(owner, lender, checker, fixture, shop):
     expect(funding_form(checker, "disburse").get_by_role("alert")).to_contain_text("invoice")
     button(checker, "Refresh")
     check_invoice(checker)
-    screenshot(checker, "release-review")
+    check_workspace(checker, "release-review")
 
     # Simulate a lost acknowledgement after the server commits the release.
     def lose_receipt(route):
@@ -444,7 +446,7 @@ def fund(owner, lender, checker, fixture, shop):
     reference = receipt.inner_text()
     expect(checker.locator(".pilot-history li")).to_have_count(5)
     expect(checker.locator("main")).to_contain_text("No money moved.")
-    screenshot(checker, "release-receipt")
+    check_workspace(checker, "release-receipt")
 
     for page in (owner, lender, checker):
         page.reload()
@@ -453,7 +455,7 @@ def fund(owner, lender, checker, fixture, shop):
         expect(page.locator('form[data-form^="funding-"]')).to_have_count(0)
         assert agreement(page) == signed
         if page == owner:
-            screenshot(owner, "sme-receipt")
+            check_workspace(owner, "sme-receipt")
         page.get_by_role("link", name="Back to application").click()
         expect(page.get_by_text("Disbursed", exact=True).first).to_be_visible()
 
@@ -490,12 +492,24 @@ def match_payment(checker, reference, amount, received, *, mismatch=False):
         button(form, "Reconcile payment")
         expect(form.get_by_role("alert")).to_be_visible()
         balance(checker, "₦272,500.55")
-        screenshot(checker, "servicing-mismatch")
+        check_workspace(checker, "servicing-mismatch")
     figure.fill(amount)
     button(form, "Reconcile payment")
     payment = checker.locator("article[data-payment]").filter(has_text=reference)
     expect(payment).to_contain_text("Reconciled")
     return payment
+
+
+def search_by_id(page, loan):
+    url = loan.get_attribute("href")
+    search = page.get_by_label("Search", exact=True)
+    search.fill("missing loan")
+    expect(loan).to_have_count(0)
+    search.fill(url.split("/loans/")[1].split("/")[0].upper())
+    expect(loan).to_be_visible()
+    search.fill(url.split("/smes/")[1].split("/")[0])
+    expect(loan).to_be_visible()
+    search.clear()
 
 
 def portfolio(page, mode, shot):
@@ -506,12 +520,16 @@ def portfolio(page, mode, shot):
     expect(page.get_by_text("No loans match this filter.")).to_be_visible()
     filters.select_option("repaid" if mode == "review" else "review")
     expect(page.get_by_text("No loans match this filter.")).to_be_visible()
+    button(page, "Clear filters")
+    expect(filters).to_have_value("all")
+    expect(page.get_by_label("Search", exact=True)).to_be_focused()
     filters.select_option(mode)
     loan = page.get_by_role("link", name="Buy cartons")
     expect(loan).to_be_visible()
     expect(loan).to_contain_text("1 awaiting review" if mode == "review" else "Paid in full")
     expect(page.get_by_text("Restock rice & spices")).to_have_count(0)
-    screenshot(page, shot)
+    search_by_id(page, loan)
+    check_workspace(page, shot)
     loan.click()
     expect(page.locator("h1")).to_have_text("Loan servicing")
 
@@ -523,6 +541,7 @@ def promise_payment(lender, today, note):
     loan = lender.get_by_role("link", name="Buy cartons")
     expect(loan).to_have_count(0)
     cases.select_option("unassigned")
+    search_by_id(lender, loan)
     loan.click()
     expect(lender.locator("h1")).to_have_text("Collections case")
     expect(lender.locator("main")).to_contain_text(note)
@@ -648,7 +667,7 @@ def service_loan(owner, lender, checker, fixture, shop):
     follow.get_by_role("checkbox").check()
     button(follow, "Save follow-up")
     expect(lender.get_by_text(note, exact=True)).to_be_visible()
-    screenshot(lender, "servicing-arrears")
+    check_workspace(lender, "servicing-arrears")
     promise_payment(lender, today, note)
     record_payment(lender, first, "40000.25", today.isoformat())
     balance(lender, "₦272,500.55")
@@ -681,7 +700,22 @@ def service_loan(owner, lender, checker, fixture, shop):
     period = checker.get_by_role("row").filter(has_text="Month to date")
     expect(period).to_contain_text("₦250,000.50")
     expect(period).to_contain_text("₦90,833.52")
+    chart = checker.locator(".balance-chart")
+    expect(chart.get_by_role("link")).to_have_count(6)
+    chart.get_by_role("link").last.click()
+    expect(checker.locator("h1")).to_have_text("Financial reports")
+    expect(checker.get_by_label("From", exact=True)).to_have_value(today.replace(day=1).isoformat())
+    expect(checker.get_by_label("To", exact=True)).to_have_value(today.isoformat())
+    lender_page(checker, "Operations")
+    checker.get_by_role("link", name="Collections due (0)").click()
+    expect(checker.get_by_label("Show cases")).to_have_value("due")
+    expect(checker.locator("#desk-empty")).to_be_visible()
+    button(checker, "Clear filters")
+    expect(checker.get_by_label("Show cases")).to_have_value("all")
+    expect(checker.get_by_role("link", name="Buy cartons")).to_be_visible()
+    lender_page(checker, "Operations")
     checker.get_by_label("Stage", exact=True).select_option("reconciliation")
+    search_by_id(checker, checker.get_by_role("link", name="Buy cartons"))
     check_workspace(checker, "lender-operations")
     checker.get_by_role("link", name="Buy cartons").click()
     expect(checker.get_by_text("Pending review", exact=True).first).to_be_visible()
@@ -696,7 +730,7 @@ def service_loan(owner, lender, checker, fixture, shop):
     expect(payment).to_contain_text("₦32,500.23")
     balance(checker, "₦232,500.30")
     expect(checker.locator("main")).to_contain_text("₦50,833.27 in arrears")
-    screenshot(checker, "servicing-allocation")
+    check_workspace(checker, "servicing-allocation")
 
     # A stale tab cannot save an old statement, even before refreshing.
     button(owner, "Download statement")
@@ -719,7 +753,7 @@ def service_loan(owner, lender, checker, fixture, shop):
     expect(owner.locator("main")).to_contain_text(first)
     expect(owner.locator("main")).not_to_contain_text(note)
     expect(owner.locator("main")).not_to_contain_text(RATIONALE)
-    screenshot(owner, "servicing-sme")
+    check_workspace(owner, "servicing-sme")
     assert check_statement(owner, first, note) == check_statement(lender, first, note)
     with owner.context.new_page() as overview:
         overview.goto(owner.url.split("/loans/")[0])
@@ -748,7 +782,7 @@ def service_loan(owner, lender, checker, fixture, shop):
         if page == owner:
             expect(page.locator("main")).not_to_contain_text(note)
             expect(page.locator('form[data-form^="servicing-"]')).to_have_count(0)
-            screenshot(page, "servicing-repaid")
+            check_workspace(page, "servicing-repaid")
         page.get_by_role("link", name="Back to application").click()
         expect(page.get_by_text("Disbursed", exact=True).first).to_be_visible()
         expect(page.get_by_text("Repaid", exact=True)).to_be_visible()
@@ -767,7 +801,7 @@ def journey(browser, fixture, origin):
         return page
 
     owner = window(1360)
-    screenshot(owner, "login")
+    check_workspace(owner, "login")
     for choice, message in [
         ("Cancel", "Sign-in cancelled"),
         ("No MFA", "Lenders need multi-factor authentication"),
@@ -781,12 +815,14 @@ def journey(browser, fixture, origin):
     expect(owner.locator("h1")).to_have_text("Set up your SME profile")
     assert owner.context.cookies(origin)[0]["httpOnly"]
     assert not owner.evaluate("document.cookie || localStorage.length || sessionStorage.length")
-    screenshot(owner, "owner-profile")
+    check_workspace(owner, "owner-profile")
     owner.get_by_label("Display name").fill("Sample owner")
     owner.get_by_role("checkbox").check()
     button(owner, "Continue")
     expect(owner.locator("h1")).to_have_text("Add your first business")
     owner.reload()
+    expect(owner.get_by_label("Business name")).to_be_visible()
+    check_workspace(owner, "add-business")
     owner.get_by_label("Business name").fill("Palm & Co")
     button(owner, "Add business")
     expect(owner.locator("h1")).to_have_text("Palm & Co")
@@ -796,7 +832,7 @@ def journey(browser, fixture, origin):
     application(owner, "Restock rice & spices", retry=True)
     owner.get_by_role("link", name="All applications").click()
     expect(owner.get_by_role("heading", name="Applications (1)")).to_be_visible()
-    screenshot(owner, "owner-applications")
+    check_workspace(owner, "owner-applications")
     owner.get_by_role("link", name="Add another business").click()
     owner.get_by_label("Business name").fill("Second shop")
     button(owner, "Add business")
@@ -814,13 +850,13 @@ def journey(browser, fixture, origin):
     expect(lender.locator("h1")).to_have_text("Palm & Co")
     expect(lender.locator("option")).to_have_count(1)
     expect(lender.get_by_text("New application")).to_have_count(0)
-    screenshot(lender, "assigned-business")
+    check_workspace(lender, "assigned-business")
     lender.get_by_role("link", name="Restock rice").click()
     button(lender, "Start review")
     lender.get_by_label("Decision", exact=True).select_option("declined")
     lender.get_by_label("Reason for declining").fill("Please revise the stock estimate.")
     lender.get_by_role("checkbox").check()
-    screenshot(lender, "lender-decision")
+    check_workspace(lender, "lender-decision")
     button(lender, "Record decision")
     expect(lender.get_by_text("Declined").first).to_be_visible()
 
@@ -852,7 +888,7 @@ def journey(browser, fixture, origin):
     expect(owner.get_by_role("link", name="Credit assessment")).to_have_count(0)
     expect(owner.locator("main")).not_to_contain_text(RATIONALE)
     expect(owner.locator("main")).not_to_contain_text(PAUSE_REASON)
-    screenshot(owner, "decision-history")
+    check_workspace(owner, "decision-history")
     owner.get_by_role("link", name="Application documents").click()
     expect(owner.get_by_text("5 of 5 documents verified")).to_be_visible()
     expect(owner.locator("input[type=file]")).to_have_count(0)

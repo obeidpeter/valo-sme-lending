@@ -24,6 +24,7 @@ function render(html) {
   root.innerHTML = html
   const caseForm = root.querySelector('[data-form="case"]')
   if (caseForm) caseFields(caseForm)
+  if (root.querySelector('#desk-empty')) filterDesk(root)
   root.removeAttribute('aria-busy')
   const heading = root.querySelector('h1')
   // Keep names and amounts out of browser history and tab titles.
@@ -190,10 +191,14 @@ async function load(focusKind = '', savedAction = '') {
     }
     if (!account.profile) return show(view.profile(account))
     const owner = account.role === 'owner'
-    if (!owner && ['#/operations', '#/collections'].includes(location.hash)) {
+    const desk = location.hash
+    if (!owner && ['#/operations', '#/collections', '#/collections?due'].includes(desk)) {
       const snapshot = await api('operations', account)
-      const display = location.hash === '#/operations' ? operationsPage : collectionsPage
-      return show(view.workspace(account, display(snapshot)))
+      const display =
+        desk === '#/operations'
+          ? operationsPage(snapshot)
+          : collectionsPage(snapshot, desk.endsWith('?due'))
+      return show(view.workspace(account, display))
     }
     if (!owner && location.hash.split('?')[0] === '#/reports') {
       const [financial, businesses] = await Promise.all([
@@ -427,7 +432,11 @@ document.addEventListener('change', event => {
   const target = event.target
   if (!(target instanceof HTMLSelectElement)) return
   if (target.name === 'caseAction') caseFields(target.form)
-  if (target.name === 'category') filterDesk(root)
+  if (target.name === 'category') {
+    if (location.hash.startsWith('#/collections'))
+      route(target.value === 'due' ? '#/collections?due' : '#/collections')
+    filterDesk(root)
+  }
   if (target.name === 'applicationStage') view.filterApplications(root)
   if (target.name === 'sme') location.hash = '#/smes/' + target.value
   if (target.name === 'portfolio') filterPortfolio(root)
@@ -477,22 +486,26 @@ async function exportFile(button, action) {
   }
 }
 
+function resetFilters(name, filter) {
+  const input = root.querySelector('input[name="' + name + '"]')
+  const stage = root.querySelector('select[name="' + filter + '"]')
+  if (input instanceof HTMLInputElement && stage instanceof HTMLSelectElement) {
+    input.value = ''
+    stage.value = 'all'
+    stage.dispatchEvent(new Event('change', { bubbles: true }))
+    input.focus()
+  }
+}
+
 document.addEventListener('click', async event => {
   if (!(event.target instanceof Element)) return
   const control = event.target.closest('[data-act]')
   const action = control?.getAttribute('data-act')
   if (!action) return
   event.preventDefault()
-  if (action === 'clear-applications') {
-    const input = root.querySelector('input[name="findApplication"]')
-    const stage = root.querySelector('select[name="applicationStage"]')
-    if (input instanceof HTMLInputElement && stage instanceof HTMLSelectElement) {
-      input.value = ''
-      stage.value = 'all'
-      view.filterApplications(root)
-      input.focus()
-    }
-  }
+  if (action === 'clear-applications') resetFilters('findApplication', 'applicationStage')
+  if (action === 'clear-portfolio') resetFilters('findLoan', 'portfolio')
+  if (action === 'clear-desk') resetFilters('deskQuery', 'category')
   if (action === 'skip') root.querySelector('h1')?.focus()
   if (action === 'exposure') document.getElementById('exposure')?.focus()
   if (action === 'refresh') await load()

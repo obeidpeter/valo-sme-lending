@@ -47,7 +47,7 @@ function portfolioRow(loan) {
     ? `<p class="loss">${amount(loan.overdueKobo)} · ${days(loan.daysPastDue)} late</p>`
     : `<p>${upcoming}</p>`
   return `<a href="${href}" class="portfolio-loan" data-status="${loan.status}"
-    data-review="${loan.reviewCount}" data-follow="${loan.needsFollowUp}">
+    data-ids="${loan.smeId} ${loan.loanId}" data-review="${loan.reviewCount}" data-follow="${loan.needsFollowUp}">
     <div><b>${esc(loan.name)}</b><p class="small">${esc(loan.purpose)} · ${loan.loanId.slice(0, 8)}</p></div>
     <div><p class="small">Outstanding</p><b>${amount(loan.outstandingKobo)}</b></div>
     <div><p class="small">${overdue ? 'Arrears' : loan.nextDueDate ? 'Next payment' : 'Repayment'}</p>${due}</div>
@@ -97,9 +97,10 @@ export function portfolioPage(loans) {
       field('Search', 'findLoan', '', {
         type: 'search',
         required: false,
-        attrs: 'autocomplete="off" placeholder="Business or purpose"',
+        attrs: 'autocomplete="off" placeholder="Business, purpose or ID"',
       }) +
       filters +
+      act('clear-portfolio', 'Clear filters', 'x') +
       '</div>',
   )
   const rank = loan =>
@@ -131,7 +132,8 @@ export function filterPortfolio(root) {
       status === selected ||
       (selected === 'review' && Number(review) > 0) ||
       (selected === 'follow' && follow === 'true')
-    row.hidden = !include || !row.firstElementChild.textContent.toLowerCase().includes(query)
+    const content = row.dataset.ids + ' ' + row.firstElementChild.textContent
+    row.hidden = !include || !content.toLowerCase().includes(query)
     if (!row.hidden) count++
   }
   root.querySelector('#portfolio-count').textContent = '(' + count + ')'

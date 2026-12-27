@@ -57,7 +57,8 @@ function caseRow(item) {
   ]
     .filter(Boolean)
     .join(' ')
-  return `<a class="desk-task" data-category="${categories}" href="#/smes/${smeId}/loans/${loanId}/collections">
+  return `<a class="desk-task" data-category="${categories}" data-ids="${smeId} ${loanId}"
+    href="#/smes/${smeId}/loans/${loanId}/collections">
     <div><b>${esc(name)}</b><p class="small">${esc(purpose)} · ${loanId.slice(0, 8)}</p>
     <p class="small">${assigned(item)}</p></div>
     <div><b class="loss">${amount(overdueKobo)} · ${late(daysPastDue)}</b>
@@ -68,7 +69,7 @@ function caseRow(item) {
     ${ico('arrow')}</a>`
 }
 
-export function collectionsPage({ asOf, cases, totals }) {
+export function collectionsPage({ asOf, cases, totals }, dueOnly = false) {
   const filters = [
     ['all', 'All cases'],
     ['due', 'Follow-up due'],
@@ -88,7 +89,14 @@ export function collectionsPage({ asOf, cases, totals }) {
       ['Unassigned', count(c => !c.assigneeId), 'Available to claim'],
       ['Broken promises', count(c => c.promise?.status === 'broken'), 'Based on posted payments'],
     ]) +
-    queue('Loans in arrears', 'Show cases', filters, cases.map(caseRow), 'No loans in arrears.') +
+    queue(
+      'Loans in arrears',
+      'Show cases',
+      filters,
+      cases.map(caseRow),
+      'No loans in arrears.',
+      dueOnly ? 'due' : 'all',
+    ) +
     '<p class="small">After arrears clear, case history is still available from loan servicing.</p>'
   )
 }

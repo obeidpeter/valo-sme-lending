@@ -3,7 +3,7 @@ import test from 'node:test'
 import { amount, workspace } from './ui/pilot-views.mjs'
 import { reportCSV, reportPath, reportsPage } from './ui/reports.mjs'
 import { casePage, saveCase } from './ui/collections.mjs'
-import { saveControls } from './ui/lender-desk.mjs'
+import { balanceChart, saveControls } from './ui/lender-desk.mjs'
 
 const totals = {
   openingPrincipalKobo: 21,
@@ -58,6 +58,21 @@ test('Pilot exports preserve kobo, handle negative periods and quote untrusted t
     '#/reports?from=2026-07-01&to=2026-07-01',
   )
   assert.throws(() => reportPath(key => (key === 'to' ? '2026-06-30' : postedOn)), /end date/)
+})
+
+test('Balance chart compares closing values on one scale with exact links across years', () => {
+  const prior = { asOf: '2025-12-31', principalOutstandingKobo: 100, overdueKobo: 0 }
+  const now = { asOf: '2026-01-03', principalOutstandingKobo: 75, overdueKobo: 125 }
+  const chart = balanceChart([prior, now])
+  assert.match(chart, /Principal down ₦0.25 since 31 Dec 2025/)
+  assert.match(chart, /Jan 2026 report. Principal left ₦0.75, arrears ₦1.25/)
+  assert.match(chart, /height="60.0000" class="principal"/)
+  assert.match(chart, /height="100.0000" class="arrears"/)
+  assert.match(chart, /from=2026-01-01&amp;to=2026-01-03/)
+  assert.match(chart, /from=2025-12-01&amp;to=2025-12-31/)
+  assert.match(balanceChart([prior, prior]), /Principal unchanged/)
+  assert.equal(balanceChart([{ ...prior, principalOutstandingKobo: 0 }]), '')
+  assert.equal(balanceChart([]), '')
 })
 
 test('Business filters are scoped, escaped and retained across Lagos calendar shortcuts', () => {

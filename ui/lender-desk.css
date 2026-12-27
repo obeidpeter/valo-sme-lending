@@ -97,6 +97,70 @@
 .report-periods .link {
   min-height: 40px;
 }
+.balance-chart {
+  margin: 8px 0;
+  padding: 18px;
+  background: var(--mint);
+  color: var(--pine);
+  border-radius: var(--r);
+}
+.balance-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  font-size: 14px;
+}
+.balance-chart figcaption b::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  background: var(--emerald);
+}
+.balance-chart figcaption b + b::before {
+  background: var(--loss);
+}
+.balance-chart > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 14px 0 8px;
+}
+.balance-chart a {
+  min-width: 0;
+  color: var(--pine);
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+  text-underline-offset: 3px;
+}
+.balance-chart a:hover,
+.balance-chart a:focus-visible {
+  background: var(--white);
+}
+.balance-chart svg {
+  display: block;
+  width: 100%;
+  height: 130px;
+  border-bottom: 1px solid var(--soft);
+  margin-bottom: 6px;
+}
+.balance-chart .principal {
+  fill: var(--emerald);
+}
+.balance-chart .arrears {
+  fill: var(--loss);
+}
+@media (max-width: 480px) {
+  .balance-chart {
+    padding: 12px 6px;
+  }
+  .balance-chart a {
+    font-size: 12px;
+  }
+}
 .desk-breakdown,
 .desk-case,
 .even:has([data-form='controls']) {
@@ -155,11 +219,11 @@
   }
 }
 @media (max-width: 520px) {
-  .portfolio:has(#desk-count) .portfolio-filters {
+  .portfolio .portfolio-filters {
     display: grid;
     width: 100%;
   }
-  .portfolio:has(#desk-count) .field {
+  .portfolio .field {
     grid-template-columns: 98px minmax(0, 1fr);
   }
   .desk-metrics {

@@ -63,7 +63,7 @@ const workRow = (item, blocked) => {
   const path =
     '#/smes/' + smeId + '/loans/' + loanId + (review ? '/servicing' : funding ? '/funding' : '')
   const label = review ? tag(reviewCount + ' awaiting review', 'wait') : badge(stage)
-  return `<a class="desk-task" href="${path}" data-category="${stage}">
+  return `<a class="desk-task" href="${path}" data-category="${stage}" data-ids="${smeId} ${loanId}">
     <div><b>${esc(name)}</b><p class="small">${esc(purpose)} · ${loanId.slice(0, 8)}</p>
     <p class="small">Principal ${amount(principalKobo)}</p></div>
     <div><b>${stages[stage]}</b><p class="small">Since ${time(since)}</p>
@@ -78,14 +78,15 @@ export function filterDesk(root) {
   let count = 0
   for (const row of root.querySelectorAll('[data-category]')) {
     const matches = category === 'all' || row.dataset.category.split(' ').includes(category)
-    row.hidden = !matches || !row.textContent.toLowerCase().includes(query)
+    const content = row.dataset.ids + ' ' + row.textContent
+    row.hidden = !matches || !content.toLowerCase().includes(query)
     if (!row.hidden) count++
   }
   root.querySelector('#desk-count').textContent = '(' + count + ')'
   root.querySelector('#desk-empty').hidden = !!count
 }
 
-export function queue(title, filter, options, rows, empty) {
+export function queue(title, filter, options, rows, empty, initial = 'all') {
   if (!rows.length) return card('<h2>' + title + '</h2><p>' + empty + '</p>')
   return (
     '<section class="portfolio stack">' +
@@ -95,9 +96,10 @@ export function queue(title, filter, options, rows, empty) {
         field('Search', 'deskQuery', '', {
           type: 'search',
           required: false,
-          attrs: 'autocomplete="off" placeholder="Business or loan"',
+          attrs: 'autocomplete="off" placeholder="Business, purpose or ID"',
         }) +
-        select(filter, 'category', options, 'all') +
+        select(filter, 'category', options, initial) +
+        act('clear-desk', 'Clear filters', 'x') +
         '</div>',
     ) +
     '<div class="pilot-rows">' +
@@ -116,7 +118,12 @@ const lending = business => {
   return tag('Open')
 }
 
-function exposure(businesses, principal) {
+const monthReport = (day, smeId = '') => {
+  const query = 'from=' + day.slice(0, 8) + '01&amp;to=' + day
+  return '#/reports?' + query + (smeId ? '&amp;smeId=' + smeId : '')
+}
+
+function exposure(businesses, principal, asOf) {
   return card(
     '<h2 id="exposure" tabindex="-1">Exposure by business</h2>' +
       '<p class="small">Share uses outstanding principal. Commitments also include active approvals awaiting funding.</p>' +
@@ -138,7 +145,8 @@ function exposure(businesses, principal) {
             esc(b.name) +
             '</a><p class="small">' +
             b.smeId.slice(0, 8) +
-            '</p>',
+            '</p>' +
+            link(monthReport(asOf, b.smeId), 'Monthly report'),
           b.activeCount,
           amount(b.principalOutstandingKobo),
           principal ? ((100 * b.principalOutstandingKobo) / principal).toFixed(2) + '%' : '—',
@@ -178,11 +186,48 @@ function ageingTable(ageing, totals) {
 
 const ratio = bps => (bps === null ? '—' : (bps / 100).toFixed(2) + '%')
 
+// Closing balances share a zero baseline and a scale. The table below
+// provides the exact figures even when one month dwarfs the others.
+export function balanceChart(trend) {
+  const scale = Math.max(...trend.flatMap(t => [t.principalOutstandingKobo, t.overdueKobo]))
+  if (!(scale > 0)) return ''
+  const last = trend.at(-1)
+  const previous = trend.at(-2)
+  let change = ''
+  if (previous) {
+    const delta = last.principalOutstandingKobo - previous.principalOutstandingKobo
+    const direction = delta > 0 ? 'up ' : 'down '
+    const diff = delta ? direction + amount(Math.abs(delta)) : 'unchanged'
+    change = 'Principal ' + diff + ' since ' + date(previous.asOf) + '. '
+  }
+  const column = (value, x, kind) => {
+    const height = ((value / scale) * 100).toFixed(4)
+    return `<rect x="${x}" y="${100 - Number(height)}" width="32" height="${height}" class="${kind}" />`
+  }
+  const bars = trend.map(({ asOf, principalOutstandingKobo, overdueKobo }) => {
+    const month = new Date(asOf).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })
+    const principal = 'Principal left ' + amount(principalOutstandingKobo)
+    const summary = principal + ', arrears ' + amount(overdueKobo)
+    const label = month + ' ' + asOf.slice(0, 4) + ' report. ' + summary
+    return `<a href="${monthReport(asOf)}" aria-label="${label}" title="${summary}">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        ${column(principalOutstandingKobo, 14, 'principal')}
+        ${column(overdueKobo, 54, 'arrears')}
+      </svg><span>${month}</span></a>`
+  })
+  return `<figure class="balance-chart">
+    <figcaption><b>Principal left</b><b>Arrears</b><span>Scale · ₦0 to ${amount(scale)}</span></figcaption>
+    <div>${bars.join('')}</div>
+    <p class="small">${change}Select a month to reconcile its entries.</p>
+  </figure>`
+}
+
 function performance(trend) {
   return card(
     '<h2>Performance over time</h2>' +
       '<p class="small">Monthly disbursements and net receipts use Lagos posting dates for currently assigned businesses. ' +
       'PAR30 is the share of outstanding principal on loans over 30 days late. A dash means no principal was outstanding.</p>' +
+      balanceChart(trend) +
       table(
         'Monthly movements and closing balances',
         ['Period ending', 'Disbursed', 'Net receipts', 'Principal left', 'Arrears', 'PAR30'],
@@ -267,7 +312,7 @@ export function operationsPage({
     top +
     summary +
     group(
-      link('#/collections', 'Collections due (' + alerts + ')', 'calendar'),
+      link('#/collections?due', 'Collections due (' + alerts + ')', 'calendar'),
       '<p class="small">Tasks across assigned businesses. Some steps require the SME or a second authorised lender.</p>',
     ) +
     tasks +
@@ -275,7 +320,7 @@ export function operationsPage({
     ageingTable(ageing, t) +
     activity +
     '</div>' +
-    exposure(businesses, t.principalOutstandingKobo) +
+    exposure(businesses, t.principalOutstandingKobo, asOf) +
     performance(trend)
   )
 }
