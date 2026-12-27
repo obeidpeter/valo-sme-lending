@@ -676,7 +676,7 @@ const contact=s=>{
 const t=String(s).normalize('NFKC').replace(/\p{Cf}/gu,'').replace(/(?<![\d:])([01]?\d|2[0-3]):[0-5]\d(?![\d:])/g,'time')
 .replace(/(?<![\d.\/-])((19|20)\d\d([-.\/])(0?[1-9]|1[0-2])\3(0?[1-9]|[12]\d|3[01])|(0?[1-9]|[12]\d|3[01])([-.\/])(0?[1-9]|1[0-2])\7((19|20)?\d\d))(?![.\/-]?\d)/g,'date')
 .replace(/(?<![\d.])[1-9]\d{0,8}\.\d\d(?!\.?\d)|(?<![+\d] ?)[1-9]\d{0,2}( \d{3}){1,2}(?![ \p{Pd}]?\d)/gu,'amount')
-return /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t)||/\d{10}|(\d[\s()_\p{Pd}]*){11}|[3-6]\d{3}[.,\/](\d{4}[.,\/]){2}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01](([\s.:()\/_\p{Pd}]|,(?!\s))*\d){8}|(?<![\p{L}\p{Pd}\d.,])0(\s?\d){9}/u.test(t)
+return /\S@\S|@\s*[\p{L}\d.-]+\.\p{L}{2}|[([]at[)\]]/iu.test(t)||/\d{10}|(\d[\s()_\p{Pd}]*){11}|[3-6]\d{3}[.\/](\d{4}[.\/]){2}\d{4}|(\+|(?<!\d)234)([\s.()\/_\p{Pd}]*\d){10}|(?<!\d)0[\s.:()\/_\p{Pd}]*[789][\s.:()\/_\p{Pd}]*[01](([\s.:()\/_\p{Pd}]|,(?!\s))*\d){8}|(?<![\p{L}\p{Pd}\d.,])0(\s?\d){9}/u.test(t)
 }
 function line(s,n=120){
 check(typeof s==='string'&&s.trim().length>1&&s.length<=n&&!/[<>\x00-\x1f]/.test(s),'Enter a short, plain-text description.')
@@ -718,7 +718,7 @@ lines.forEach((full,i)=>{
 const raw=full.trim(),n=i+1,own=named[i],month=months[own],[mo,...cells]=raw.split(',').map(x=>x.trim()),found='“'+mo.slice(0,12)+'”'
 if(bare(i))return say(n,raw?'Heading':'Empty line','This line has no figures.','Delete it.')
 if(own<0){
-const none=/^\d{3,}$|^$/.test(mo),eg='the month it is for, such as '+(gaps[0]||'Jul')
+const none=/^\d{3,}$|^$/.test(mo.split(/[\s;]/)[0]),eg='the month it is for, such as '+(gaps[0]||'Jul')
 return say(n,'Name',none?'This row has no month name.':'Expected a month from Jul to Dec but found '+found+'.',(!none?'Change that to '+eg+'.':mo?'Start it with '+eg+', and a comma.':'Write '+eg+', before the first comma.')+' If it is for none of them, delete the row.')
 }
 if(on[own][1]!==undefined){
@@ -731,6 +731,7 @@ return say(n,month,'This row is out of order.',!above?'Move it to the top, above
 }
 if(/[\t;"']/.test(raw))return say(n,month,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
 if(mo!==month)return say(n,month,'Expected '+month+' but found '+found+'.','Write the month as '+month+', followed by a comma.')
+if(cells.length<7&&cells.some(x=>/\d\s+\d/.test(x)))return say(n,month,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any spaces inside or between them.')
 if(cells.length!==7)return say(n,month,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
 const wrong=cells.findIndex(x=>!/^\d+$/.test(x))
 if(wrong>=0)return cells[wrong]?say(n,month,names[wrong]+' is not a whole naira amount.',/[a-z]/i.test(cells[wrong])?'Write the full amount in figures, such as 5700000.':'Remove signs, spaces and decimals.'):say(n,month,names[wrong]+' has no amount.','Enter 0 if there is nothing to record.')

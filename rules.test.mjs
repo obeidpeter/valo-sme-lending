@@ -88,6 +88,13 @@ test('V06 each statement remedy fixes the row it names',()=>{
  assert.deepEqual(at(2,x=>x.replace(/,\d+/,',')),[[3,'Enter 0 if there is nothing to record.']])
  for(const f of [x=>x.replaceAll(',','\t'),x=>x.replaceAll(',',';'),x=>x.split(',').map(y=>'"'+y+'"').join()])assert.match(at(0,f)[0][1],/Put one comma between amounts/)
  assert.match(at(0,x=>x.replace('Jul','July'))[0][1],/Write the month as Jul/)
+ // Figures pasted without the month column. The advice adds the month in front. It never asks to replace a figure.
+ for(const gap of ['\t',';',' ',',']){
+  const [[line,fix]]=at(0,x=>x.slice(4).replaceAll(',',gap)),{errors:[e]}=readStatement([good[0].slice(4).replaceAll(',',gap),...good.slice(1)].join('\n'))
+  assert.equal(line,1);assert.equal(e.problem,'This row has no month name.');assert.match(fix,/^Start it with the month it is for, such as Jul, and a comma\./)
+ }
+ for(const gap of ['\t',';',' '])assert.match(at(0,x=>'Jul,'+x.slice(4).replaceAll(',',gap))[0][1],/^Put one comma between amounts/)
+ assert.match(at(0,x=>x.replace('5300000','5 300 000'))[0][1],/Remove signs, spaces and decimals/)
  assert.deepEqual(at(3,x=>x.replace('Oct','Nov')),[[5,'If one of them is for another month, change its name. If not, keep the right one and delete the other.']])
  assert.equal(one(Array(500).fill('')
   .concat('x')).length,1)
@@ -300,10 +307,12 @@ test('V06 rows in the wrong place are moved, never deleted',()=>{
 test('V06 following the row advice never loses a month or saves wrong figures',()=>{
  // Each row knows the month it is really for and whether its figures are right. An owner follows every message to the letter.
  const names=['Jul','Aug','Sep','Oct','Nov','Dec'],starts=y=>names.indexOf(y.t.trim().slice(0,3)),right=m=>({m,ok:true,t:names[m]+','+sample[m].join(',')})
- let x=7;const rnd=n=>(x=(x*1103515245+12345)%2147483648)%n,label=(y,s)=>({...y,t:s+y.t.slice(y.t.indexOf(',')+(s?0:1))})
+ let x=7;const rnd=n=>((x=(x*1103515245+12345)%2147483648)>>>8)%n,label=(y,s)=>({...y,t:s+y.t.slice(y.t.indexOf(',')+(s?0:1))})
  const faults=[r=>{const a=rnd(r.length),b=rnd(r.length);[r[a],r[b]]=[r[b],r[a]]},r=>r.splice(rnd(r.length),1),r=>r.splice(rnd(r.length+1),0,{t:''}),r=>r.push({t:'Total,34000000,1,1,1,1,18000000,1'}),r=>r.unshift({t:'Jun,5000000,0,0,0,0,3000000,0'}),
-  r=>{const i=rnd(r.length);if(r[i].m>=0)r[i]=label(r[i],names[rnd(6)])},r=>{const i=rnd(r.length);if(r[i].m>=0)r[i]=label(r[i],'2026-'+(r[i].m+7))},r=>{const i=rnd(r.length);if(r[i].m>=0&&starts(r[i])>=0)r[i]=label(r[i],'')},
-  r=>{const y=r[rnd(r.length)];if(y.m>=0)r.splice(rnd(r.length+1),0,{...y,ok:false,t:y.t.replace(/\d+$/,'777')})},r=>{const y=r[rnd(r.length)];if(y.m>=0)r.splice(rnd(r.length+1),0,{...y})}]
+  r=>{const i=rnd(r.length);if(r[i].m>=0&&starts(r[i])>=0)r[i]=label(r[i],names[rnd(6)])},r=>{const i=rnd(r.length);if(r[i].m>=0&&starts(r[i])>=0)r[i]=label(r[i],'2026-'+(r[i].m+7))},r=>{const i=rnd(r.length);if(r[i].m>=0&&starts(r[i])>=0)r[i]=label(r[i],'')},
+  r=>{const y=r[rnd(r.length)];if(y.m>=0)r.splice(rnd(r.length+1),0,{...y,ok:false,t:y.t.replace(/\d+$/,'777')})},r=>{const y=r[rnd(r.length)];if(y.m>=0)r.splice(rnd(r.length+1),0,{...y})},
+   // The figures alone, pasted with tabs, semicolons or spaces between them.
+   r=>{const i=rnd(r.length);if(r[i].m>=0&&starts(r[i])>=0)r[i]={...r[i],t:r[i].t.slice(4).replaceAll(',',['\t',';',' '][rnd(3)])}}]
  const name=y=>({...y,t:names[y.m]+','+y.t.replace(/^[^,]*,/,z=>/^\d{5,},$/.test(z)?z:'')})
  for(let n=0;n<6000;n++){
   let r=names.map((_,m)=>right(m));for(let k=0;k<1+n%3;k++)faults[rnd(faults.length)](r)
@@ -321,7 +330,8 @@ test('V06 following the row advice never loses a month or saves wrong figures',(
     if(other)r[r.indexOf(other)]=name(other);else{const keep=same.find(z=>z.ok)||same[0];r=r.filter(z=>z===keep||!same.includes(z))}
    }
    else if(/^Add/.test(e.fix))r.splice(+e.fix.match(/above row (\d+)/)?.[1]-1||(/above row 1\./.test(e.fix)?0:r.length),0,right(m))
-   else if(/^Move/.test(e.fix)){r.splice(i,1);const at=r.findIndex(z=>starts(z)>m);r.splice(at<0?r.length:at,0,y)}
+   else if(/commas alone/.test(e.problem))r[i]={...y,t:y.t.slice(0,4)+y.t.slice(4).replace(/[\t; ]+/g,',')}
+    else if(/^Move/.test(e.fix)){r.splice(i,1);const a=e.fix.match(/(above|below|between) (\w+)/),at=r.findIndex(z=>starts(z)===names.indexOf(a[2]));r.splice(at+(a[1]!=='above'),0,y)}
    else assert.fail(start+' >> '+e.problem+' '+e.fix)
    for(const z of held)assert.ok(r.some(y=>y.m===z&&y.ok),`${start} >> row ${e.line} ${e.problem} ${e.fix}`)
   }
@@ -331,7 +341,7 @@ test('V06 following the row advice never loses a month or saves wrong figures',(
 test('V01 a typed email address or long number is refused in every free text',()=>{
  const s=seed('review'),no=/Use invented details only/
  for(const reason of ['Write to ada@shop.example','Call 0803 123 4567 today','Account 0123456789','Pay 0803-123-4567','Call (0803) 123 4567','0803.123.4567','0803/123/4567','+234 (0) 803 123 4567','4111.1111.1111.1111','ada @ example.com please','ada(at)example.com','0123 456 789','0803,123,4567','0803:123:4567','0803\u200b123\u200b4567','+234 803 123 4567','4111 1111 1111 1111','０８０３１２３４５６７','0803\u00a0123\u00a04567'])assert.throws(()=>edit(s,'cedar','request',{reason}),no,reason)
- for(const reason of ['Send invoice 2027-014 for ₦2,000,000','Missed on 2027-01-31 2027-03-02','Due 31/01/2027 and 2/3/2027 at 12:30','₦2,000,000 and ₦2,180,000.00','I paid 31.01.2027 - 02.03.2027, both missing','Paid 60000.00 666666.67 on 31/01/2027','2027/01/31 2027/03/02','31/01/27 02/03/27','Sales 5 300 000 - 3 000 000','50 bags @ 12000. Thanks','0, 100,000, 200,000 and 0.50','DEMO-0048 200000','Cartons by month: 12/15/18/20/22/25','Paid 2.000.000 (2027)','2027/01/15 - 100000','Ref 20270115/001','Deliveries at 08:00, 11:00, 14:00 and 17:00','Deliver between 08:00-10:00, 14:00-16:00','Shop opens 08:00 - 17:00, 09:00 - 14:00 on Saturday','Open 0800-1700, 0900-1400','Where is invoice 001-2027-015?','LPO 0012-2027-09','Sales by week 1200,1300,1400,1500'])edit(s,'cedar','request',{reason})
+ for(const reason of ['Send invoice 2027-014 for ₦2,000,000','Missed on 2027-01-31 2027-03-02','Due 31/01/2027 and 2/3/2027 at 12:30','₦2,000,000 and ₦2,180,000.00','I paid 31.01.2027 - 02.03.2027, both missing','Paid 60000.00 666666.67 on 31/01/2027','2027/01/31 2027/03/02','31/01/27 02/03/27','Sales 5 300 000 - 3 000 000','50 bags @ 12000. Thanks','0, 100,000, 200,000 and 0.50','DEMO-0048 200000','Cartons by month: 12/15/18/20/22/25','Paid 2.000.000 (2027)','2027/01/15 - 100000','Ref 20270115/001','Deliveries at 08:00, 11:00, 14:00 and 17:00','Deliver between 08:00-10:00, 14:00-16:00','Shop opens 08:00 - 17:00, 09:00 - 14:00 on Saturday','Open 0800-1700, 0900-1400','Where is invoice 001-2027-015?','LPO 0012-2027-09','Sales by week 1200,1300,1400,1500','Sales by week 3500,4200,3900,4100','5000,5000,5000,5000 each week'])edit(s,'cedar','request',{reason})
  for(const ref of ['REC-20270302-01','REC-101'])edit(seed('active'),'sme','payment',{ref,amount:100})
 })
 test('V02 one lender can still reply while the other lender’s quote is on hold',()=>{
