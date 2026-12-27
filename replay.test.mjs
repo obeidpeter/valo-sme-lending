@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { keccak, seal } from './ui/replay.mjs'
 const lab = JSON.parse(readFileSync(new URL('ethereum/evidence.json', import.meta.url)))
 const hash = x => keccak(new TextEncoder().encode(x))
@@ -50,6 +52,17 @@ test('V09 the saved evidence holds 18 passed checks and the Cedar totals', () =>
     ),
     218000000,
   )
+})
+// evidence.json is the output of the lab, saved: node run.mjs --json > evidence.json, in ethereum/.
+// run.mjs carries everything it needs, so this run needs no install.
+test('V09 a new run of the lab gives the saved evidence, value for value', () => {
+  const run = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL('ethereum/run.mjs', import.meta.url)), '--json'],
+    { encoding: 'utf8' },
+  )
+  assert.equal(run.status, 0, run.stderr)
+  assert.deepEqual(JSON.parse(run.stdout), lab)
 })
 test('V09 the lab was built from the engine in this project and names its loan on every row', () => {
   const lab = n => readFileSync(new URL('ethereum/' + n, import.meta.url), 'utf8')

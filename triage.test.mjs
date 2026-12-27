@@ -19,7 +19,10 @@ const saved = JSON.parse(read('results.json'))
 const second = JSON.parse(read('evaluation.json'))
 const classes = ['sale', 'internal', 'financing', 'reversal']
 const python = ['python3', 'python'].find(p => spawnSync(p, ['--version']).status === 0)
+// Without Python the two reruns are skipped. On GitHub nothing may be skipped, so there they run and fail.
+const needsPython = { skip: !python && !process.env.CI && 'Python 3 is not installed' }
 const rerun = file => {
+  assert.ok(python, 'Python 3 is not installed')
   const r = spawnSync(
     python,
     ['-B', fileURLToPath(new URL('analytics/' + file, import.meta.url))],
@@ -45,15 +48,11 @@ test('V13 the saved results show 16 correct, 1 incorrect and 7 with no suggestio
   assert.ok(saved.examples.every(r => r.human_review))
   assert.equal(saved.examples.filter(r => r.actual === 'sale' && r.suggestion === 'sale').length, 3)
 })
-test(
-  'V13 triage.py still produces the saved results',
-  { skip: !python && 'Python 3 is not installed' },
-  () => assert.deepEqual(rerun('triage.py'), saved),
+test('V13 triage.py still produces the saved results', needsPython, () =>
+  assert.deepEqual(rerun('triage.py'), saved),
 )
-test(
-  'V18 evaluate.py produces the saved comparison exactly',
-  { skip: !python && 'Python 3 is not installed' },
-  () => assert.deepEqual(rerun('evaluate.py'), second),
+test('V18 evaluate.py produces the saved comparison exactly', needsPython, () =>
+  assert.deepEqual(rerun('evaluate.py'), second),
 )
 test('V18 the new holdout has 60 fresh memos, 15 for each class, with neutral references', () => {
   const fresh = rows('holdout2.csv')

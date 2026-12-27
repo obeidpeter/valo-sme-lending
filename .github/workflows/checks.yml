@@ -43,7 +43,7 @@ jobs:
           npm ci --prefix tour --no-fund --no-audit
           node tour/build.mjs
           git diff --exit-code -- Valo-Tour.js tour/THIRD-PARTY.txt
-      - name: The Ethereum lab matches its sources and replays its evidence
+      - name: The Ethereum lab matches its sources and passes its own checks
         working-directory: ethereum
         run: |
           npm ci --no-fund --no-audit
