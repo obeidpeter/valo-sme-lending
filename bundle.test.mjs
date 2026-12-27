@@ -269,6 +269,7 @@ test('The pilot shares the widgets without bundling demo accounts or simulated l
     'ui/funding.mjs',
     'ui/pilot-views.mjs',
     'ui/pilot.mjs',
+    'ui/servicing.mjs',
     'ui/verification.mjs',
     'ui/widgets.mjs',
   ])

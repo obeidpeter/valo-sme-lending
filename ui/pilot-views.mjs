@@ -31,7 +31,7 @@ const frame = html =>
   accessLayout(html, {
     edition: 'Valo SME',
     label: 'Pilot',
-    line: 'From stock order to disbursement.',
+    line: 'From stock order to repayment.',
     note: 'Try the lending process with fictional data. No money moves.',
   })
 
@@ -143,11 +143,17 @@ const statuses = {
   rejected: ['Offer rejected', 'quiet'],
   cancelled: ['Cancelled', 'quiet'],
   expired: ['Expired', 'quiet'],
+  current: ['Current', ''],
+  due_today: ['Due today', 'wait'],
+  overdue: ['Overdue', 'bad'],
+  repaid: ['Repaid', ''],
+  paid: ['Paid', ''],
 }
 export const badge = status => tag(statuses[status][0], statuses[status][1])
 export const amount = kobo => {
-  const whole = (BigInt(kobo) / 100n).toLocaleString('en-GB')
-  return '₦' + whole + (kobo % 100 ? '.' + String(kobo % 100).padStart(2, '0') : '')
+  const value = BigInt(kobo)
+  const whole = (value / 100n).toLocaleString('en-GB')
+  return '₦' + whole + (value % 100n ? '.' + String(value % 100n).padStart(2, '0') : '')
 }
 export const time = value =>
   new Date(value).toLocaleString('en-GB', {
@@ -212,13 +218,15 @@ export function applications(account, smes, sme, loans, check) {
       eyebrow(owner ? 'SME owner' : 'Lender', 'Applications') +
       title(esc(sme.name)) +
       '</div>',
-    owner ? goto(home(sme) + '/new', 'New application', { icon: 'plus' }) : '',
+    owner
+      ? goto(home(sme) + '/new', 'New application', { icon: 'plus' })
+      : goto('#/servicing', 'Loan portfolio', { icon: 'chart' }),
   )
   const rows = loans
     .map(
       loan => `<a class="pilot-row" href="${home(sme)}/loans/${loan.id}">
     <div><b>${esc(loan.purpose)}</b><p class="small">${time(loan.consentedAt)}</p></div>
-    <strong>${amount(loan.principalKobo)}</strong>${badge(loan.fundingStatus ?? loan.status)}${ico('arrow')}</a>`,
+    <strong>${amount(loan.principalKobo)}</strong>${badge(loan.servicing?.status ?? loan.fundingStatus ?? loan.status)}${ico('arrow')}</a>`,
     )
     .join('')
   const list = rows
@@ -320,6 +328,14 @@ export function detail(account, sme, loan, check, report) {
           loan.fundingStatus && loan.fundingStatus !== loan.status ? badge(loan.fundingStatus) : '',
         )
       : ''
+  const servicing = loan.servicing
+    ? '<div class="kyc-summary">' +
+      group(
+        link(home(sme) + '/loans/' + loan.id + '/servicing', 'Loan servicing'),
+        badge(loan.servicing.status),
+      ) +
+      `<p class="small">Outstanding balance ${amount(loan.servicing.outstandingKobo)}</p></div>`
+    : ''
   const assessed = report?.current
   const creditStatus = report?.legacy
     ? 'Legacy approval'
@@ -367,7 +383,10 @@ export function detail(account, sme, loan, check, report) {
         credit +
         blocked +
         `<p class="small">Consent recorded on ${time(loan.consentedAt)}.</p>` +
-        (funding || actions || notice('This application is closed. No funds will be transferred.')),
+        (funding ||
+          actions ||
+          notice('This application is closed. No funds will be transferred.')) +
+        servicing,
     )}
     ${card(`<h2>History</h2><ol class="pilot-history">${events}</ol>`, 'mint')}</div>`
   )

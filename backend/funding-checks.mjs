@@ -21,23 +21,7 @@ const action = (page, name, extras = {}) => ({
 const signature = page =>
   action(page, 'sign', { signer: page.terms.representative, digest: page.agreement.digest })
 
-export async function checkFunding(
-  t,
-  {
-    url,
-    request,
-    expect,
-    fixture,
-    pool,
-    token,
-    admin,
-    order,
-    review,
-    account,
-    prepareApproval,
-    files,
-  },
-) {
+export function fundingFixtures({ url, expect, fixture, order, review, prepareApproval, files }) {
   async function start(existing = null) {
     const { owner, reviewer, shop, path } = existing ?? (await fixture())
     const lender = reviewer.auth
@@ -101,6 +85,13 @@ export async function checkFunding(
     await expect(a.lender, a.funding, 200, action(await a.read(), 'prepare'))
     return a.read()
   }
+
+  return { start, offer, prepare, action }
+}
+
+export async function checkFunding(t, context) {
+  const { request, expect, pool, token, admin, account, order } = context
+  const { start, offer, prepare } = fundingFixtures(context)
 
   await t.test(
     'only the deciding lender can offer the assessed price on a current approval',

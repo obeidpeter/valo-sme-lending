@@ -15,6 +15,7 @@ import { checkSessions } from './session-checks.mjs'
 import { execute } from './service.mjs'
 import { checkUnderwriting } from './underwriting-checks.mjs'
 import { checkFunding } from './funding-checks.mjs'
+import { checkServicing } from './servicing-checks.mjs'
 import {
   checkVerification,
   prepareApproval,
@@ -347,7 +348,9 @@ test('PostgreSQL backend over HTTP', async t => {
   const pilot = { url, request, expect, fixture, pool, token, admin, order, review }
   await checkVerification(t, pilot)
   await checkUnderwriting(t, { ...pilot, account, prepareEvidence, files })
-  await checkFunding(t, { ...pilot, account, prepareApproval, files })
+  const funding = { ...pilot, account, prepareApproval, files }
+  await checkFunding(t, funding)
+  await checkServicing(t, funding)
 
   await t.test(
     'a second shop can be added and reviewed without merging loan histories',

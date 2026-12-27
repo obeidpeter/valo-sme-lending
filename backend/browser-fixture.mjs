@@ -109,20 +109,36 @@ async function commands(admin, origin) {
   console.log(origin)
   for await (const line of input) {
     if (line === 'stop') break
-    const match = /^(grant|grant-release) ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(
-      line,
-    )
-    assert.ok(match, 'Expected grant <smeUuid>, grant-release <smeUuid> or stop.')
+    const match =
+      /^(grant|grant-release|grant-reconcile|age) ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.exec(
+        line,
+      )
+    assert.ok(match, 'Expected a fixture command with an SME UUID, or stop.')
     const [, command, sme] = match
-    if (command === 'grant-release') {
-      const release = await admin.query(
-        `INSERT INTO pilot.release_grants (account_id, sme_id)
+    if (command === 'age') {
+      // Advance this test case to seven days past the first instalment. Only this
+      // fixture's randomly provisioned release reviewer can have made the payment.
+      const result = await admin.query(
+        `UPDATE pilot.funding_events f SET recorded_at =
+           (((now() AT TIME ZONE 'Africa/Lagos')::date - 37) + time '12:00') AT TIME ZONE 'Africa/Lagos'
+         FROM pilot.accounts a WHERE a.id=f.actor_id AND a.issuer=$1 AND a.subject=$2
+         AND f.sme_id=$3 AND f.status='disbursed'`,
+        [config.issuer, checker, sme],
+      )
+      assert.equal(result.rowCount, 1)
+      console.log('ok')
+      continue
+    }
+    if (command === 'grant-release' || command === 'grant-reconcile') {
+      const table = command === 'grant-release' ? 'release_grants' : 'reconciliation_grants'
+      const grant = await admin.query(
+        `INSERT INTO pilot.${table} (account_id, sme_id)
          SELECT a.id, m.sme_id FROM pilot.accounts a JOIN pilot.memberships m ON a.id = m.account_id
          WHERE a.issuer = $1 AND a.subject = $2 AND m.sme_id = $3`,
         [config.issuer, checker, sme],
       )
-      assert.equal(release.rowCount, 1)
-      console.log('granted')
+      assert.equal(grant.rowCount, 1)
+      console.log('ok')
       continue
     }
     const result = await admin.query(
@@ -134,7 +150,7 @@ async function commands(admin, origin) {
       [config.issuer, owner, reviewer, checker, sme],
     )
     assert.equal(result.rowCount, 2)
-    console.log('granted')
+    console.log('ok')
   }
 }
 

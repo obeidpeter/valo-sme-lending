@@ -1,6 +1,7 @@
 import * as view from './pilot-views.mjs'
 import { creditPage, calculatePreview, recordCredit, updateMonths } from './credit.mjs'
 import { downloadAgreement, fundingPage, printAgreement, saveFunding } from './funding.mjs'
+import { filterPortfolio, portfolioPage, saveServicing, servicingPage } from './servicing.mjs'
 import { checklist, closeScan, preview, saveVerification } from './verification.mjs'
 
 const root = document.getElementById('root')
@@ -92,7 +93,7 @@ function route(hash) {
   history.replaceState(null, '', hash)
 }
 
-async function load(focusKind = '') {
+async function load(focusKind = '', savedAction = '') {
   const version = ++page
   const prior = current?.account
   current = null
@@ -107,9 +108,9 @@ async function load(focusKind = '') {
     clearTimeout(expires)
     expires = setTimeout(() => clear('expired'), Math.max(0, account.remaining))
     if (!prior) messages.postMessage({ account: account.id })
-    const show = (html, sme = null, loan = null, check = null, report = null, funding = null) => {
+    const show = (html, state = {}) => {
       if (page !== version) return
-      current = { account, sme, loan, check, report, funding }
+      current = { account, ...state }
       render(html)
       if (focusKind) {
         const article = root.querySelector('article[data-kind="' + focusKind + '"]')
@@ -118,11 +119,15 @@ async function load(focusKind = '') {
     }
     if (!account.profile) return show(view.profile(account))
     const owner = account.role === 'owner'
+    if (!owner && location.hash === '#/servicing') {
+      const loans = await all('servicing', account, 'loans', version)
+      return show(view.workspace(account, portfolioPage(loans)))
+    }
     const smes = await all('smes', account, 'smes', version)
     if (owner && (!smes.length || location.hash === '#/add'))
       return show(view.business(account, !smes.length))
     const workspace = (content, sme = null, loan = null, check = null) =>
-      show(view.workspace(account, content), sme, loan, check)
+      show(view.workspace(account, content), { sme, loan, check })
     if (!smes.length) return workspace(view.unassigned())
     const [, kind, id, action, loanId, section] = location.hash.split('/')
     const sme = (kind === 'smes' && smes.find(item => item.id === id)) || smes[0]
@@ -131,6 +136,14 @@ async function load(focusKind = '') {
     if (id === sme.id && action === 'new' && owner) return workspace(view.applicationForm(sme), sme)
     if (id === sme.id && action === 'loans' && /^[0-9a-f-]{36}$/.test(loanId)) {
       const resource = path + '/' + loanId
+      if (section === 'servicing') {
+        const [loan, servicing] = await Promise.all([
+          api(resource, account),
+          api(resource + '/servicing', account),
+        ])
+        const state = { account, sme, loan, servicing }
+        return show(view.workspace(account, servicingPage(state, savedAction)), state)
+      }
       const [loan, check, report] = await Promise.all([
         api(resource, account),
         api(resource + '/verification', account),
@@ -141,21 +154,18 @@ async function load(focusKind = '') {
       if (section === 'funding' && loan.status === 'approved') {
         const funding = await api(resource + '/funding', account)
         const content = fundingPage({ account, sme, loan, check, funding })
-        return show(view.workspace(account, content), sme, loan, check, null, funding)
+        return show(view.workspace(account, content), { sme, loan, check, funding })
       }
       if (section === 'underwriting' && !owner)
         return show(
           creditPage({ account, sme, loan, check, report, proposal: null, editing: false }),
-          sme,
-          loan,
-          check,
-          report,
+          { sme, loan, check, report },
         )
       const html =
         section === 'verification'
           ? checklist(account, sme, loan, check, view.amount(loan.principalKobo))
           : view.detail(account, sme, loan, check, report)
-      return show(view.workspace(account, html), sme, loan, check, report)
+      return show(view.workspace(account, html), { sme, loan, check, report })
     }
     const check = await api('smes/' + sme.id + '/verification', account)
     if (id === sme.id && action === 'verification')
@@ -207,6 +217,10 @@ async function save(form, state) {
     return api(path, account, body, { key })
   }
   const action = form.dataset.form
+  if (action.startsWith('servicing-')) {
+    await saveServicing(post, state, form, text, principal)
+    return location.hash
+  }
   if (action.startsWith('funding-')) {
     await saveFunding(post, state, action.slice('funding-'.length), text, fields.has('confirmed'))
     return location.hash
@@ -277,7 +291,7 @@ document.addEventListener('submit', async event => {
         return
       }
       route(next)
-      await load(form.closest('article')?.dataset.kind)
+      await load(form.closest('article')?.dataset.kind, form.dataset.form)
     }
   } catch (error) {
     if (version === page && !signedOut(error)) {
@@ -293,10 +307,16 @@ document.addEventListener('submit', async event => {
   }
 })
 
+document.addEventListener('input', event => {
+  if (event.target instanceof HTMLInputElement && event.target.name === 'findLoan')
+    filterPortfolio(root)
+})
+
 document.addEventListener('change', event => {
   const target = event.target
   if (!(target instanceof HTMLSelectElement)) return
   if (target.name === 'sme') location.hash = '#/smes/' + target.value
+  if (target.name === 'portfolio') filterPortfolio(root)
   if (target.name === 'lastMonth') updateMonths(target.value)
   if (target.name === 'decision' || target.name === 'verdict') {
     const reason = document.getElementById('reason')

@@ -3,9 +3,10 @@
 import os
 import re
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -56,10 +57,10 @@ def onboard_lender(page, choice, name):
     button(page, "Open lender workspace")
 
 
-def grant(fixture, shop, command="grant"):
+def fixture_command(fixture, shop, command):
     fixture.stdin.write(f"{command} {shop}\n")
     fixture.stdin.flush()
-    assert fixture.stdout.readline().strip() == "granted"
+    assert fixture.stdout.readline().strip() == "ok"
 
 
 def application(page, purpose, retry=False):
@@ -334,7 +335,7 @@ def fund(owner, lender, checker, fixture, shop):
     open_funding(checker)
     expect(checker.locator("main")).not_to_contain_text(RATIONALE)
     expect(funding_form(checker, "disburse")).to_have_count(0)
-    grant(fixture, shop, "grant-release")
+    fixture_command(fixture, shop, "grant-release")
     button(checker, "Refresh")
     confirm_action(checker, "disburse", "Simulate disbursement")
     expect(funding_form(checker, "disburse").get_by_role("alert")).to_contain_text("invoice")
@@ -371,6 +372,143 @@ def fund(owner, lender, checker, fixture, shop):
             screenshot(owner, "sme-receipt")
         page.get_by_role("link", name="Back to application").click()
         expect(page.get_by_text("Disbursed", exact=True).first).to_be_visible()
+
+
+def servicing_form(page, action):
+    return page.locator(f'form[data-form="servicing-{action}"]')
+
+
+def balance(page, amount):
+    expect(page.locator(".servicing-balance .figure")).to_have_text(amount)
+
+
+def record_payment(lender, reference, amount, received):
+    form = servicing_form(lender, "record")
+    form.get_by_label("Payment reference").fill(reference)
+    form.get_by_label("Amount in naira").fill(amount)
+    form.get_by_label("Date received").fill(received)
+    form.get_by_role("checkbox").check()
+    button(form, "Record repayment")
+    payment = lender.locator("article[data-payment]").filter(has_text=reference)
+    expect(payment).to_contain_text("Pending review")
+    expect(servicing_form(lender, "reconcile")).to_have_count(0)
+
+
+def match_payment(checker, reference, amount, received, *, mismatch=False):
+    form = servicing_form(checker, "reconcile")
+    form.get_by_label("Statement reference").fill(reference)
+    figure = form.get_by_label("Statement amount in naira")
+    form.get_by_label("Statement date").fill(received)
+    form.get_by_role("checkbox").check()
+    if mismatch:
+        # A one-kobo difference must leave the entire receipt pending.
+        figure.fill("40000.24")
+        button(form, "Reconcile payment")
+        expect(form.get_by_role("alert")).to_be_visible()
+        balance(checker, "₦272,500.55")
+        screenshot(checker, "servicing-mismatch")
+    figure.fill(amount)
+    button(form, "Reconcile payment")
+    payment = checker.locator("article[data-payment]").filter(has_text=reference)
+    expect(payment).to_contain_text("Reconciled")
+    return payment
+
+
+def portfolio(page, mode, shot):
+    page.get_by_role("link", name="Loan portfolio").click()
+    expect(page.locator("h1")).to_have_text("Loan portfolio")
+    filters = page.get_by_label("Show loans")
+    filters.select_option("follow")
+    expect(page.get_by_text("No loans match this filter.")).to_be_visible()
+    filters.select_option("repaid" if mode == "review" else "review")
+    expect(page.get_by_text("No loans match this filter.")).to_be_visible()
+    filters.select_option(mode)
+    loan = page.get_by_role("link", name="Buy cartons")
+    expect(loan).to_be_visible()
+    expect(loan).to_contain_text("1 awaiting review" if mode == "review" else "Paid in full")
+    expect(page.get_by_text("Restock rice & spices")).to_have_count(0)
+    screenshot(page, shot)
+    loan.click()
+    expect(page.locator("h1")).to_have_text("Loan servicing")
+
+
+def service_loan(owner, lender, checker, fixture, shop):
+    today = datetime.now(ZoneInfo("Africa/Lagos")).date()
+    # A fresh reference for each run, even on a reused disposable database.
+    first = f"PALM-{shop.hex[:8].upper()}-01"
+    second = f"PALM-{shop.hex[:8].upper()}-02"
+    note = "Fictional call. Check the next statement for the remaining instalment."
+    owner.get_by_role("link", name="Loan servicing").click()
+    balance(owner, "₦272,500.55")
+    expect(owner.get_by_text("Current", exact=True).first).to_be_visible()
+    expect(owner.get_by_role("link", name="Loan portfolio")).to_have_count(0)
+
+    # Use the isolated fixture to age the disbursement. Neither browser sets the clock.
+    fixture_command(fixture, shop, "age")
+    lender.set_viewport_size({"width": 1360, "height": 850})
+    lender.get_by_role("link", name="Loan servicing").click()
+    expect(lender.get_by_text("Overdue", exact=True).first).to_be_visible()
+    expect(lender.locator("main")).to_contain_text("₦90,833.52 in arrears")
+    expect(lender.locator("main")).to_contain_text("7 days past due")
+    follow = servicing_form(lender, "follow_up")
+    follow.get_by_label("Action taken").select_option("promise")
+    follow.get_by_label("Private note").fill(note)
+    follow.get_by_label("Follow-up date").fill((today + timedelta(days=3)).isoformat())
+    follow.get_by_role("checkbox").check()
+    button(follow, "Save follow-up")
+    expect(lender.get_by_text(note, exact=True)).to_be_visible()
+    screenshot(lender, "servicing-arrears")
+    record_payment(lender, first, "40000.25", today.isoformat())
+    balance(lender, "₦272,500.55")
+    portfolio(lender, "review", "servicing-portfolio")
+
+    owner.reload()
+    balance(owner, "₦272,500.55")
+    expect(owner.locator("main")).not_to_contain_text(note)
+    expect(owner.locator("main")).not_to_contain_text(first)
+    expect(owner.locator('form[data-form^="servicing-"]')).to_have_count(0)
+    checker.get_by_role("link", name="Loan servicing").click()
+    expect(checker.get_by_text("Pending review", exact=True).first).to_be_visible()
+    # Release authority alone does not allow reconciliation.
+    expect(servicing_form(checker, "reconcile")).to_have_count(0)
+    fixture_command(fixture, shop, "grant-reconcile")
+    button(checker, "Refresh")
+    payment = match_payment(checker, first, "40000.25", today.isoformat(), mismatch=True)
+    expect(payment).to_contain_text("₦7,500.02")
+    expect(payment).to_contain_text("₦32,500.23")
+    balance(checker, "₦232,500.30")
+    expect(checker.locator("main")).to_contain_text("₦50,833.27 in arrears")
+    screenshot(checker, "servicing-allocation")
+
+    owner.reload()
+    balance(owner, "₦232,500.30")
+    expect(owner.locator("main")).to_contain_text(first)
+    expect(owner.locator("main")).not_to_contain_text(note)
+    expect(owner.locator("main")).not_to_contain_text(RATIONALE)
+    screenshot(owner, "servicing-sme")
+
+    # The second receipt clears the first instalment and both future instalments.
+    button(lender, "Refresh")
+    balance(lender, "₦232,500.30")
+    record_payment(lender, second, "232500.30", today.isoformat())
+    button(checker, "Refresh")
+    payoff = match_payment(checker, second, "232500.30", today.isoformat())
+    expect(payoff.get_by_role("rowheader")).to_have_count(3)
+    portfolio(checker, "repaid", "servicing-portfolio-repaid")
+    for page in (owner, lender, checker):
+        page.reload()
+        balance(page, "₦0")
+        expect(page.get_by_text("Repaid", exact=True).first).to_be_visible()
+        expect(page.locator("article[data-payment]")).to_have_count(2)
+        expect(servicing_form(page, "record")).to_have_count(0)
+        expect(servicing_form(page, "follow_up")).to_have_count(0)
+        if page == owner:
+            expect(page.locator("main")).not_to_contain_text(note)
+            expect(page.locator('form[data-form^="servicing-"]')).to_have_count(0)
+            screenshot(page, "servicing-repaid")
+        page.get_by_role("link", name="Back to application").click()
+        expect(page.get_by_text("Disbursed", exact=True).first).to_be_visible()
+        expect(page.get_by_text("Repaid", exact=True)).to_be_visible()
 
 
 def journey(browser, fixture, origin):
@@ -428,7 +566,7 @@ def journey(browser, fixture, origin):
     lender = window(390)
     onboard_lender(lender, "Lender", "Sample lender")
     expect(lender.get_by_text("No businesses assigned yet")).to_be_visible()
-    grant(fixture, shop)
+    fixture_command(fixture, shop, "grant")
     button(lender, "Refresh")
     expect(lender.locator("h1")).to_have_text("Palm & Co")
     expect(lender.locator("option")).to_have_count(1)
@@ -469,6 +607,7 @@ def journey(browser, fixture, origin):
     expect(lender.get_by_text("Approved").first).to_be_visible()
     owner.reload()
     expect(owner.get_by_text("Approved").first).to_be_visible()
+    expect(owner.get_by_role("link", name="Loan servicing")).to_have_count(0)
     expect(owner.get_by_role("link", name="Credit assessment")).to_have_count(0)
     expect(owner.locator("main")).not_to_contain_text(RATIONALE)
     screenshot(owner, "decision-history")
@@ -480,6 +619,7 @@ def journey(browser, fixture, origin):
 
     checker = window(1360)
     fund(owner, lender, checker, fixture, shop)
+    service_loan(owner, lender, checker, fixture, shop)
     for page, role in [(owner, "SME owner"), (lender, "Lender"), (checker, "Release officer")]:
         other = page.context.new_page()
         other.goto(page.url)

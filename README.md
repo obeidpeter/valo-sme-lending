@@ -14,6 +14,8 @@ The [business verification guide](docs/Pilot-verification.md) covers registratio
 
 After approval, follow [Offers, agreements and simulated supplier payments](docs/Pilot-funding.md). The lender offers the approved terms, the SME accepts and signs, and two separate lender accounts prepare and authorise the simulated payment. The resulting receipt gives the reference and repayment dates.
 
+The [loan servicing guide](docs/Pilot-servicing.md) covers the lender portfolio, repayment entry, independent statement matching, correction and arrears follow-up. SME owners can see their remaining principal, flat charge, due dates and confirmed payments.
+
 **Use fictional details and sample documents only.** PostgreSQL saves the scans, agreements and review history. No money moves. The offline demo and local SQLite edition below remain separate. Their sample passwords and invitation do not grant pilot access.
 
 ## Try the offline demo

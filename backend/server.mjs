@@ -9,7 +9,8 @@ import { execute } from './service.mjs'
 import { Problem, requireThat } from './validation.mjs'
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
-const routes = /^\/v1\/smes(?:\/([^/]+)\/loans(?:\/([^/]+)(\/transitions|\/funding)?)?)?$/
+const routes =
+  /^\/v1\/smes(?:\/([^/]+)\/loans(?:\/([^/]+)(\/transitions|\/funding|\/servicing)?)?)?$/
 
 function verificationRoute(method, url) {
   const [, , , sme, ...parts] = url.split('/')
@@ -68,16 +69,19 @@ function route(method, url) {
     return verificationRoute(method, url)
   const [path, query, extra] = url.split('?')
   const me = path === '/v1/me'
+  const portfolio = path === '/v1/servicing'
   const match = routes.exec(path)
-  requireThat(me || match, 404, 'Not found.')
+  requireThat(me || portfolio || match, 404, 'Not found.')
   const smeId = match?.[1]?.toLowerCase()
   const loanId = match?.[2]?.toLowerCase()
   const funding = match?.[3] === '/funding'
+  const servicing = match?.[3] === '/servicing'
   const change = match?.[3] === '/transitions'
   if (smeId) requireThat(uuid.test(smeId))
   if (loanId) requireThat(uuid.test(loanId))
   const read = method === 'GET' && !change
-  const write = method === 'POST' && !me && (!loanId || change || funding)
+  const write =
+    method === 'POST' && !me && !portfolio && (!loanId || change || funding || servicing)
   requireThat(read || write, 405, 'Method not allowed.')
   const params = new URLSearchParams(query)
   const after = params.get('after')
@@ -85,7 +89,7 @@ function route(method, url) {
     extra === undefined &&
       (!query || (read && !me && !loanId && params.size === 1 && after && uuid.test(after))),
   )
-  return { me, smeId, loanId, after, write, funding }
+  return { me, smeId, loanId, after, write, funding, servicing, portfolio }
 }
 
 async function readBytes(req, limit) {

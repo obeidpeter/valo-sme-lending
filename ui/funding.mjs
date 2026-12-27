@@ -53,7 +53,7 @@ function summary({ terms, offer, disbursement, status }) {
 }
 
 // Dates are already calendar days in Lagos. Keep the day unchanged in every browser.
-const date = value =>
+export const date = value =>
   new Date(value + 'T00:00:00Z').toLocaleDateString('en-GB', {
     dateStyle: 'medium',
     timeZone: 'UTC',
@@ -78,7 +78,7 @@ function repayments({ terms, disbursement, status }) {
   )
 }
 
-function receipt({ offer, disbursement }) {
+function receipt({ offer, disbursement }, path) {
   return card(
     '<h2>Simulated disbursement</h2>' +
       notice(
@@ -88,7 +88,8 @@ function receipt({ offer, disbursement }) {
       pairs(
         pair('Payment reference', esc(disbursement.reference)),
         pair('Recorded', time(disbursement.disbursedAt)),
-      ),
+      ) +
+      link(path + '/servicing', 'Loan servicing'),
   )
 }
 
@@ -260,7 +261,7 @@ export function fundingPage({ account, sme, loan, check, funding }) {
   const note = blocked
     ? notice(esc(blocked), 'bad')
     : disbursement
-      ? receipt(funding)
+      ? receipt(funding, '#/' + contextPath(sme, loan))
       : message
         ? notice(message)
         : ''

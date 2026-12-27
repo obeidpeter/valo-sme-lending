@@ -29,7 +29,7 @@ Open **Offer and disbursement** on the approved loan. Use separate browser profi
 3. **SME applicant** — Read the full agreement and type the representative's name exactly as verified. Confirm authority and select **Sign agreement**. Use **Download agreement** for the text copy or **Print agreement** for the print view. The signed copy includes the name, time and a SHA-256 fingerprint of the original agreement text.
 4. **Issuing lender** — Review the signature and supplier details. Select **Prepare disbursement**. The loan now shows **Awaiting release**.
 5. **Release reviewer** — Independently open every invoice page. Confirm the supplier, amount and signed agreement. Select **Simulate disbursement**. If something is wrong, cancel with a reason instead.
-6. **All parties** — Refresh to see the same `SIM-` reference, timestamp, amount and due dates. Dates fall 30, 60 and 90 calendar days after the simulated disbursement date in Lagos. There is no collection or settlement ledger.
+6. **All parties** — Refresh to see the same `SIM-` reference, timestamp, amount and due dates. Dates fall 30, 60 and 90 calendar days after the simulated disbursement date in Lagos. Open [Loan servicing](Pilot-servicing.md) to track payments and arrears.
 
 For example, a ₦250,000.50 order with a 9% flat charge costs ₦272,500.55 in total. The supplier payment is ₦250,000.50. The three repayments are ₦90,833.52, ₦90,833.52 and ₦90,833.51.
 
@@ -37,7 +37,7 @@ For example, a ₦250,000.50 order with a 9% flat charge costs ₦272,500.55 in 
 
 - The seven-day window starts at issue and includes release. An unfinished offer automatically expires after 168 hours. A statement can become too old before then under the [underwriting rules](Pilot-underwriting.md). Changed evidence, inactive parties or a revoked assignment also block progress.
 - The SME can reject before acceptance and cancel after acceptance until release. The issuer can cancel an open offer or close a stale approval before issue. A separate authorised reviewer can cancel at the release step. Reasons are visible to the SME and assigned reviewers.
-- A rejected, expired or cancelled offer frees the repayment reservation. A disbursed loan stays reserved. One application supports one offer and one disbursement. New terms or corrected supplier details require a new application.
+- A rejected, expired or cancelled offer frees the repayment reservation. A disbursed loan reserves the largest remaining instalment until repaid. One application supports one offer and one disbursement. New terms or corrected supplier details require a new application.
 - A second payment for the same SME is blocked if the invoice file is byte-identical or the supplier and invoice reference both match after trimming and case folding. Reviewers must still detect altered files, discrepancies and duplicate orders by inspection.
 
 ## API
