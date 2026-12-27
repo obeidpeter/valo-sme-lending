@@ -22,7 +22,7 @@ async function identify(db, identity, { smeId, expectedAccount }) {
     'SELECT id, role FROM pilot.accounts WHERE issuer = $1 AND subject = $2 AND disabled_at IS NULL',
     [identity.issuer, identity.subject],
   )
-  requireThat(actor, 403, 'Invitation required or account disabled.')
+  requireThat(actor, 403, 'Invitation required or account disabled.', 'invitation_required')
   requireThat(
     actor.role === 'owner' || identity.mfa,
     403,

@@ -579,6 +579,29 @@ def financial_report(lender, today, reference):
     assert {"40000.25", reference} <= set(entries[1])
 
 
+def check_statement(page, reference, private_note):
+    with page.expect_download() as download:
+        button(page, "Download statement")
+    saved = download.value
+    assert saved.suggested_filename.startswith("valo-statement-")
+    copy = saved.path().read_text(encoding="utf-8")
+    for value in (reference, "₦232,500.30", "₦50,833.27", "₦7,500.02", "₦32,500.23"):
+        assert value in copy
+    for value in (private_note, RATIONALE, PAUSE_REASON, PROMISE):
+        assert value not in copy
+    page.evaluate("() => { const print = window.print; window.print = () => window.print = print }")
+    button(page, "Print statement")
+    page.emulate_media(media="print")
+    printed = page.locator(".print-statement")
+    expect(printed).to_be_visible()
+    assert printed.text_content() == copy
+    expect(page.locator("main")).not_to_be_visible()
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    page.emulate_media(media="screen")
+    expect(printed).to_have_count(0)
+    return copy
+
+
 def service_loan(owner, lender, checker, fixture, shop):
     today = datetime.now(ZoneInfo("Africa/Lagos")).date()
     # A fresh reference for each run, even on a reused disposable database.
@@ -613,6 +636,9 @@ def service_loan(owner, lender, checker, fixture, shop):
 
     owner.reload()
     balance(owner, "₦272,500.55")
+    with owner.expect_download() as before:
+        button(owner, "Download statement")
+    assert first not in before.value.path().read_text(encoding="utf-8")
     expect(owner.locator("main")).not_to_contain_text(note)
     expect(owner.locator("main")).not_to_contain_text(PROMISE)
     expect(owner.locator("main")).not_to_contain_text(first)
@@ -652,6 +678,10 @@ def service_loan(owner, lender, checker, fixture, shop):
     expect(checker.locator("main")).to_contain_text("₦50,833.27 in arrears")
     screenshot(checker, "servicing-allocation")
 
+    # A stale tab cannot save an old statement, even before refreshing.
+    button(owner, "Download statement")
+    expect(owner.get_by_role("alert")).to_contain_text("record has changed")
+
     # A reconciled partial payment keeps this promise, but leaves the loan in arrears.
     financial_report(lender, today, first)
     lender.set_viewport_size({"width": 390, "height": 850})
@@ -670,6 +700,7 @@ def service_loan(owner, lender, checker, fixture, shop):
     expect(owner.locator("main")).not_to_contain_text(note)
     expect(owner.locator("main")).not_to_contain_text(RATIONALE)
     screenshot(owner, "servicing-sme")
+    assert check_statement(owner, first, note) == check_statement(lender, first, note)
     with owner.context.new_page() as overview:
         overview.goto(owner.url.split("/loans/")[0])
         expect(overview.locator(".servicing-metrics")).to_contain_text("₦232,500.30")
@@ -811,6 +842,22 @@ def journey(browser, fixture, origin):
     checker = window(1360)
     fund(owner, lender, checker, fixture, shop)
     service_loan(owner, lender, checker, fixture, shop)
+    # Losing the session in another tab prevents an export from an already open page.
+    with owner.context.new_page() as stale:
+        stale.goto(owner.url + "/servicing")
+        balance(stale, "₦0")
+        downloads = []
+        stale.on("download", downloads.append)
+        owner.context.clear_cookies()
+        button(stale, "Download statement")
+        expect(stale.locator("h1")).to_have_text("Sign in to Valo")
+        assert not downloads
+    owner.reload()
+    login(owner, "SME owner")
+    owner.get_by_label("Your businesses").select_option(label="Palm & Co")
+    owner.get_by_role("link", name="Buy cartons").click()
+    expect(owner.get_by_text("Disbursed", exact=True).first).to_be_visible()
+
     for page, role in [(owner, "SME owner"), (lender, "Lender"), (checker, "Release officer")]:
         other = page.context.new_page()
         other.goto(page.url)

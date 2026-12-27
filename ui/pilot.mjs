@@ -1,9 +1,10 @@
 import * as view from './pilot-views.mjs'
 import { creditPage, calculatePreview, recordCredit, updateMonths } from './credit.mjs'
-import { downloadAgreement, fundingPage, printAgreement, saveFunding } from './funding.mjs'
+import { fundingPage, saveFunding } from './funding.mjs'
 import { controlsPage, filterDesk, operationsPage, saveControls } from './lender-desk.mjs'
 import { caseFields, casePage, collectionsPage, saveCase } from './collections.mjs'
-import { downloadReport, reportPath, reportsPage } from './reports.mjs'
+import { reportPath, reportsPage } from './reports.mjs'
+import { prepareOutput } from './pilot-outputs.mjs'
 import { filterPortfolio, portfolioPage, saveServicing, servicingPage } from './servicing.mjs'
 import { checklist, closeScan, preview, saveVerification } from './verification.mjs'
 
@@ -12,6 +13,9 @@ const messages = new BroadcastChannel('valo-pilot')
 const attempts = new WeakMap()
 let page = 0
 let expires
+let warning
+let warningDue = false
+let checking = false
 let current
 let busy = false
 
@@ -28,11 +32,59 @@ function render(html) {
   document.title = title ? title + ' · Valo SME' : 'Valo SME'
   heading?.focus({ preventScroll: true })
   window.scrollTo(0, 0)
+  if (current && warningDue) warnBeforeExpiry()
+}
+
+function warnBeforeExpiry() {
+  warningDue = true
+  const main = root.querySelector('main')
+  if (!current || !main || document.getElementById('expiry-warning')) return
+  const warning = document.createElement('p')
+  warning.id = 'expiry-warning'
+  warning.className = 'notice'
+  warning.setAttribute('role', 'status')
+  warning.textContent =
+    'Your session ends in under two minutes. Unsaved changes will be lost when you sign out.'
+  main.prepend(warning)
+}
+
+function startSessionTimer(remaining) {
+  clearTimeout(expires)
+  clearTimeout(warning)
+  warningDue = false
+  expires = setTimeout(() => clear('expired'), Math.max(0, remaining))
+  warning = setTimeout(warnBeforeExpiry, Math.max(0, remaining - 120000))
+}
+
+// Returning to an open tab should check access without replacing an unfinished form.
+async function checkSession() {
+  if (document.hidden || !current || checking || busy) return
+  const active = current
+  checking = true
+  try {
+    const account = await api('me')
+    if (active !== current) return
+    if (account.id !== active.account.id) return clear('changed')
+    if (active.sme && active.loan) {
+      const path = 'smes/' + active.sme.id + '/loans/' + active.loan.id
+      await api(path, account)
+    }
+  } catch (error) {
+    if (active !== current || signedOut(error)) return
+    if (error.status === 404) {
+      current = null
+      render(view.problem('This record is no longer available. Return home to check your access.'))
+    }
+  } finally {
+    checking = false
+  }
 }
 
 function clear(reason) {
   ++page
   clearTimeout(expires)
+  clearTimeout(warning)
+  warningDue = false
   current = null
   history.replaceState(null, '', '/')
   render(view.signedOut(reason))
@@ -99,8 +151,12 @@ function signedOut(error) {
         'You need pilot administration access for this business. Contact your pilot coordinator.',
       ),
     )
-  } else if (error.status === 403) clear('invite')
-  else if (error.code === 'account_changed') clear('changed')
+  } else if (error.status === 403 && error.code === 'mfa_required') clear('mfa')
+  else if (error.status === 403 && error.code === 'invitation_required') clear('invite')
+  else if (error.status === 403) {
+    current = null
+    render(view.problem('Access denied. Return home to check your current assignments.'))
+  } else if (error.code === 'account_changed') clear('changed')
   else return false
   return true
 }
@@ -121,8 +177,7 @@ async function load(focusKind = '', savedAction = '') {
     const account = await api('me')
     if (page !== version) return
     if (prior && prior.id !== account.id) return clear('changed')
-    clearTimeout(expires)
-    expires = setTimeout(() => clear('expired'), Math.max(0, account.remaining))
+    startSessionTimer(account.remaining)
     if (!prior) messages.postMessage({ account: account.id })
     const show = (html, state = {}) => {
       if (page !== version) return
@@ -381,9 +436,40 @@ document.addEventListener('change', event => {
   }
 })
 
+async function exportFile(button, action) {
+  if (!current || busy || button.disabled) return
+  const version = page
+  button.disabled = true
+  document.getElementById('file-error')?.remove()
+  try {
+    const deliver = await prepareOutput(api, current, action)
+    if (page !== version) return
+    if (!deliver) throw Error('The record has changed. Refresh and check it before continuing.')
+    deliver(root)
+  } catch (error) {
+    if (page !== version || signedOut(error)) return
+    if (error.status === 404) {
+      current = null
+      render(view.problem('This record is no longer available. Return home to check your access.'))
+      return
+    }
+    const alert = document.createElement('p')
+    alert.id = 'file-error'
+    alert.className = 'error'
+    alert.setAttribute('role', 'alert')
+    alert.textContent = error.message
+    alert.tabIndex = -1
+    button.parentElement.after(alert)
+    alert.focus()
+  } finally {
+    button.disabled = false
+  }
+}
+
 document.addEventListener('click', async event => {
   if (!(event.target instanceof Element)) return
-  const action = event.target.closest('[data-act]')?.getAttribute('data-act')
+  const control = event.target.closest('[data-act]')
+  const action = control?.getAttribute('data-act')
   if (!action) return
   event.preventDefault()
   if (action === 'clear-applications') {
@@ -399,12 +485,7 @@ document.addEventListener('click', async event => {
   if (action === 'skip') root.querySelector('h1')?.focus()
   if (action === 'exposure') document.getElementById('exposure')?.focus()
   if (action === 'refresh') await load()
-  if (action === 'csv-loans' && current?.financial) downloadReport(current.financial, 'loans')
-  if (action === 'csv-entries' && current?.financial) downloadReport(current.financial, 'entries')
-  if (action === 'download-agreement' && current?.funding?.agreement)
-    downloadAgreement(current.funding)
-  if (action === 'print-agreement' && current?.funding?.agreement)
-    printAgreement(root, current.funding.agreement)
+  if (/^(csv|print|download)-/.test(action)) await exportFile(control, action)
   if (action === 'revise-credit' && current?.report) {
     current.editing = true
     render(creditPage(current))
@@ -443,6 +524,9 @@ messages.onmessage = ({ data }) => {
   else if (current && data.account !== current.account.id) clear('changed')
 }
 window.addEventListener('hashchange', () => load())
+document.addEventListener('visibilitychange', checkSession)
+window.addEventListener('online', checkSession)
+setInterval(checkSession, 60000)
 window.addEventListener('pagehide', closeScan)
 window.addEventListener('pageshow', event => {
   if (event.persisted) load()

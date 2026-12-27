@@ -15,29 +15,29 @@
   margin-top: 4px;
 }
 .agreement-copy,
-.print-agreement {
+.print-copy {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.65;
 }
-.print-agreement {
+.print-copy {
   display: none;
 }
 .agreement-copy::first-line,
-.print-agreement::first-line {
+.print-copy::first-line {
   font-weight: 600;
 }
 @media print {
-  .print-agreement {
+  .print-copy {
     display: block;
     font-size: 11pt;
     line-height: 1.5;
     color: black;
   }
-  .print-agreement::first-line {
+  .print-copy::first-line {
     font-size: 14pt;
   }
-  #root > .print-agreement ~ * {
+  #root > .print-copy ~ * {
     display: none;
   }
 }

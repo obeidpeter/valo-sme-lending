@@ -106,31 +106,11 @@ function agreementCard({ agreement, actions }) {
   )
 }
 
-function agreementCopy(agreement) {
+export function agreementCopy(agreement) {
   const record = agreement.signedAt
     ? 'Signed by ' + agreement.signer + ' on ' + agreement.signedAt
     : 'Unsigned pilot agreement'
   return `${agreement.text}\n\n${record}\nAgreement fingerprint (text only)\n${agreement.digest}\n`
-}
-
-// Use the same text for both copies. Print only this agreement, even with
-// an invoice open. Rendering the next page also clears the transient copy.
-export function printAgreement(root, agreement) {
-  const copy = document.createElement('article')
-  copy.className = 'print-agreement'
-  copy.textContent = agreementCopy(agreement)
-  root.prepend(copy)
-  window.addEventListener('afterprint', () => copy.remove(), { once: true })
-  window.print()
-}
-
-export function downloadAgreement({ offer, agreement }) {
-  const file = new Blob([agreementCopy(agreement)], { type: 'text/plain;charset=utf-8' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(file)
-  a.download = 'valo-agreement-' + offer.id + '.txt'
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
 function actionForm({ actions, terms, offer }) {

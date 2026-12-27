@@ -133,11 +133,16 @@ export async function checkSessions(pool, ownerIdentity) {
       port,
       method: 'PUT',
       path: '/v1/onboarding',
-      headers: { ...write, Origin: origin, 'X-Valo-Account': account.id },
+      headers: { ...write, Host: 'pilot.test', Origin: origin, 'X-Valo-Account': account.id },
     })
     const reply = once(slow, 'response')
     slow.write('{')
-    await reading
+    await Promise.race([
+      reading,
+      reply.then(([response]) => {
+        throw Error('Unexpected early response ' + response.statusCode)
+      }),
+    ])
     await send('POST', '/auth/logout', 204, { Cookie: next, Origin: origin })
     slow.end('"displayName":"Sample","acknowledged":true}')
     const [denied] = await reply

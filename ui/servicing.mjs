@@ -463,7 +463,10 @@ export function servicingPage({ account, sme, loan, servicing }, savedAction = '
       '<p>' + esc(loan.purpose) + ' · As of ' + date(servicing.asOf) + ' WAT</p>',
       link(base + '/funding', 'Offer and disbursement'),
     ) +
-    '</div>'
+    '<div class="row">' +
+    act('download-statement', 'Download statement', 'down') +
+    act('print-statement', 'Print statement', 'note') +
+    '</div></div>'
   const side = reviewer ? record(servicing) + followUps(servicing) : ''
   return (
     nav +

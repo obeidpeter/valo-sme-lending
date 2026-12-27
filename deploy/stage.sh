@@ -21,7 +21,7 @@ cp backend/{affordability,agreements,analytics,auth,config,db,funding,monitoring
    backend/{provider,repayments,runtime,scans,schema,server,service,servicing,underwriting,validation,verification,web}.mjs "$stage/backend/"
 cp backend/migrations/[0-9][0-9][0-9]_*.sql "$stage/backend/migrations/"
 cp ops/recovery/{recovery.mjs,valo-backup.service,valo-backup.timer} "$stage/ops/recovery/"
-cp ui/{collections,credit,funding,lender-desk,pilot,pilot-views,reports,servicing,verification,widgets}.mjs \
+cp ui/{collections,credit,funding,lender-desk,pilot,pilot-outputs,pilot-views,reports,servicing,verification,widgets}.mjs \
    ui/{base,access,pilot,credit,funding,servicing,lender-desk}.css ui/page.html "$stage/ui/"
 cp assets/{dmmono-400,fraunces-400,fraunces-400i,inter-400,inter-600}.woff2 \
    assets/{podium.avif,podium.webp,FONTS.txt} "$stage/assets/"

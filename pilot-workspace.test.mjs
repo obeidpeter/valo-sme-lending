@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { applications, detail } from './ui/pilot-views.mjs'
 import { portfolioPage } from './ui/servicing.mjs'
+import { prepareOutput, statementText } from './ui/pilot-outputs.mjs'
 
 const owner = { role: 'owner' }
 const store = { name: 'A & B', id: 'store-id' }
@@ -76,4 +77,68 @@ test('due now includes arrears once and disbursed loans alone contribute to bala
     },
   ])
   assert.match(portfolio, /Follow-up due/)
+})
+
+const statement = {
+  asOf: '2026-12-27',
+  disbursedOn: '2026-11-27',
+  principalKobo: 30000,
+  chargeKobo: 3000,
+  totalKobo: 33000,
+  paidKobo: 2000,
+  principalOutstandingKobo: 29000,
+  chargeOutstandingKobo: 2000,
+  outstandingKobo: 31000,
+  dueKobo: 9000,
+  overdueKobo: 0,
+  schedule: [{ dueDate: '2026-12-27', amountKobo: 11000, paidKobo: 2000, outstandingKobo: 9000 }],
+  followUps: [{ note: 'PRIVATE' }],
+  payments: [
+    { reference: 'PENDING', amountKobo: 1000, reconciledAt: null },
+    {
+      reference: 'PAY-1',
+      amountKobo: 2000,
+      receivedOn: '2026-12-27',
+      reconciledAt: '2026-12-27T09:30Z',
+      status: 'reversal_pending',
+      history: [{ reason: 'PRIVATE' }],
+      allocations: [{ chargeKobo: 1000, principalKobo: 1000 }],
+    },
+    {
+      reference: 'PAY-2',
+      amountKobo: 500,
+      receivedOn: '2026-12-27',
+      reconciledAt: '2026-12-27T09:31Z',
+      reversedAt: '2026-12-27T09:32Z',
+    },
+  ],
+}
+
+test('statements contain only posted payments and approved reversals for both roles', () => {
+  const text = statementText({ sme: store, loan, servicing: statement })
+  assert.match(text, /Outstanding balance  ₦310/)
+  assert.match(text, /PAY-1   ₦20/)
+  assert.match(text, /Principal ₦10   Flat charge ₦10/)
+  assert.match(text, /PAY-2   ₦5/)
+  assert.match(text, /Reversed 27 Dec 2026, 10:32 WAT/)
+  assert.doesNotMatch(text, /PRIVATE|PENDING|reversal_pending|rejection/)
+})
+
+test('exports require a fresh authorised copy that matches the displayed snapshot', async () => {
+  const state = { account: owner, sme: store, loan, servicing: statement }
+  const api = async (path, account) => {
+    assert.equal(path, 'smes/store-id/loans/loan-id/servicing')
+    assert.equal(account, owner)
+    return statement
+  }
+  assert.equal(typeof (await prepareOutput(api, state, 'print-statement')), 'function')
+  const changed = async () => ({ ...statement, paidKobo: 1000 })
+  assert.equal(await prepareOutput(changed, state, 'download-statement'), null)
+  const agreement = { text: 'Pilot terms' }
+  const signed = async () => ({ agreement: { ...agreement, signedAt: '2026-12-27T10:00Z' } })
+  const contract = { ...state, funding: { agreement } }
+  assert.equal(await prepareOutput(signed, contract, 'download-agreement'), null)
+  const financial = { from: statement.asOf, to: statement.asOf, loans: [loan] }
+  const reassigned = async () => ({ ...financial, loans: [] })
+  assert.equal(await prepareOutput(reassigned, { ...state, financial }, 'csv-loans'), null)
 })

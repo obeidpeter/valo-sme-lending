@@ -223,9 +223,8 @@ const stages = [
 function stageGroup(loan) {
   if (loan.servicing) return loan.servicing.status === 'repaid' ? 'repaid' : 'active'
   if (['submitted', 'in_review'].includes(loan.status)) return 'review'
-  if (['approved', 'offered', 'accepted', 'signed', 'prepared'].includes(stageOf(loan)))
-    return 'funding'
-  return 'closed'
+  const open = ['approved', 'offered', 'accepted', 'signed', 'prepared']
+  return open.includes(stageOf(loan)) ? 'funding' : 'closed'
 }
 
 function nextStep(loan, owner) {
@@ -237,21 +236,25 @@ function nextStep(loan, owner) {
   }
   if (documents) {
     const { uploaded, rejected, verified } = documents
-    if (rejected)
+    if (rejected) {
       return owner ? 'Replace the documents marked for changes' : 'Waiting for replacements'
+    }
     if (!owner && loan.status === 'submitted') return 'Start review'
     if (!owner && uploaded > verified) return 'Documents to review'
-    if (uploaded < 5)
-      return uploaded + ' of 5 uploaded · ' + (owner ? 'Complete the file' : 'Waiting for the SME')
+    if (uploaded < 5) {
+      const action = owner ? 'Complete the file' : 'Waiting for the SME'
+      return uploaded + ' of 5 uploaded · ' + action
+    }
     return verified < 5 ? verified + ' of 5 verified · Under review' : 'All documents verified'
   }
-  const step = {
+  const hints = {
     approved: 'Waiting for an offer',
     offered: owner ? 'Review the offer' : 'Awaiting SME acceptance',
     accepted: owner ? 'Review the agreement' : 'Awaiting signature',
     signed: 'Awaiting payment preparation',
     prepared: 'Awaiting independent release',
-  }[stageOf(loan)]
+  }
+  const step = hints[stageOf(loan)]
   if (!step) return ''
   return offerExpiresAt ? step + ' · Deadline ' + time(offerExpiresAt) : step
 }
@@ -277,9 +280,11 @@ function applicationRow(loan, sme, owner) {
   const stage = stageOf(loan)
   const next = nextStep(loan, owner)
   const urgent = loan.documents?.rejected || loan.servicing?.dueKobo
+  const tone = urgent ? 'small next loss' : 'small next'
+  const hint = next ? `<p class="${tone}">${next}</p>` : ''
   return `<a class="pilot-row" href="${home(sme)}/loans/${loan.id}" data-stage="${stageGroup(loan)}" data-id="${loan.id}">
     <div><b>${esc(loan.purpose)}</b><p class="small">${time(loan.consentedAt)} · ${loan.id.slice(0, 8)}</p>
-    ${next ? '<p class="small next' + (urgent ? ' loss' : '') + '">' + next + '</p>' : ''}</div>
+    ${hint}</div>
     <strong><span class="small">Requested</span>${amount(loan.principalKobo)}</strong>${badge(stage)}${ico('arrow')}</a>`
 }
 
@@ -508,7 +513,7 @@ export function detail(account, sme, loan, check, report) {
     actions && !check.approvalRef
       ? notice(
           isOwner(account)
-            ? guidance[check.status] ?? guidance.incomplete
+            ? guidance[check.status] || guidance.incomplete
             : 'Approval requires five verified documents and a current credit assessment.',
         )
       : actions && report && !ready && loan.status === 'in_review'
