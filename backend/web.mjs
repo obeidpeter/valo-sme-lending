@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { pilot, script, startCheck, styles, wrap } from '../bundle.mjs'
 import { transaction } from './db.mjs'
 import { validateOrigin } from './provider.mjs'
-import { execute, Problem, requireThat } from './service.mjs'
+import { execute } from './service.mjs'
+import { Problem, requireThat } from './validation.mjs'
 
 function assets() {
   const files = new Map([
@@ -138,7 +139,7 @@ export function createWeb({ origin, provider }, pool, authenticate) {
     res.setHeader(
       'Content-Security-Policy',
       "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; " +
-        "img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+        "img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
     )
     requireThat(
       req.headers.host === host && req.url.startsWith('/') && !req.url.startsWith('//'),

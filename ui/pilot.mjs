@@ -1,4 +1,5 @@
 import * as view from './pilot-views.mjs'
+import { checklist, closeScan, preview, saveVerification } from './verification.mjs'
 
 const root = document.getElementById('root')
 const messages = new BroadcastChannel('valo-pilot')
@@ -9,6 +10,7 @@ let current
 let busy = false
 
 function render(html) {
+  closeScan()
   root.innerHTML = html
   root.removeAttribute('aria-busy')
   const heading = root.querySelector('h1')
@@ -24,10 +26,15 @@ function clear(reason) {
   render(view.signedOut(reason))
 }
 
-async function api(path, account = null, body = undefined, key = undefined) {
-  const headers = {}
+async function api(
+  path,
+  account = null,
+  body = undefined,
+  { key = undefined, headers = {}, image = false } = {},
+) {
   if (account) headers['X-Valo-Account'] = account.id
-  if (body) headers['Content-Type'] = 'application/json'
+  const file = body instanceof File
+  if (body) headers['Content-Type'] = file ? body.type : 'application/json'
   if (key) headers['Idempotency-Key'] = key
   let response
   let result
@@ -35,11 +42,13 @@ async function api(path, account = null, body = undefined, key = undefined) {
     response = await fetch('/v1/' + path, {
       method: key ? 'POST' : body ? 'PUT' : 'GET',
       headers,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
+      body: file ? body : JSON.stringify(body),
+      signal: AbortSignal.timeout(file ? 30000 : 15000),
       credentials: 'same-origin',
       redirect: 'error',
     })
+    if (image && response.ok && response.headers.get('Content-Type') === 'image/jpeg')
+      return await response.blob()
     result = await response.json()
   } catch {
     throw Error('Couldn’t reach Valo. Check your connection and try again.')
@@ -81,10 +90,11 @@ function route(hash) {
   history.replaceState(null, '', hash)
 }
 
-async function load() {
+async function load(focusKind = '') {
   const version = ++page
   const prior = current?.account
   current = null
+  closeScan()
   root.setAttribute('aria-busy', 'true')
   root.innerHTML = '<p role="status" class="plain">Opening Valo…</p>'
   const reason = new URLSearchParams(location.search).get('error')
@@ -95,28 +105,43 @@ async function load() {
     clearTimeout(expires)
     expires = setTimeout(() => clear('expired'), Math.max(0, account.remaining))
     if (!prior) messages.postMessage({ account: account.id })
-    const show = (html, sme = null, loan = null) => {
+    const show = (html, sme = null, loan = null, check = null) => {
       if (page !== version) return
-      current = { account, sme, loan }
+      current = { account, sme, loan, check }
       render(html)
+      if (focusKind) {
+        const article = root.querySelector('article[data-kind="' + focusKind + '"]')
+        if (article instanceof HTMLElement) article.focus()
+      }
     }
     if (!account.profile) return show(view.profile(account))
     const owner = account.role === 'owner'
     const smes = await all('smes', account, 'smes', version)
     if (owner && (!smes.length || location.hash === '#/add'))
       return show(view.business(account, !smes.length))
-    const workspace = (content, sme = null, loan = null) =>
-      show(view.workspace(account, content), sme, loan)
+    const workspace = (content, sme = null, loan = null, check = null) =>
+      show(view.workspace(account, content), sme, loan, check)
     if (!smes.length) return workspace(view.unassigned())
-    const [, kind, id, action, loanId] = location.hash.split('/')
+    const [, kind, id, action, loanId, section] = location.hash.split('/')
     const sme = (kind === 'smes' && smes.find(item => item.id === id)) || smes[0]
     const base = '#/smes/' + sme.id
     const path = 'smes/' + sme.id + '/loans'
     if (id === sme.id && action === 'new' && owner) return workspace(view.applicationForm(sme), sme)
     if (id === sme.id && action === 'loans' && /^[0-9a-f-]{36}$/.test(loanId)) {
-      const loan = await api(path + '/' + loanId, account)
-      return workspace(view.detail(account, sme, loan), sme, loan)
+      const resource = path + '/' + loanId
+      const [loan, check] = await Promise.all([
+        api(resource, account),
+        api(resource + '/verification', account),
+      ])
+      const html =
+        section === 'verification'
+          ? checklist(account, sme, loan, check, view.amount(loan.principalKobo))
+          : view.detail(account, sme, loan, check)
+      return workspace(html, sme, loan, check)
     }
+    const check = await api('smes/' + sme.id + '/verification', account)
+    if (id === sme.id && action === 'verification')
+      return workspace(checklist(account, sme, null, check, ''), sme, null, check)
     const loans = await all(path, account, 'loans', version)
     if (page !== version) return
     route(base)
@@ -126,6 +151,7 @@ async function load() {
         smes,
         sme,
         loans.sort((a, b) => b.consentedAt.localeCompare(a.consentedAt)),
+        check,
       ),
       sme,
     )
@@ -145,7 +171,7 @@ function principal(value) {
   return kobo
 }
 
-async function save(form, { account, sme, loan }) {
+async function save(form, { account, sme, loan, check }) {
   const fields = new FormData(form)
   function text(name) {
     const value = String(fields.get(name) ?? '')
@@ -159,9 +185,13 @@ async function save(form, { account, sme, loan }) {
     const attempt = attempts.get(form)
     const key = attempt?.payload === payload ? attempt.key : crypto.randomUUID()
     attempts.set(form, { key, payload })
-    return api(path, account, body, key)
+    return api(path, account, body, { key })
   }
   const action = form.dataset.form
+  if (['kyc', 'review', 'upload'].includes(action)) {
+    await saveVerification(api, form, { account, sme, loan, check }, text)
+    return location.hash
+  }
   if (action === 'profile') {
     const body = { displayName: text('displayName'), acknowledged: fields.has('acknowledged') }
     if (account.role === 'reviewer') body.institution = text('institution')
@@ -184,6 +214,7 @@ async function save(form, { account, sme, loan }) {
   const status = action === 'decision' ? text('decision') : action
   const body = { version: loan.version, status }
   if (status === 'declined') body.reason = text('reason')
+  if (status === 'approved') body.approvalRef = check.approvalRef
   await post(path + '/' + loan.id + '/transitions', body)
   return '#/' + path + '/' + loan.id
 }
@@ -203,11 +234,13 @@ document.addEventListener('submit', async event => {
   }
   errorBox.hidden = true
   submit.disabled = true
+  const original = submit.innerHTML
+  if (form.dataset.form === 'upload') submit.textContent = 'Checking file…'
   try {
     const next = await save(form, current)
     if (version === page) {
       route(next)
-      await load()
+      await load(form.closest('article')?.dataset.kind)
     }
   } catch (error) {
     if (version === page && !signedOut(error)) {
@@ -219,6 +252,7 @@ document.addEventListener('submit', async event => {
   } finally {
     busy = false
     submit.disabled = false
+    submit.innerHTML = original
   }
 })
 
@@ -226,9 +260,9 @@ document.addEventListener('change', event => {
   const target = event.target
   if (!(target instanceof HTMLSelectElement)) return
   if (target.name === 'sme') location.hash = '#/smes/' + target.value
-  if (target.name === 'decision') {
+  if (target.name === 'decision' || target.name === 'verdict') {
     const reason = document.getElementById('reason')
-    reason.hidden = target.value !== 'declined'
+    reason.hidden = !['declined', 'rejected'].includes(target.value)
     reason.querySelector('textarea').required = !reason.hidden
   }
 })
@@ -240,9 +274,17 @@ document.addEventListener('click', async event => {
   event.preventDefault()
   if (action === 'skip') root.querySelector('h1')?.focus()
   if (action === 'refresh') await load()
+  if (action === 'preview' && current) {
+    try {
+      await preview(api, event.target.closest('[data-act]'), current)
+    } catch (error) {
+      signedOut(error)
+    }
+  }
   if (action !== 'logout') return
   const version = ++page
   current = null
+  closeScan()
   root.innerHTML = '<p class="plain" role="status">Signing out…</p>'
   try {
     const res = await fetch('/auth/logout', {
@@ -265,7 +307,8 @@ messages.onmessage = ({ data }) => {
   if (data.logout) clear('logout')
   else if (current && data.account !== current.account.id) clear('changed')
 }
-window.addEventListener('hashchange', load)
+window.addEventListener('hashchange', () => load())
+window.addEventListener('pagehide', closeScan)
 window.addEventListener('pageshow', event => {
   if (event.persisted) load()
 })

@@ -20,6 +20,7 @@ import {
   tag,
   tick,
 } from './widgets.mjs'
+import { summary } from './verification.mjs'
 
 const title = s => `<h1 tabindex="-1">${s}</h1>`
 const sub = s => `<p class="sub">${s}</p>`
@@ -136,7 +137,7 @@ const statuses = {
   withdrawn: ['Withdrawn', 'quiet'],
 }
 const badge = status => tag(statuses[status][0], statuses[status][1])
-const amount = kobo => {
+export const amount = kobo => {
   const whole = (BigInt(kobo) / 100n).toLocaleString('en-GB')
   return '₦' + whole + (kobo % 100 ? '.' + String(kobo % 100).padStart(2, '0') : '')
 }
@@ -166,7 +167,7 @@ export function unassigned() {
   )
 }
 
-export function applications(account, smes, sme, loans) {
+export function applications(account, smes, sme, loans, check) {
   const owner = isOwner(account)
   const counts = new Map()
   for (const { name } of smes) counts.set(name, (counts.get(name) || 0) + 1)
@@ -182,6 +183,7 @@ export function applications(account, smes, sme, loans) {
   )
   const sidebar = `<aside class="pilot-picker">${card(
     picker +
+      summary(check, home(sme) + '/verification') +
       (owner ? link('#/add', 'Add another business', 'plus') : '') +
       '<p class="small">' +
       (owner
@@ -253,7 +255,7 @@ export function applicationForm(sme) {
   )
 }
 
-function decision(owner, loan) {
+function decision(owner, loan, ready) {
   const review = loan.status === 'in_review'
   if (!review && loan.status !== 'submitted') return ''
   if (owner)
@@ -276,7 +278,7 @@ function decision(owner, loan) {
       'decision',
       [
         ['', 'Choose a decision'],
-        ['approved', 'Approve'],
+        ...(ready ? [['approved', 'Approve']] : []),
         ['declined', 'Decline'],
       ],
       '',
@@ -294,14 +296,22 @@ function decision(owner, loan) {
   )
 }
 
-export function detail(account, sme, loan) {
+export function detail(account, sme, loan, check) {
   const events = loan.events
     .map(
       event => `<li>${badge(event.status)}
     <p class="small">${time(event.at)}</p>${event.reason ? `<p>${esc(event.reason)}</p>` : ''}</li>`,
     )
     .join('')
-  const actions = decision(isOwner(account), loan)
+  const actions = decision(isOwner(account), loan, !!check.approvalRef)
+  const blocked =
+    actions && !check.approvalRef
+      ? notice(
+          isOwner(account)
+            ? 'Submit the business documents and supplier invoice for lender verification.'
+            : 'Approval requires verified business documents and a verified invoice. You can still decline.',
+        )
+      : ''
   return (
     group(back(sme), refresh) +
     `<div class="stack">${eyebrow(esc(sme.name), 'Application')}
@@ -309,6 +319,8 @@ export function detail(account, sme, loan) {
     <div class="pilot-columns">
     ${card(
       group('<h2>Application status</h2>', badge(loan.status)) +
+        summary(check, home(sme) + '/loans/' + loan.id + '/verification', true) +
+        blocked +
         `<p class="small">Consent recorded on ${time(loan.consentedAt)}.</p>` +
         (actions || notice('This application is closed. No funds will be transferred.')),
     )}

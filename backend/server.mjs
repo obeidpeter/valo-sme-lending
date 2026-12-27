@@ -1,15 +1,59 @@
 import http from 'node:http'
+import { createHash } from 'node:crypto'
+import { normalizeScan, ScanError } from './scans.mjs'
 import { createAuthenticator, IdentityUnavailable } from './auth.mjs'
 import { checkRuntime, openPool } from './db.mjs'
 import { createProvider } from './provider.mjs'
 import { createWeb } from './web.mjs'
-import { execute, Problem, requireThat } from './service.mjs'
+import { execute } from './service.mjs'
+import { Problem, requireThat } from './validation.mjs'
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const routes = /^\/v1\/smes(?:\/([^/]+)\/loans(?:\/([^/]+)(\/transitions)?)?)?$/
 
+function verificationRoute(method, url) {
+  const [, , , sme, ...parts] = url.split('/')
+  const smeId = sme.toLowerCase()
+  requireThat(uuid.test(smeId))
+  let loanId
+  if (parts[0] === 'loans') {
+    loanId = parts[1].toLowerCase()
+    requireThat(uuid.test(loanId))
+    parts.splice(0, 2)
+  }
+  const [resource, subject, action, page] = parts
+  const write = method === 'PUT'
+  const scope = { smeId, loanId, write }
+  if (resource === 'verification' && parts.length === 1) {
+    requireThat(method === 'GET' || (write && !loanId), 405)
+    return { ...scope, verification: write ? 'profile' : 'checklist' }
+  }
+  if (
+    resource === 'documents' &&
+    parts.length === 2 &&
+    (loanId ? subject === 'invoice' : ['identity', 'registration', 'address'].includes(subject))
+  ) {
+    requireThat(write, 405)
+    return { ...scope, verification: 'upload', kind: subject }
+  }
+  if (resource === 'documents' && !loanId && uuid.test(subject)) {
+    const documentId = subject.toLowerCase()
+    if (action === 'review' && parts.length === 3) {
+      requireThat(write, 405)
+      return { ...scope, verification: 'review', documentId }
+    }
+    if (action === 'pages' && parts.length === 4 && /^[1-5]$/.test(page)) {
+      requireThat(method === 'GET', 405)
+      return { ...scope, verification: 'preview', documentId, page: Number(page) }
+    }
+  }
+  throw new Problem(404, 'Not found.')
+}
+
 function route(method, url) {
   if (method === 'PUT' && url === '/v1/onboarding') return { onboarding: true, write: true }
+  if (/^\/v1\/smes\/[^/?]+\/(?:loans\/[^/?]+\/)?(?:verification|documents)(?:\/|$)/.test(url))
+    return verificationRoute(method, url)
   const [path, query, extra] = url.split('?')
   const me = path === '/v1/me'
   const match = routes.exec(path)
@@ -31,6 +75,47 @@ function route(method, url) {
   return { me, smeId, loanId, after, write }
 }
 
+async function readBytes(req, limit) {
+  requireThat(
+    !req.headers['content-length'] || Number(req.headers['content-length']) <= limit,
+    413,
+    'Request too large.',
+  )
+  const chunks = []
+  let length = 0
+  for await (const chunk of req) {
+    length += chunk.length
+    requireThat(length <= limit, 413, 'Request too large.')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+async function parseScan(req, pool, identity, request) {
+  const type = req.headers['content-type']
+  requireThat(
+    ['image/jpeg', 'image/png', 'application/pdf'].includes(type),
+    415,
+    'Upload a JPEG, PNG or PDF.',
+  )
+  const previous = req.headers['x-valo-previous']
+  const profile = req.headers['x-valo-profile']
+  requireThat(previous === 'none' || uuid.test(previous))
+  requireThat(request.loanId ? profile === undefined : uuid.test(profile))
+  const scan = { previous, profile }
+  // Authorise before parsing untrusted content. Check membership again at commit.
+  await execute(pool, identity, { ...request, scan, preflight: true })
+  const bytes = await readBytes(req, 5 * 1024 * 1024)
+  try {
+    const pages = await normalizeScan(bytes, type)
+    requireThat(identity.expiresAt > Date.now() / 1000, 401, 'Session expired.')
+    return { ...scan, pages, digest: createHash('sha256').update(bytes).digest() }
+  } catch (error) {
+    if (error instanceof ScanError) throw new Problem(400, error.message)
+    throw error
+  }
+}
+
 async function parseBody(req) {
   const key = req.headers['idempotency-key']
   if (req.method === 'POST')
@@ -40,16 +125,10 @@ async function parseBody(req) {
     415,
     'Expected JSON.',
   )
-  const chunks = []
-  let length = 0
-  for await (const chunk of req) {
-    length += chunk.length
-    requireThat(length <= 8192, 413, 'Request too large.')
-    chunks.push(chunk)
-  }
+  const bytes = await readBytes(req, 8192)
   let body
   try {
-    const json = new TextDecoder('utf8', { fatal: true }).decode(Buffer.concat(chunks))
+    const json = new TextDecoder('utf8', { fatal: true }).decode(bytes)
     // Validate the original numeric token before rounding could turn fractional kobo into an integer.
     body = JSON.parse(json, (name, value, context = { source: '' }) => {
       if (
@@ -89,8 +168,19 @@ export function createServer({ pool, authenticate, web = null }) {
           throw new Problem(401, 'Valid access token required.')
         }
       }
-      if (request.write) Object.assign(request, await parseBody(req))
+      if ('verification' in request && request.verification === 'upload') {
+        Object.assign(request, { scan: await parseScan(req, pool, identity, request) })
+        if (browser && req.headers.authorization === undefined)
+          identity = await browser.session(req, res, request)
+      } else if (request.write) Object.assign(request, await parseBody(req))
       const result = await execute(pool, identity, request)
+      if (Buffer.isBuffer(result)) {
+        res.setHeader('Content-Type', 'image/jpeg')
+        res.setHeader('Content-Disposition', 'inline; filename="document-page.jpg"')
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+        res.end(result)
+        return
+      }
       res.statusCode = req.method === 'POST' && !request.loanId ? 201 : 200
       res.end(JSON.stringify(result))
     } catch (error) {

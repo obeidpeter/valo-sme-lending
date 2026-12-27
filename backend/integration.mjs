@@ -13,6 +13,7 @@ import { migrate } from './migrate.mjs'
 import { createServer } from './server.mjs'
 import { checkSessions } from './session-checks.mjs'
 import { execute } from './service.mjs'
+import { checkVerification, prepareApproval } from './verification-checks.mjs'
 
 const config = {
   issuer: 'https://issuer.example.test',
@@ -102,13 +103,13 @@ test('PostgreSQL backend over HTTP', async t => {
 
   async function request(auth, path, body = undefined, key = undefined) {
     const write = body !== undefined
-    const onboarding = path === '/v1/onboarding'
+    const put = write && /\/(?:onboarding|verification|review)$/.test(path)
     const response = await fetch(url + path, {
-      method: onboarding ? 'PUT' : write ? 'POST' : 'GET',
+      method: put ? 'PUT' : write ? 'POST' : 'GET',
       headers: {
         ...(auth && { Authorization: 'Bearer ' + auth }),
         ...(write && { 'Content-Type': 'application/json' }),
-        ...(write && !onboarding && key !== '' && { 'Idempotency-Key': key ?? randomUUID() }),
+        ...(write && !put && key !== '' && { 'Idempotency-Key': key ?? randomUUID() }),
       },
       body: JSON.stringify(body),
     })
@@ -335,6 +336,8 @@ test('PostgreSQL backend over HTTP', async t => {
     },
   )
 
+  await checkVerification(t, { url, request, expect, fixture, pool, token, admin, order, review })
+
   await t.test(
     'a second shop can be added and reviewed without merging loan histories',
     async () => {
@@ -347,7 +350,12 @@ test('PostgreSQL backend over HTTP', async t => {
       await expect(reviewer.auth, changes, 404, review)
       await admin('grant', reviewer.subject, other.id)
       await expect(reviewer.auth, changes, 200, review)
-      const approved = await expect(reviewer.auth, changes, 200, { version: 2, status: 'approved' })
+      const approvalRef = await prepareApproval(url, expect, owner, reviewer, loan)
+      const approved = await expect(reviewer.auth, changes, 200, {
+        version: 2,
+        status: 'approved',
+        approvalRef,
+      })
       assert.equal(approved.status, 'approved')
       assert.equal(approved.version, 3)
     },

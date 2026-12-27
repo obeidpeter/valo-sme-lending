@@ -1,34 +1,7 @@
 import { createHash } from 'node:crypto'
 import { transaction } from './db.mjs'
-
-export class Problem extends Error {
-  constructor(status, message, code = undefined) {
-    super(message)
-    this.status = status
-    this.code = code
-  }
-}
-
-export function requireThat(valid, status = 400, message = 'Invalid request.', code = undefined) {
-  if (!valid) throw new Problem(status, message, code)
-}
-
-const found = row => {
-  requireThat(row, 404, 'Not found.')
-  return row
-}
-const permitted = ok => requireThat(ok, 403, 'Access denied.')
-const fields = (body, allowed) => requireThat(Object.keys(body).every(k => allowed.includes(k)))
-
-function label(value, limit) {
-  requireThat(
-    typeof value === 'string' &&
-      value.trim() &&
-      value.length <= limit &&
-      !/[\x00-\x1f\x7f-\x9f\uD800-\uDFFF]/u.test(value),
-  )
-  return value.trim()
-}
+import { fields, found, label, permitted, Problem, requireThat } from './validation.mjs'
+import { verification, checkTransition } from './verification.mjs'
 
 // Scope both the SQL queries and the database's row policies to this request.
 // Never take an actor ID or role from a client or carry it across pool checkouts.
@@ -181,10 +154,12 @@ async function submit(db, actor, smeId, body) {
 
 async function transition(db, actor, { smeId, loanId }, body) {
   const { status, version } = body
-  fields(body, status === 'declined' ? ['status', 'version', 'reason'] : ['status', 'version'])
+  const extra = status === 'approved' ? ['approvalRef'] : status === 'declined' ? ['reason'] : []
+  fields(body, ['status', 'version', ...extra])
   requireThat(Number.isInteger(version) && version > 0 && version <= 2147483647)
   requireThat(['withdrawn', 'in_review', 'approved', 'declined'].includes(status))
   permitted(status === 'withdrawn' ? actor.role === 'owner' : actor.role === 'reviewer')
+  await checkTransition(db, { smeId, loanId }, body)
   const reason = status === 'declined' ? label(body.reason, 500) : null
   const from =
     status === 'withdrawn'
@@ -272,6 +247,7 @@ export function execute(pool, identity, request) {
       const { profile } = await currentAccount(db, actor)
       requireThat(profile, 409, 'Complete your profile first.')
     }
+    if (request.verification) return verification(db, actor, request)
     return request.body ? write(db, actor, request) : read(db, actor, request)
   })
 }

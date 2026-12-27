@@ -92,6 +92,113 @@ footer.pilot-width {
   font: 14px var(--mono);
   user-select: all;
 }
+.kyc-summary {
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.kyc-summary .pilot-group {
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+.kyc progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--emerald);
+}
+.kyc-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.kyc-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.kyc-side .entry {
+  flex-direction: column;
+  gap: 2px;
+}
+.kyc-side .entry dd {
+  text-align: left;
+  margin-left: 0;
+}
+.kyc-side .entry dt {
+  font-size: 14px;
+  color: var(--soft);
+}
+.kyc-side .kyc-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+.kyc-needed {
+  display: grid;
+  gap: 8px;
+}
+.kyc-document {
+  scroll-margin-top: 20px;
+}
+.kyc-document .pilot-group {
+  gap: 4px 12px;
+}
+.kyc-document input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  padding: 8px;
+  border: 1px dashed var(--edge);
+  border-radius: 12px;
+}
+.kyc-document input::file-selector-button {
+  background: var(--mint);
+  border: none;
+  border-radius: 8px;
+  color: var(--pine);
+  padding: 12px;
+  margin-right: 12px;
+  cursor: pointer;
+  font: 600 14px var(--sans);
+}
+.kyc-document [data-form='upload'] {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.kyc-document [data-form='upload'] input {
+  flex: 1 1 220px;
+}
+.kyc-document .error {
+  flex-basis: 100%;
+}
+.scan-view img {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.scan-page.enlarged {
+  overflow: auto;
+  max-height: 72vh;
+}
+.scan-page.enlarged img {
+  width: auto;
+  min-width: 160%;
+  max-width: none;
+}
+.scan-view {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+@media (max-width: 960px) {
+  .kyc-side {
+    grid-row: 1;
+  }
+}
+@media (max-width: 660px) {
+  .kyc-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .pilot-empty {
   text-align: center;
   padding-block: 50px;

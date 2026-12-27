@@ -264,7 +264,12 @@ test('The pilot shell uses the shared access styles and external scripts', () =>
 test('The pilot shares the widgets without bundling demo accounts or simulated loans', () => {
   const files = []
   script('ui/pilot.mjs', {}, files)
-  assert.deepEqual(files.sort(), ['ui/pilot-views.mjs', 'ui/pilot.mjs', 'ui/widgets.mjs'])
+  assert.deepEqual(files.sort(), [
+    'ui/pilot-views.mjs',
+    'ui/pilot.mjs',
+    'ui/verification.mjs',
+    'ui/widgets.mjs',
+  ])
 })
 
 // Chrome and Edge 105 to 107 do not know the dvh unit. A length that used it would be dropped there: the tour's

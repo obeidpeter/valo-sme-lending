@@ -46,6 +46,95 @@ def application(page, purpose, retry=False):
     expect(page.get_by_text(purpose, exact=True)).to_be_visible()
 
 
+def upload(owner, kind, description, *, replace=False):
+    # Generate distinct, fictional scans in memory. No applicant files or image library needed.
+    with owner.context.new_page() as sample:
+        sample.set_viewport_size({"width": 760, "height": 300})
+        sample.set_content(
+            """<style>body { padding: 22px; font: 24px sans-serif; color: #0a4038; }
+            h1 { font-size: 30px; } small { color: #943c12; }</style>
+            <small>FICTIONAL SAMPLE · VALO TEST</small><h1>Palm &amp; Co</h1>"""
+            + description
+        )
+        scan = sample.screenshot()
+    card = owner.locator(f'article[data-kind="{kind}"]')
+    card.locator("input[type=file]").set_input_files(
+        {"name": f"{kind}.png", "mimeType": "image/png", "buffer": scan}
+    )
+    button(card, "Replace document" if replace else "Upload document")
+    expect(card).to_contain_text("Pending review")
+
+
+def review(lender, kind, reason=None):
+    card = lender.locator(f'article[data-kind="{kind}"]')
+    expect(card).to_contain_text("Pending review")
+    button(card, "View document")
+    image = card.locator("img")
+    expect(image).to_be_visible()
+    image.evaluate("img => img.decode()")
+    button(card, "Enlarge page")
+    assert image.evaluate("img => img.clientWidth > img.parentElement.clientWidth")
+    button(card, "Fit page")
+    card.get_by_label("Document decision").select_option("rejected" if reason else "verified")
+    if reason:
+        card.get_by_label("Reason for rejection").fill(reason)
+    card.get_by_role("checkbox").check()
+    if reason:
+        screenshot(lender, "lender-review")
+    button(card, "Save review")
+    expect(card).to_contain_text("Needs changes" if reason else "Verified")
+
+
+def verify_documents(owner, lender):
+    def approval_blocked():
+        expect(lender.get_by_label("Decision", exact=True)).to_be_visible()
+        expect(lender.locator('option[value="approved"]')).to_have_count(0)
+
+    approval_blocked()
+    owner.get_by_role("link", name="Application documents").click()
+    owner.get_by_label("Registered business name").fill("Palm & Co")
+    owner.get_by_label("Registration number").fill("RC123456")
+    owner.get_by_label("Business address").fill("12 Sample Road, Lagos")
+    owner.get_by_label("Representative name").fill("Sample owner")
+    owner.get_by_label("Role in the business").select_option("owner")
+    owner.get_by_label("ID type").select_option("passport")
+    owner.get_by_role("checkbox").check()
+    screenshot(owner, "owner-verification")
+    button(owner, "Save verification details")
+    upload(owner, "registration", "Registration · RC123456")
+    upload(owner, "identity", "Sample owner · Passport")
+    upload(owner, "address", "Sample Road, Lagos")
+    upload(owner, "invoice", "Stock order · Cartons · NGN 250,000.50")
+    invoice = owner.locator('article[data-kind="invoice"]')
+    button(invoice, "View document")
+    expect(invoice.locator("img")).to_be_visible()
+    expect(owner.get_by_role("button", name="Save review")).to_have_count(0)
+    button(invoice, "Close document")
+    expect(invoice.locator("img")).to_have_count(0)
+    screenshot(owner, "owner-documents")
+
+    lender.get_by_role("link", name="Application documents").click()
+    expect(lender.get_by_text("RC123456", exact=True)).to_be_visible()
+    expect(lender.locator("input[type=file]")).to_have_count(0)
+    review(lender, "registration")
+    review(lender, "identity")
+    review(lender, "invoice")
+    reason = "Include the building number on the address evidence."
+    review(lender, "address", reason)
+    lender.get_by_role("link", name="Back to application").click()
+    approval_blocked()
+
+    owner.reload()
+    expect(owner.locator('article[data-kind="address"]')).to_contain_text(reason)
+    screenshot(owner, "owner-correction")
+    upload(owner, "address", "12 Sample Road, Lagos", replace=True)
+    owner.get_by_role("link", name="Back to application").click()
+    lender.get_by_role("link", name="Application documents").click()
+    review(lender, "address")
+    screenshot(lender, "verified-documents")
+    lender.get_by_role("link", name="Back to application").click()
+
+
 def journey(browser, fixture, origin):
     errors = []
 
@@ -136,6 +225,7 @@ def journey(browser, fixture, origin):
     lender.get_by_role("link", name="All applications").click()
     lender.get_by_role("link", name="Buy cartons").click()
     button(lender, "Start review")
+    verify_documents(owner, lender)
     lender.get_by_label("Decision", exact=True).select_option("approved")
     lender.get_by_role("checkbox").check()
     button(lender, "Record decision")
@@ -143,6 +233,11 @@ def journey(browser, fixture, origin):
     owner.reload()
     expect(owner.get_by_text("Approved").first).to_be_visible()
     screenshot(owner, "decision-history")
+    owner.get_by_role("link", name="Application documents").click()
+    expect(owner.get_by_text("4 of 4 documents verified")).to_be_visible()
+    expect(owner.locator("input[type=file]")).to_have_count(0)
+    owner.get_by_role("link", name="Back to application").click()
+    expect(owner.get_by_text("Approved").first).to_be_visible()
 
     for page, role in [(owner, "SME owner"), (lender, "Lender")]:
         other = page.context.new_page()

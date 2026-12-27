@@ -2,13 +2,17 @@
 
 Invited owners can submit applications for multiple businesses. Lenders can review assigned businesses and record decisions. The browser workspace and API share PostgreSQL. The offline demo and SQLite server remain independent, with separate accounts and data.
 
-**Use test identities and fictional details only.** An approval records a decision. The pilot cannot verify a business, issue a contract, transfer funds or service a debt. The [eight pilot decisions](Decision-register.md) still apply.
+**Use test identities, fictional details and sample documents only.** [Business verification and document review](Pilot-verification.md) records manual checks. The pilot has no external identity or registry checks and cannot issue a contract, transfer funds or service a debt. The [eight pilot decisions](Decision-register.md) still apply.
 
 ## Try the tests first
 
-Use a current Node.js 24 release and a **disposable PostgreSQL 17 cluster**. In a test shell, leave `DATABASE_URL` unset and export `TEST_DATABASE_URL` with the test administrator’s connection. The tests use temporary signing keys and test identities. No external provider is required. Run these commands in the repository root.
+Use a current Node.js 24 release and a **disposable PostgreSQL 17 cluster**. In a test shell, leave `DATABASE_URL` unset and export `TEST_DATABASE_URL` with the test administrator’s connection. The tests use temporary signing keys and test identities. No external provider is required.
+
+The Linux pilot server and PDF tests need `/usr/bin/pdfinfo`, `/usr/bin/pdftoppm` and `/usr/bin/prlimit`. On Ubuntu install the packages below, then run the checks from the repository root.
 
 ```sh
+sudo apt-get update
+sudo apt-get install -y poppler-utils util-linux
 npm ci
 npm run test:backend
 
@@ -77,8 +81,9 @@ In the API shell run `npm run backend:start`. The server listens on `127.0.0.1` 
 
 1. Open `PILOT_ORIGIN` and select **Sign in** as the owner. Choose a fictional display name and acknowledge the pilot limits. Check the name before saving. The profile is permanent in this interface.
 2. Select **Add business** and expand **Business ID** to find the UUID for the coordinator. Select **New application**, enter an amount in naira, describe the inventory, confirm sharing and submit.
-3. In the operator shell set `SME_ID` to that UUID. Run `npm run backend:admin -- grant "$REVIEWER_SUBJECT" "$SME_ID"`. This grants the lender access to **all current and future applications** for that business.
-4. In another browser profile sign in as the lender using MFA. Save a fictional display name and institution. Select **Refresh** if the business was assigned after sign-in. Open the application, select **Start review**, then **Record decision**. The owner can refresh to see the outcome and any decline reason.
+3. In the operator shell set `SME_ID` to that UUID. Run `npm run backend:admin -- grant "$REVIEWER_SUBJECT" "$SME_ID"`. This grants the lender access to **the business documents and all current and future applications** for that business.
+4. In another browser profile sign in as the lender using MFA. Save a fictional display name and institution. Select **Refresh** if the business was assigned after sign-in.
+5. Follow the [document review walkthrough](Pilot-verification.md#walk-through-a-review) with the two profiles. Open the application, select **Start review**, then **Record decision**. The owner can refresh to see the outcome and any decline reason.
 
 Revoke a business assignment with `npm run backend:admin -- revoke "$REVIEWER_SUBJECT" "$SME_ID"`. Disable an account with `npm run backend:admin -- disable "$REVIEWER_SUBJECT"`. Changes apply on the next request, including retries.
 
@@ -134,7 +139,7 @@ curl --fail-with-body --silent --show-error "$api/$loan_path" -H "Authorization:
 
 Use a verified bearer access token or the same-origin browser session. For cookie requests, first read `GET /v1/me`. Send its `id` as `X-Valo-Account` on every other API request. Valo checks this expected account against the active session and returns 409 if another tab switched accounts. Browser writes also require the exact origin. Complete the browser profile before accessing businesses. Bearer clients can use the SME endpoints without this step.
 
-Send UTF-8 JSON objects up to 8 KiB with `Content-Type: application/json` and a UUID `Idempotency-Key` on every API POST. Use plain decimal integers and only the specified fields.
+Send UTF-8 JSON objects up to 8 KiB with `Content-Type: application/json` and a UUID `Idempotency-Key` on every API POST. Use plain decimal integers and only the specified fields. [Document uploads](Pilot-verification.md#api) use raw file bytes up to 5 MiB. Configure the gateway to accept that size and exclude request bodies from logs.
 
 | Route | Result |
 | --- | --- |
@@ -157,7 +162,7 @@ A submission requires positive `principalKobo` up to JavaScript's largest safe i
 | --- | --- | --- |
 | submitted | Assigned reviewer | in_review |
 | submitted or in_review | Owner | withdrawn |
-| in_review | Assigned reviewer | approved or declined. Decline requires a borrower-visible `reason` up to 500 characters |
+| in_review | Assigned reviewer | approved with the current `approvalRef` from the [verified application checklist](Pilot-verification.md#api), or declined with a borrower-visible `reason` up to 500 characters |
 
 Approved, declined and withdrawn files are terminal. Submit another file for a subsequent order. The database appends an event with the acting account and version in the same transaction as the change and receipt. The API role cannot edit or delete past events. The decision history returned to customers omits internal actor IDs.
 
@@ -174,4 +179,4 @@ Retry the same action with the same key after an uncertain response. Keys are sc
 
 ## Before a real pilot
 
-Keep the pilot isolated until the lender, permissions and data responsibilities are agreed. Validate the provider configuration and user journey. Add versioned consents, verified evidence, co-approval, exposure caps and policy checks. Funding, repayments and reconciliation require separate lender-confirmed events. Test backups, incident response, account administration audits and retention. Complete independent review and record the [eight approvals](Decision-register.md) before using real records.
+Keep the pilot isolated until the lender, permissions and data responsibilities are agreed. Validate the provider configuration and user journey. Add versioned consents, independent identity checks, [document safeguards](Pilot-verification.md#storage-and-limits), co-approval, exposure caps and policy checks. Funding, repayments and reconciliation require separate lender-confirmed events. Test backups, incident response, account administration audits and retention. Complete independent review and record the [eight approvals](Decision-register.md) before using real records.
