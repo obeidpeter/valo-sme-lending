@@ -1,5 +1,5 @@
 // The authenticated local edition. Roles come from the server session. No persona switch or sample code exists here.
-import { users } from '../engine.mjs'
+import { users, desk } from '../engine.mjs'
 import { samples } from './guide.mjs'
 import { app, start, menus } from './app.mjs'
 import { esc, btn, date, notice, form, link, ico } from './kit.mjs'
@@ -59,9 +59,10 @@ async function ended() {
 const taken =
   'Another account signed in to this browser. Anything you had not sent was not recorded.'
 const replaced = 'Operations loaded a new sample. The earlier case is gone for every account.'
+// Operations has two accounts in one role, so the account is compared and not only the role.
+const another = s => s.actor && (s.actor !== app.role || s.account !== app.state.account)
 // What a newer copy means for the person at this page. Both messages stay until another page opens.
-const news = s =>
-  s.actor && s.actor !== app.role ? taken : s.actor && s.reset !== app.state.reset ? replaced : ''
+const news = s => (another(s) ? taken : s.actor && s.reset !== app.state.reset ? replaced : '')
 const same = (a, b) =>
   JSON.stringify({ ...a, version: 0, since: 0 }) === JSON.stringify({ ...b, version: 0, since: 0 })
 const set = s => {
@@ -74,6 +75,7 @@ const set = s => {
 // Another account can change the case at any time. Pages load the latest copy when they open, on focus and every 15 seconds.
 const changed = s =>
   s.actor !== app.state.actor ||
+  s.account !== app.state.account ||
   s.version !== app.state.version ||
   !!s.denied !== !!app.state.denied ||
   s.owner !== app.state.owner
@@ -111,7 +113,7 @@ async function check() {
   if (!s.actor) return ended().catch(() => {})
   // A lender who loses the file loses it at once. Otherwise unfinished typing stays on screen, in a read-only page.
   const open = /** @type {HTMLDialogElement} */ (document.getElementById('modal')).open
-  const other = s.actor !== app.role
+  const other = another(s)
   const lost =
     other || s.denied || (menus[app.role].label === 'Lender' && app.state.case && !s.case)
   app.told = news(s) || app.told
@@ -145,7 +147,8 @@ const host = {
     } catch {}
   },
   async act(data, { id, version }) {
-    const send = v => call('action', { data, id, version: v, role: app.role })
+    const send = v =>
+      call('action', { data, id, version: v, role: app.role, account: app.state.account })
     busy++
     try {
       const s = await send(version).catch(async e => {
@@ -201,10 +204,10 @@ function controls() {
   const moves = ops && m.outstanding > 0
   app.popup(
     'Demo controls',
-    `<div class="stack controls"><p class="small">You are signed in as ${app.role === 'sme' && s.account !== 'sme' ? 'the owner' : users[app.role].name} with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>
+    `<div class="stack controls"><p class="small">You are signed in as ${app.role === 'sme' && s.account !== 'sme' ? 'the owner' : ops ? desk[s.seat ?? 0] : users[app.role].name} with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>
   ${
     ops
-      ? `<section><h3>Load a sample</h3><p class="small">This replaces the case for all five accounts.</p><div class="chips">${Object.entries(
+      ? `<section><h3>Load a sample</h3><p class="small">This replaces the case for every account.</p><div class="chips">${Object.entries(
           samples,
         )
           .map(

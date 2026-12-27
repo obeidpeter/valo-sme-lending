@@ -1,6 +1,6 @@
 // Router, workspace frame, dispatch, focus and messages. Both editions use this file.
 // Screens register pages, actions and forms with app.use(). They never touch storage or the network themselves.
-import { users } from '../engine.mjs'
+import { users, desk } from '../engine.mjs'
 import { next } from './guide.mjs'
 import { esc, ico, logo, btn, goto, act, date, notice, eyebrow, simulation } from './kit.mjs'
 export const menus = {
@@ -423,7 +423,7 @@ const who = () => {
     : r === 'fund'
       ? ['Treasury', 'Sample facility 01']
       : r === 'ops'
-        ? ['Operations', 'Case handler']
+        ? [desk[app.state.seat ?? 0], 'Case handler']
         : ['Lender', users[r].name]
 }
 function banners() {

@@ -17,13 +17,13 @@ import {
   choices,
 } from '../engine.mjs'
 import { app, nextCard } from './app.mjs'
+import { ticketNo } from './guide.mjs'
 import {
   esc,
   ng,
   kobo,
   pct,
   date,
-  ticketNo,
   ico,
   card,
   table,

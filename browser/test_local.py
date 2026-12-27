@@ -1,4 +1,4 @@
-"""The authenticated local edition: five accounts share one case on the server, from an empty shop to a recovery."""
+"""The authenticated local edition: six accounts share one case on the server, from an empty shop to a recovery."""
 
 import re
 import subprocess
@@ -15,6 +15,7 @@ ACCOUNTS = {
     "grove": "grove-27",
     "fund": "treasury-27",
     "ops": "desk-27",
+    "ops2": "desk2-27",
 }
 
 
@@ -77,12 +78,22 @@ def sign_in(b, account):
 
 
 def journey(b):
-    sme, cedar, grove, fund, ops = (sign_in(b, a) for a in ACCOUNTS)
-    everyone = (sme, cedar, grove, fund, ops)
+    sme, cedar, grove, fund, ops, ops2 = (sign_in(b, a) for a in ACCOUNTS)
+    everyone = (sme, cedar, grove, fund, ops, ops2)
     s.check(
-        "V04 five authenticated workspaces open",
+        "V04 six authenticated workspaces open",
         all(p.locator(".work").count() == 1 for p in everyone),
     )
+    controls(ops2)
+    s.check(
+        "V12 Operations has two accounts, and each is one named handler",
+        "Operations · 01" in ops.locator(".who").inner_text()
+        and "Operations · 02" in ops2.locator(".who").inner_text()
+        and "signed in as Operations · 02 with the account ID ops2"
+        in " ".join(ops2.locator("#modal").inner_text().split()),
+        [ops.locator(".who").inner_text(), ops2.locator("#modal").inner_text()[:200]],
+    )
+    ops2.keyboard.press("Escape")
     s.check(
         "V04 no account can switch persona",
         not any(p.locator('[data-act^="persona"]').count() for p in everyone),
@@ -563,9 +574,40 @@ def journey(b):
         (left(held), left(main(cedar))),
     )
     fresh(ops, "complaints")
-    for _ in range(5):
+    for _ in range(4):  # Acknowledge, take the ticket, check the journal, request a receipt.
         ops.locator(".now button").first.click()
         ops.wait_for_timeout(250)
+    step = " ".join(ops.locator(".now").inner_text().split())
+    s.check(
+        "V12 the account that holds a ticket cannot record its second review",
+        ops.locator(".now button").count() == 0
+        and "Waiting for Operations · 02" in step
+        and "They sign in with the other Operations account." in step,
+        step,
+    )
+    fresh(ops2, "complaints")
+    names = ops2.locator(".now button").all_inner_texts()
+    s.check(
+        "V12 the second Operations account opens the same ticket and records the review",
+        names == ["Record my second review"] and "Handler Operations · 01" in main(ops2),
+        [names, main(ops2)[:400]],
+    )
+    ops2.locator(".now button").first.click()
+    said(ops2, "Done: Record a second review")
+    step = " ".join(ops2.locator(".now").inner_text().split())
+    s.check(
+        "V12 after the review the second account waits for the handler and cannot take the ticket",
+        ops2.locator(".now button").count() == 0
+        and "Waiting for Operations · 01" in step
+        and "You recorded the second review, so you cannot take this ticket over." in main(ops2),
+        step,
+    )
+    fresh(ops, "complaints")
+    s.check(
+        "V12 the handler sees who reviewed the ticket",
+        "Second review by Operations · 02" in main(ops),
+        main(ops)[:500],
+    )
     ops.locator(".now button").first.click()
     ops.locator("#modal textarea").fill("My own words for REF-2407")
     ops.wait_for_timeout(520)
@@ -612,7 +654,7 @@ def journey(b):
     grove.locator("#f-account").wait_for()
     s.check("sign out works after the session has ended", "Sign in to Valo" in h1(grove))
     s.check(
-        "no script errors in five workspaces",
+        "no script errors in six workspaces",
         not any(p.problems for p in everyone),
         [p.problems for p in everyone],
     )

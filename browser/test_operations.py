@@ -25,14 +25,17 @@ BUYER = "I made a sample payment of ₦100,000. It is missing from my history."
 # States the interface cannot reach from Demo controls. The real engine builds them.
 MAKE = """
 import {seed,change,base,banks} from './engine.mjs'
-const run=(s,list)=>list.reduce((x,[who,action,d={}])=>change(x,who,{action,...d},'2026-12-26T10:00:00.000Z'),s)
+// The last item is the Operations handler who acts: none for Operations · 01, 1 for Operations · 02.
+const run=(s,list)=>list.reduce((x,[who,action,d={},seat])=>change(x,who,{action,...d},'2026-12-26T10:00:00.000Z',seat),s)
 const file=(name,reg)=>run(base(),[['sme','profile',{name,reg,market:'Wuse Market, Abuja'}],['sme','apply',{purpose:'Restock household goods for retail orders',amount:200000000,selected:banks,consent:true,sales:224000000,costs:8000000,saleDay:45}]])
-const checked=run(seed('dispute'),[['ops','acknowledge',{id:0}],['ops','assign',{id:0,owner:'Operations · 02'}],['ops','investigate',{id:0,step:'journal'}]])
+const checked=run(seed('dispute'),[['ops','acknowledge',{id:0}],['ops','assign',{id:0,owner:'Operations · 01'}],['ops','investigate',{id:0,step:'journal'}]])
 console.log(JSON.stringify({
+  theirs:run(seed('dispute'),[['ops','acknowledge',{id:0},1],['ops','assign',{id:0,owner:'Operations · 02'},1],['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}]]),
+  reviewed:run(checked,[['ops','investigate',{id:0,step:'receipt'}],['ops','investigate',{id:0,step:'second'},1]]),
   file:file('Wuse Stockroom','DEMO-2048'),wrong:file('Bello Stores','DEMO-2048'),unknown:file('Bello Stores','DEMO-9999'),checked,
   defaulted:run(seed('late'),[['cedar','default',{reason:'Two payments are missing.'}]]),
-  reopened:run(checked,[['ops','resolve',{id:0,outcome:'unmatched',answer:'We found no entry for that reference.'}],['sme','reopen',{id:0,text:'Please look again. I used the same reference.'}]]),
-  long:file('W'.repeat(55),'DEMO-9999'),answered:run(checked,[['ops','investigate',{id:0,step:'receipt'}],['ops','investigate',{id:0,step:'second',by:'Operations · 01'}],['ops','respond',{id:0,answer:'We are still checking.'}],['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}]]),
+  reopened:run(checked,[['ops','investigate',{id:0,step:'second'},1],['ops','resolve',{id:0,outcome:'unmatched',answer:'We found no entry for that reference.'}],['sme','reopen',{id:0,text:'Please look again. I used the same reference.'}]]),
+  long:file('W'.repeat(55),'DEMO-9999'),answered:run(checked,[['ops','investigate',{id:0,step:'receipt'}],['ops','investigate',{id:0,step:'second'},1],['ops','respond',{id:0,answer:'We are still checking.'}],['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}]]),
   late:run(seed('dispute'),[['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}],['ops','advance',{days:4}]])
 }))"""
 STATES = json.loads(
@@ -90,6 +93,20 @@ def shut(p):
     p.wait_for_function('!document.querySelector("#modal").open')
 
 
+def carry_on(p, name):
+    """Goes on as the other Operations handler, from the step that waits for them."""
+    press(p, "Continue as " + name)
+    p.locator(".who", has_text=name).wait_for()
+
+
+def history(p, ticket="Ticket 007"):
+    """The rows of a ticket's history as [event, by]."""
+    return p.evaluate(
+        "n => [...[...document.querySelectorAll('#workspace table')].find(t => t.caption?.textContent.includes(n)).tBodies[0].rows].map(r => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()])",
+        ticket,
+    )
+
+
 s, pages = Suite("operations"), []
 with chromium() as b:
     # V05 and V12: the payment query from the queue to its outcome
@@ -144,7 +161,20 @@ with chromium() as b:
         and p.locator(".now h3").inner_text() == "Assign a handler",
     )
     same.append(books(p))
-    press(p, "Assign to Operations · 02")
+    names = p.locator(".now button").all_inner_texts()
+    s.check(
+        "V12 a handler takes the ticket or gives it to the other handler",
+        names == ["Take this ticket", "Assign to Operations · 02"]
+        and "Operations · 01" in p.locator(".who").inner_text(),
+        [names, p.locator(".who").inner_text()],
+    )
+    press(p, "Take this ticket")
+    s.check(
+        "V12 the ticket names its handler and can be handed over",
+        "Handler Operations · 01 (you)" in main(p)
+        and p.get_by_role("button", name="Hand over to Operations · 02").count() == 1,
+        main(p),
+    )
     same.append(books(p))
     press(p, "Check for REF-2407")
     same.append(books(p))
@@ -157,12 +187,35 @@ with chromium() as b:
     same.append(books(p))
     names = p.locator(".now button").all_inner_texts()
     s.check(
-        "V12 only a different handler can do the second review",
-        names == ["Record a review by Operations · 01"],
-        names,
+        "V12 the handler cannot record the second review of their own ticket",
+        names == ["Continue as Operations · 02"]
+        and "Waiting for Operations · 02" in p.locator(".now").inner_text()
+        and "You hold this ticket, so Operations · 02 must check it." in main(p),
+        [names, p.locator(".now").inner_text()],
+    )
+    carry_on(p, "Operations · 02")
+    names = p.locator(".now button").all_inner_texts()
+    s.check(
+        "V12 the other handler opens the same ticket and can only review it",
+        names == ["Record my second review"]
+        and "#/app/complaints/7" in p.url
+        and "Operations · 01 holds this ticket, so you are the different handler" in main(p)
+        and "Handler Operations · 01" in main(p)
+        and "(you)" not in main(p),
+        [names, p.url, main(p)],
     )
     press(p, names[0])
     same.append(books(p))
+    names = p.locator(".now button").all_inner_texts()
+    s.check(
+        "V12 after the review the ticket waits for its handler again, and the reviewer cannot take it",
+        names == ["Continue as Operations · 01"]
+        and "Operations · 01 holds this ticket and takes this step." in main(p)
+        and "You recorded the second review, so you cannot take this ticket over." in main(p)
+        and p.get_by_role("button", name="Take over this ticket").count() == 0,
+        [names, main(p)],
+    )
+    carry_on(p, "Operations · 01")
     p.reload()
     p.locator(".ops-steps").wait_for()
     t = main(p)
@@ -172,11 +225,12 @@ with chromium() as b:
             x in t
             for x in (
                 "Assigned",
-                "Handler Operations · 02",
+                "Handler Operations · 01 (you)",
                 "Opened 1 Jun 2027",
                 "3 Jun 2027 · Due in 2 days",
-                "Second review by Operations · 01",
+                "Second review by Operations · 02",
                 "Independent receipt requested",
+                "Operations · 02 recorded the second review, so this ticket stays with you.",
             )
         ),
         t,
@@ -245,14 +299,40 @@ with chromium() as b:
             x in t
             for x in (
                 "Acknowledged",
-                "Assigned to Operations · 02",
+                "Assigned to Operations · 01",
                 "Case journal checked",
-                "Second review by Operations · 01",
+                "Second review by Operations · 02",
                 "Reply sent",
                 "Resolved",
             )
         )
         and bool(re.search(r"\d{1,2} \w{3} 20\d\d, \d\d:\d\d", t)),
+        t,
+    )
+    rows = history(p)
+    s.check(
+        "V12 history names the handler who took each step",
+        rows
+        == [
+            ["Opened", "Ada Okoro"],
+            ["Acknowledged", "Operations · 01"],
+            ["Assigned to Operations · 01", "Operations · 01"],
+            ["Case journal checked", "Operations · 01"],
+            ["Independent receipt requested", "Operations · 01"],
+            ["Second review by Operations · 02", "Operations · 02"],
+            ["Reply sent", "Operations · 01"],
+            ["Resolved", "Operations · 01"],
+        ],
+        rows,
+    )
+    go(p, "access")
+    t = main(p)
+    s.check(
+        "V12 the audit trail names the handler behind each Operations decision",
+        "Support case resolved Operations · 01" in t
+        and "Payment query checked Operations · 02" in t
+        and "Operations has two handlers, Operations · 01 and Operations · 02. You are Operations · 01."
+        in t,
         t,
     )
     go(p, "reconciliation")
@@ -274,7 +354,7 @@ with chromium() as b:
             "V12 the outcome is stored for the owner (owner screen not built here)",
             x["outcome"] == "unmatched"
             and "REF-2407" in x["answer"]
-            and x["owner"] == "Operations · 02",
+            and x["owner"] == "Operations · 01",
         )
     role(p, "fund")
     seen = ""
@@ -311,7 +391,70 @@ with chromium() as b:
     s.check(
         "V12 a reopened payment query starts its checks again",
         p.locator(".now h3").inner_text() == "Check the case journal"
-        and "Handler Operations · 02" in main(p),
+        and "Handler Operations · 01 (you)" in main(p),
+    )
+    # A ticket the other handler holds
+    p = seeded(b, "theirs")
+    t = main(p)
+    s.check(
+        "V12 the queue leads with the ticket this handler can move",
+        "Ticket 008" in p.locator(".lead").inner_text().title()
+        and "Ticket 007 Payment query · Assigned · Operations · 02" in t,
+        t,
+    )
+    go(p, "complaints/7")
+    names = p.locator("main section").first.locator(".now button").all_inner_texts()
+    s.check(
+        "V12 a ticket held by the other handler waits for them and offers a take-over",
+        names == ["Continue as Operations · 02"]
+        and "Operations · 02 holds this ticket and takes this step." in main(p)
+        and "Handler Operations · 02" in main(p)
+        and p.get_by_role("button", name="Take over this ticket").count() == 1,
+        [names, main(p)],
+    )
+    press(p, "Take over this ticket")
+    x = full(p)["tickets"][0]
+    said = p.locator("#message").inner_text()
+    s.check(
+        "V12 taking over makes this handler the holder and is written into the history",
+        x["owner"] == "Operations · 01"
+        and history(p)[-1] == ["Handed over to Operations · 01", "Operations · 01"]
+        and p.locator(".now button").first.inner_text() == "Check for REF-2407"
+        and said == "You now hold Ticket 007",
+        [x["owner"], history(p)[-1], said],
+    )
+    press(p, "Hand over to Operations · 02")
+    x = full(p)["tickets"][0]
+    s.check(
+        "V12 handing over gives it back, and the step waits for the new holder",
+        x["owner"] == "Operations · 02"
+        and x["status"] == "Assigned"
+        and history(p)[-1] == ["Handed over to Operations · 02", "Operations · 01"]
+        and "Waiting for Operations · 02" in p.locator("main section").first.inner_text(),
+        [x["owner"], history(p)[-1]],
+    )
+    p = seeded(b, "theirs")
+    go(p, "complaints/8")
+    press(p, "Acknowledge the ticket")
+    press(p, "Take this ticket")
+    for step, send in (
+        ("Write the reply", "Send this reply"),
+        ("Resolve the ticket", "Resolve and send"),
+    ):
+        press(p, step)
+        p.locator("#modal textarea").fill("Grove added a margin for stock risk.")
+        press(p, "Preview the reply", "#modal")
+        press(p, send, "#modal")
+        shut(p)
+    go(p, "queue")
+    t = main(p)
+    s.check(
+        "V12 when only the other handler's ticket is left, the queue says who it waits for",
+        h1(p) == "A payment query is with Operations · 02"
+        and "Waiting for Operations · 02" in p.locator(".lead").inner_text()
+        and "Next step Check the case journal Waiting for Operations · 02" in t
+        and "Preview reply" not in t,
+        t,
     )
     p = seeded(b, "late")
     t = main(p)
@@ -339,8 +482,7 @@ with chromium() as b:
     t = main(p)
     s.check(
         "V12 an entry posted after the check asks for a new check",
-        "REF-2407 was posted after your last check" in t
-        and "₦90,000 · differs from the query" in t,
+        "REF-2407 was posted after the last check" in t and "₦90,000 · differs from the query" in t,
         t,
     )
     press(p, "Check for REF-2407")
@@ -348,6 +490,72 @@ with chromium() as b:
         "V12 an entry for another amount is not called a match",
         "Case journal: Amount differs" in main(p),
         main(p)[:400],
+    )
+    # A review covers one finding. A different finding needs a new review.
+    p = seeded(b, "reviewed", "reconciliation")
+    p.locator("[name=ref]").fill("REF-2407")
+    p.locator("[name=amount]").fill("100,000")
+    press(p, "Record this sample receipt")
+    go(p, "complaints")
+    press(p, "Check for REF-2407")
+    step = " ".join(p.locator(".now").inner_text().split())
+    s.check(
+        "V12 a new finding needs a new review",
+        "Case journal: Entry found" in main(p)
+        and p.locator(".now h3").inner_text() == "Record a second review"
+        and "The journal check found something new, so it needs a new review." in step
+        and "Waiting for Operations · 02" in step
+        and full(p)["tickets"][0]["checks"].get("second") is None,
+        [step, full(p)["tickets"][0]["checks"]],
+    )
+    # A hand-over drops the journal check, so nobody reviews their own finding.
+    p = seeded(b, "checked", "complaints")
+    press(p, "Hand over to Operations · 02")
+    said = p.locator("#message").inner_text()
+    step = " ".join(p.locator(".now").inner_text().split())
+    s.check(
+        "V12 a hand-over sends the journal check to the new handler",
+        said == "Ticket 007 handed over to Operations · 02"
+        and p.locator(".now h3").inner_text() == "Check the case journal"
+        and "Waiting for Operations · 02" in step
+        and full(p)["tickets"][0]["checks"].get("journal") is None,
+        [said, step, full(p)["tickets"][0]["checks"]],
+    )
+    carry_on(p, "Operations · 02")
+    step = " ".join(p.locator(".now").inner_text().split())
+    s.check(
+        "V12 the new handler is told why the journal is checked again",
+        "The check made before the hand-over went with Operations · 01. Check again, so"
+        " Operations · 01 reviews your finding and not their own." in step,
+        step,
+    )
+    press(p, "Check for REF-2407")
+    press(p, "Request a receipt")
+    carry_on(p, "Operations · 01")
+    press(p, "Record my second review")
+    rows = history(p)
+    s.check(
+        "V12 the earlier handler reviews the new handler's check, never their own",
+        rows[-4:]
+        == [
+            ["Handed over to Operations · 02", "Operations · 01"],
+            ["Case journal checked", "Operations · 02"],
+            ["Independent receipt requested", "Operations · 02"],
+            ["Second review by Operations · 01", "Operations · 01"],
+        ],
+        rows,
+    )
+    p = seeded(b, "checked", "complaints")
+    role(p, "ops2")
+    go(p, "complaints")
+    press(p, "Take over this ticket")
+    said = p.locator("#message").inner_text()
+    s.check(
+        "V12 taking over a checked ticket says that the journal is checked again",
+        said == "You now hold Ticket 007. Check the journal again"
+        and p.locator(".now h3").inner_text() == "Check the case journal"
+        and p.locator(".now button").first.inner_text() == "Check for REF-2407",
+        [said, p.locator(".now").inner_text()],
     )
     p = seeded(b, "checked")
     t = main(p)
@@ -375,7 +583,9 @@ with chromium() as b:
     # A fast double press on Preview must not send the reply.
     p = seeded(b, "checked", "complaints")
     press(p, "Request a receipt")
-    press(p, "Record a review by Operations · 01")
+    carry_on(p, "Operations · 02")
+    press(p, "Record my second review")
+    carry_on(p, "Operations · 01")
     press(p, "Write the reply")
     p.wait_for_timeout(520)
     p.locator("#modal").get_by_role("button", name="Preview the reply").dblclick()
@@ -571,6 +781,9 @@ with chromium() as b:
         ("file", "verification"),
         ("defaulted", "reconciliation"),
         ("late", "access"),
+        # A ticket the other handler holds: the waiting line, the way on and the take-over.
+        ("theirs", "queue"),
+        ("theirs", "complaints"),
     ):
         p = seeded(b, name, page)
         if page == "reconciliation":
@@ -592,13 +805,13 @@ with chromium() as b:
                 "[...document.querySelectorAll('#workspace .btn,#workspace .link,#workspace summary')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height<43.5).map(x=>x.textContent)"
             )
             if w == 390:
-                shot(p, "ops-phone-" + page, True)
+                shot(p, "ops-phone-" + page + ("-held" if name == "theirs" else ""), True)
         p.locator('[data-act="help"]:visible').first.click()
         words.append(len(dialog(p)) > 120 and "one part of the sample case" not in dialog(p))
     s.check("V12 no page scrolls sideways at 320, 390, 768 or 1440", not wide, wide)
     s.check("V12 every table stays inside its card, also at 1024 and 1180", not out, out)
     s.check("V12 controls are at least 44px high", not small, small)
-    s.check("V05 every page has its own help", all(words) and len(words) == 5)
+    s.check("V05 every page has its own help", all(words) and len(words) == 7)
     s.check(
         "V12 no script errors",
         not [x for q in pages for x in q.problems],
@@ -610,7 +823,7 @@ with chromium() as b:
         p = open_demo(b)
         enter(p, "ops", "dispute")
         go(p, "complaints")
-        for _ in range(5):
+        for _ in range(7):  # The fifth and seventh go on as the other handler and back.
             p.locator(".now button").first.click()
             p.wait_for_timeout(90)
         press(p, "Write the reply")
@@ -640,7 +853,7 @@ with chromium() as b:
             p.locator(".land-foot").wait_for()
             enter(p, "ops", "dispute")
         go(p, "complaints")
-        for _ in range(5):
+        for _ in range(7):
             p.locator(".now button").first.click()
             p.wait_for_timeout(90)
         press(p, "Write the reply")

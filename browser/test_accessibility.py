@@ -180,6 +180,13 @@ def whole(b):
         page.locator(".now button").first.click()
         page.wait_for_timeout(120)
     wide(page, "long reference")
+    # The second review waits for the other handler, who then waits for the first.
+    for label in ("ticket waiting for the other handler", "ticket seen by the other handler"):
+        for _ in range(2):
+            page.locator(".now button").first.click()
+            page.wait_for_timeout(120)
+        wide(page, label)
+    role(page, "ops")
     go(page, "facilities")
     wide(page, "facilities for Operations")
     role(page, "sme")

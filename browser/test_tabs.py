@@ -407,11 +407,16 @@ with chromium() as b:
     for _ in range(2):
         second.locator(".now button").first.click()
         second.wait_for_timeout(120)
-    for name in ("Check for REF-2407", "Request a receipt"):
+    # The second review belongs to the other handler: go on as them, record it, and come back.
+    for name in (
+        "Check for REF-2407",
+        "Request a receipt",
+        "Continue as Operations · 02",
+        "Record my second review",
+        "Continue as Operations · 01",
+    ):
         second.get_by_role("button", name=name).click()
         second.wait_for_timeout(120)
-    second.locator(".now button").first.click()
-    second.wait_for_timeout(120)
     second.get_by_role("button", name="Write the reply").click()
     second.fill("#modal textarea", "We are still looking. My own words.")
     second.wait_for_timeout(560)

@@ -1,5 +1,5 @@
 // One next action, or one waiting reason, for every role and state. Pure, so it can be tested without a browser.
-import { users, choices, assess, minAmount } from '../engine.mjs'
+import { users, choices, assess, minAmount, matchReceipt, desk as handlers } from '../engine.mjs'
 const name = k => users[k].name
 // Operations sees the account ID of an owner who joined by invitation, not the supplied sample name.
 // The local edition names the account of an owner who joined by invitation. The demo has only Ada.
@@ -385,7 +385,7 @@ export function next(view) {
       'Inspect exposure',
     )
   }
-  const n = desk(view)
+  const n = operations(view)
   // Work that waits for a paused owner only moves when Operations restores access.
   return n.who === 'The owner' && view.paused.includes('sme')
     ? act(
@@ -398,22 +398,83 @@ export function next(view) {
       )
     : n
 }
-// The ticket to handle first. Queries that still need a reply come before replies that only need closing.
-export const firstTicket = list => {
-  const i = list.findIndex(t => !['Resolved', 'Answered'].includes(t.status))
-  return i < 0 ? list.findIndex(t => t.status === 'Answered') : i
+// The steps of a ticket in the order the desk works them, each with whether it is finished.
+export const ticketNo = t => 'Ticket ' + String(t.no).padStart(3, '0')
+export function ticketSteps(t, receipts) {
+  const c = t.checks
+  // A receipt posted after the journal check makes that check out of date.
+  const old = c.journal && c.journal !== matchReceipt(receipts, t.receipt)
+  return [
+    ['ack', !['Open', 'Reopened'].includes(t.status)],
+    ['assign', !!t.owner],
+    ...(t.kind === 'payment'
+      ? [
+          ['journal', !!c.journal && !old],
+          ['receipt', !!c.receipt],
+          ['second', !!c.second],
+        ]
+      : []),
+    ['reply', t.status === 'Answered'],
+    ['resolve', false],
+  ]
 }
-function desk(view) {
+// The step an open ticket waits for, and the handler who must take it. One handler holds a ticket,
+// and its second review belongs to the other one. who is null while nobody holds the ticket.
+export function ticketTurn(t, receipts) {
+  const key = ticketSteps(t, receipts).find(x => !x[1])[0]
+  const who = !t.owner ? null : key === 'second' ? handlers.find(x => x !== t.owner) : t.owner
+  return { key, who }
+}
+// The ticket to handle first. One this handler can move comes before one that waits for the other handler.
+// Within each, a query that still needs a reply comes before a reply that only needs closing.
+export const firstTicket = (list, view = {}) => {
+  const me = handlers[view.seat ?? 0]
+  const ranks = list.map(t => {
+    if (t.status === 'Resolved') return 4
+    const { who } = ticketTurn(t, view.case?.receipts)
+    return (who && who !== me ? 2 : 0) + (t.status === 'Answered' ? 1 : 0)
+  })
+  const best = Math.min(4, ...ranks)
+  return best === 4 ? -1 : ranks.indexOf(best)
+}
+function operations(view) {
   const m = view.stats
   const a = view.case
   const late = m.overdue?.count
   const list = view.tickets || []
-  const open = firstTicket(list)
+  const open = firstTicket(list, view)
   if (open >= 0) {
     const t = list[open]
     const pay = t.kind === 'payment'
     const go = 'complaints/' + t.no
-    if (t.status === 'Answered')
+    const { key, who } = ticketTurn(t, a?.receipts)
+    // The other handler has the next step. This one can only wait, or take the ticket over.
+    // Other pages show these sentences too, so each one names its ticket.
+    if (who && who !== handlers[view.seat ?? 0])
+      return key === 'second'
+        ? wait(
+            'ticket',
+            who,
+            'A payment query waits for its second review',
+            'You hold ' + ticketNo(t) + ', so ' + who + ' must record the second review.',
+          )
+        : wait(
+            'ticket',
+            who,
+            pay ? 'A payment query is with ' + who : 'A support case is with ' + who,
+            who + ' holds ' + ticketNo(t) + ' and takes the next step.',
+          )
+    if (key === 'second')
+      return act(
+        'ticket',
+        'You',
+        'A payment query needs your second review',
+        t.owner + ' holds ' + ticketNo(t) + '. You are the different handler who checks it.',
+        go,
+        'Open the ticket',
+      )
+    // A reply can go out while a payment query is still being checked. Then the checks come first.
+    if (t.status === 'Answered' && (!pay || key === 'resolve'))
       return act(
         'ticket',
         'You',

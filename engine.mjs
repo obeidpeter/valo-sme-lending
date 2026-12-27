@@ -58,6 +58,7 @@ export const stages = [
 ]
 // Named reviewers and case handlers are placeholders. No real staff.
 export const reviewers = { cedar: 'Cedar reviewer 01', grove: 'Grove reviewer 01' }
+// Operations has two handlers, so the one who checks a payment query is never the one who holds it.
 export const desk = ['Operations · 01', 'Operations · 02']
 const sampleOrder = { sales: 224000000, costs: 8000000, saleDay: 45 }
 export const sample = [4800000, 5100000, 5000000, 5300000, 5200000, 5600000].map(n => [
@@ -624,13 +625,19 @@ function post(s, kind, dr, cr, amount) {
   s.journal.push({ no: s.journal.length + 1, day: s.day, kind, dr, cr, amount })
 }
 // at is the host's clock, recorded beside the simulated day. The rules never read it.
-export function change(previous, actor, d, at = null) {
+// seat says which Operations handler acts: 0 or 1. The host takes it from the account, never from the request.
+// A demo control that moves the date for another persona passes null, and no handler is named.
+export function change(previous, actor, d, at = null, seat = 0) {
   const s = structuredClone(previous)
   const a = s.case
   const role = Object.hasOwn(users, actor)
   requireRole(role && !s.paused.includes(actor))
   const sme = actor === 'sme'
   const op = actor === 'ops'
+  const me = op && Number.isInteger(seat) ? desk[seat] : undefined
+  // Every Operations decision belongs to one handler. Only moving the sample date does not.
+  requireRole(!op || me || d.action === 'advance')
+  const signed = me ? { by: me } : {}
   const bank = banks.includes(actor)
   const review = bank && s.selected.includes(actor) && a?.status === 'Review'
   let event = ''
@@ -654,7 +661,10 @@ export function change(previous, actor, d, at = null) {
     check(states.includes(t.status), 'This case has already moved on.', 409)
     return t
   }
-  const note = (t, event) => t.log.push({ day: s.day, at, actor, event })
+  const note = (t, event) => t.log.push({ day: s.day, at, actor, ...signed, event })
+  // Once a ticket has a handler, only that handler works it. The other one reviews it or takes it over.
+  const held = t =>
+    check(!t.owner || t.owner === me, t.owner + ' holds this ticket. Take it over first.')
   const open = (kind, q, receipt = null) => {
     const t = {
       no: s.tickets.length + 7,
@@ -762,6 +772,7 @@ export function change(previous, actor, d, at = null) {
       requireRole(op && a?.status === 'Verification')
       {
         const t = open('return', 'Verification review')
+        t.owner = me
         t.answer = line(d.reason)
         t.status = 'Resolved'
         t.outcome = 'returned'
@@ -922,6 +933,7 @@ export function change(previous, actor, d, at = null) {
     }
     case 'acknowledge': {
       const t = ticket(op, ['Open', 'Reopened'])
+      held(t)
       t.status = 'Acknowledged'
       note(t, 'Acknowledged')
       event = 'Support case acknowledged'
@@ -931,32 +943,43 @@ export function change(previous, actor, d, at = null) {
       const t = ticket(op, ['Open', 'Reopened', 'Acknowledged', 'Assigned', 'Answered'])
       check(desk.includes(d.owner) && d.owner !== t.owner, 'Choose a different case handler.')
       check(d.owner !== t.checks.second, 'The second reviewer cannot take over this case.')
+      const moved = !!t.owner
       t.owner = d.owner
-      t.status = 'Assigned'
-      note(t, 'Assigned to ' + d.owner)
-      event = 'Support case assigned'
+      // A reply that was sent stays sent, whoever takes the ticket.
+      if (t.status !== 'Answered') t.status = 'Assigned'
+      // The journal check belongs to the handler who made it. A new handler checks again,
+      // so the earlier one can only ever review somebody else's finding.
+      if (!t.checks.second) delete t.checks.journal
+      note(t, (moved ? 'Handed over to ' : 'Assigned to ') + d.owner)
+      event = moved ? 'Support case handed over' : 'Support case assigned'
       break
     }
     case 'investigate': {
       const t = ticket(op, ['Reopened', 'Acknowledged', 'Assigned', 'Answered'])
       check(t.kind === 'payment', 'Only payment queries need a receipt check.')
-      if (d.step === 'journal') t.checks.journal = matchReceipt(a?.receipts, t.receipt)
-      else if (d.step === 'receipt') t.checks.receipt = 'Requested'
-      else if (d.step === 'second') {
+      if (d.step === 'second') {
+        // Only a ticket's handler checks the journal, so a checked ticket always has one.
         check(t.checks.journal, 'Check the case journal first.')
-        check(t.owner, 'Assign a handler before the second review.')
-        check(
-          desk.includes(d.by) && d.by !== t.owner,
-          'A different handler must do the second review.',
-        )
-        t.checks.second = d.by
-      } else check(false, 'Choose a check to record.')
+        // The reviewer is the account that acts. No request can name someone else.
+        check(me !== t.owner, 'A different handler must do the second review.')
+        t.checks.second = me
+      } else {
+        check(t.owner, 'Assign a handler before the checks.')
+        held(t)
+        if (d.step === 'journal') {
+          const found = matchReceipt(a?.receipts, t.receipt)
+          // A review covers the finding it saw. A different finding needs a new review.
+          if (found !== t.checks.journal) delete t.checks.second
+          t.checks.journal = found
+        } else if (d.step === 'receipt') t.checks.receipt = 'Requested'
+        else check(false, 'Choose a check to record.')
+      }
       note(
         t,
         {
           journal: 'Case journal checked',
           receipt: 'Independent receipt requested',
-          second: 'Second review by ' + d.by,
+          second: 'Second review by ' + me,
         }[d.step],
       )
       event = 'Payment query checked'
@@ -964,6 +987,7 @@ export function change(previous, actor, d, at = null) {
     }
     case 'respond': {
       const t = ticket(op, ['Acknowledged', 'Assigned', 'Answered'])
+      held(t)
       t.answer = line(d.answer, 240)
       t.status = 'Answered'
       note(t, 'Reply sent')
@@ -972,6 +996,7 @@ export function change(previous, actor, d, at = null) {
     }
     case 'resolve': {
       const t = ticket(op, ['Open', 'Reopened', 'Acknowledged', 'Assigned', 'Answered'])
+      held(t)
       if (t.kind === 'payment') {
         check(t.checks.journal, 'Check the case journal before closing a payment query.')
         check(
@@ -979,6 +1004,8 @@ export function change(previous, actor, d, at = null) {
           'The journal changed after your check. Check it again.',
           409,
         )
+        // The handler's finding stands only once the other handler has reviewed it.
+        check(t.checks.second, 'The other handler must review this query before it closes.')
         check(
           ['matched', 'unmatched'].includes(d.outcome),
           'Record whether the payment was matched.',
@@ -1011,7 +1038,7 @@ export function change(previous, actor, d, at = null) {
       check(false, 'Unknown action.')
   }
   s.version++
-  s.audit.push({ id: s.version, actor, event, day: s.day, at })
+  s.audit.push({ id: s.version, actor, ...signed, event, day: s.day, at })
   return s
 }
 const order = d => {
@@ -1033,8 +1060,9 @@ const order = d => {
 export function seed(stage = 'offers', shop = businesses[0]) {
   check(stages.includes(stage), 'Unknown sample.')
   let s = base()
+  // Moving the date builds the sample. It is nobody's decision, so it names no handler.
   function add(user, action, details = {}) {
-    s = change(s, user, { action, ...details })
+    s = change(s, user, { action, ...details }, null, action === 'advance' ? null : 0)
   }
   const pay = (ref, amount) => add('sme', 'payment', { ref, amount })
   if (stage === 'new') return s

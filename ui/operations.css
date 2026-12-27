@@ -59,6 +59,26 @@
 .ops-steps .now > * + * {
   margin-top: 10px;
 }
+.ops-wait {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ops-wait > span {
+  display: grid;
+}
+.ops-wait .link {
+  display: block;
+  padding-block: 10px;
+  text-align: left;
+}
+/* A handler's name stays in one piece when a line has to break. */
+.ops-name {
+  white-space: nowrap;
+}
 @media (max-width: 1159px) {
   .two:has(> .ops-wide) {
     grid-template-columns: minmax(0, 1fr);

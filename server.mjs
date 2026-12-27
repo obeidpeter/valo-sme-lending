@@ -10,6 +10,30 @@ import { portfolioView } from './portfolio.mjs'
 import { script, styles, local, data, wrap, startCheck } from './bundle.mjs'
 const file = n => fileURLToPath(new URL(n, import.meta.url))
 const db = new DatabaseSync(process.env.VALO_DB || file('valo.sqlite'))
+// A database made before Operations had two handlers allowed one account per role and kept no handler
+// beside a decision. Rebuild that table once and widen the other. Accounts, passwords and open sessions stay.
+const columns = table =>
+  db
+    .prepare(`PRAGMA table_info(${table})`)
+    .all()
+    .map(c => c.name)
+if (columns('users').length && !columns('users').includes('seat')) {
+  // Foreign keys are off while the table is replaced, so no session is deleted with the old one.
+  db.exec(`PRAGMA foreign_keys = OFF;
+BEGIN IMMEDIATE;
+CREATE TABLE users_next (
+  account TEXT PRIMARY KEY, role TEXT NOT NULL, seat INTEGER NOT NULL DEFAULT 0 CHECK(seat IN (0,1)),
+  salt TEXT NOT NULL, digest TEXT NOT NULL,
+  UNIQUE(role, seat), CHECK(seat = 0 OR role = 'ops')
+);
+INSERT INTO users_next(account, role, salt, digest) SELECT account, role, salt, digest FROM users;
+DROP TABLE users;
+ALTER TABLE users_next RENAME TO users;
+COMMIT;
+PRAGMA foreign_keys = ON;`)
+}
+if (columns('audit').length && !columns('audit').includes('handler'))
+  db.exec('ALTER TABLE audit ADD COLUMN handler TEXT')
 db.exec(readFileSync(file('schema.sql'), 'utf8'))
 // A row comes back with whatever columns the query names.
 /** @type {(sql: string, ...values: any[]) => any} */
@@ -17,22 +41,26 @@ const get = (sql, ...p) => db.prepare(sql).get(...p)
 const run = (sql, ...p) => db.prepare(sql).run(...p)
 const token = () => randomBytes(32).toString('hex')
 const hash = x => createHash('sha256').update(x).digest('hex')
-function makeUser(account, role, pass) {
+function makeUser(account, role, pass, seat = 0) {
   const salt = token()
   run(
-    'INSERT INTO users VALUES(?,?,?,?)',
+    'INSERT INTO users(account, role, seat, salt, digest) VALUES(?,?,?,?,?)',
     account,
     role,
+    seat,
     salt,
     scryptSync(pass, salt, 32).toString('hex'),
   )
 }
+// Account: role, demo password, seat. Operations has two handlers, each with an account of their own.
+/** @type {Record<string, [string, string, number?]>} */
 const demo = {
-  sme: 'merchant-27',
-  cedar: 'cedar-27',
-  grove: 'grove-27',
-  fund: 'treasury-27',
-  ops: 'desk-27',
+  sme: ['sme', 'merchant-27'],
+  cedar: ['cedar', 'cedar-27'],
+  grove: ['grove', 'grove-27'],
+  fund: ['fund', 'treasury-27'],
+  ops: ['ops', 'desk-27'],
+  ops2: ['ops', 'desk2-27', 1],
 }
 function read() {
   return upgrade(JSON.parse(get('SELECT body FROM scenario').body))
@@ -86,11 +114,12 @@ function write(s) {
     )
   for (const r of s.audit)
     run(
-      'INSERT OR IGNORE INTO audit(seq,actor,event,day) VALUES(?,?,?,?)',
+      'INSERT OR IGNORE INTO audit(seq,actor,event,day,handler) VALUES(?,?,?,?,?)',
       r.id,
       r.actor,
       r.event,
       r.day,
+      r.by ?? null,
     )
 }
 function atomic(work) {
@@ -107,9 +136,19 @@ function atomic(work) {
 if (!get('SELECT * FROM scenario'))
   atomic(() => {
     const fresh = process.argv.includes('--register')
-    for (const [role, pw] of Object.entries(demo))
-      if (role !== 'sme' || !fresh) makeUser(role, role, pw)
+    for (const [account, [role, pw, seat]] of Object.entries(demo))
+      if (role !== 'sme' || !fresh) makeUser(account, role, pw, seat)
     write(seed(fresh ? 'new' : 'offers'))
+  })
+// A database from an earlier edition has one Operations account. Without a second, no query could be reviewed.
+// The terminal says so once the server is ready, so its first line is the same on every start.
+let added = ''
+if (!get("SELECT 1 FROM users WHERE role='ops' AND seat=1"))
+  atomic(() => {
+    // An owner may have registered this ID. No one can register an ID with a dot in it.
+    const account = get('SELECT 1 FROM users WHERE account=?', 'ops2') ? 'ops2.desk' : 'ops2'
+    makeUser(account, 'ops', demo.ops2[1], 1)
+    added = `Added the second Operations account: ${account}. Its demo password is in the README.`
   })
 const port = Number(process.env.PORT || 8765)
 const allowed = new Set(['127.0.0.1:' + port, 'localhost:' + port])
@@ -142,8 +181,11 @@ const view = (s, u) => ({
   reset: s.reset || 0,
   ...(u.role === 'ops' && {
     owner: get('SELECT account FROM users WHERE role=?', 'sme')?.account ?? null,
+    seat: u.seat,
   }),
 })
+// Requests are remembered per account. The first Operations account keeps the key it always had.
+const sender = u => u.role + (u.seat ? '/' + u.seat : '')
 const attempts = new Map() // account ID -> times of recent failed sign-ins
 http
   .createServer(async (req, res) => {
@@ -287,8 +329,10 @@ http
       check(u, 'Your session has ended. Sign in again.', 401)
       check(path === '/api/action', 'Unknown endpoint.', 404)
       // Tabs share one session. A tab still showing another account must not act as this one.
+      // Operations has two accounts in one role, so the account is compared as well.
       check(
-        d.role === undefined || d.role === u.role,
+        (d.role === undefined || d.role === u.role) &&
+          (d.account === undefined || d.account === u.account),
         'Information changed. Refresh before continuing.',
         409,
       )
@@ -298,7 +342,7 @@ http
       )
       const result = atomic(() => {
         let s = read()
-        const prior = get('SELECT * FROM receipts WHERE actor=? AND request_id=?', u.role, d.id)
+        const prior = get('SELECT * FROM receipts WHERE actor=? AND request_id=?', sender(u), d.id)
         if (prior) {
           check(prior.request === body, 'Request ID reused with different data.', 409)
           // The receipt still stops a second posting. The answer must not claim that the new case holds the old entry.
@@ -322,9 +366,9 @@ http
           fresh.version += s.version + 1
           fresh.reset = fresh.version
           s = fresh
-        } else s = change(s, u.role, d.data, new Date().toISOString())
+        } else s = change(s, u.role, d.data, new Date().toISOString(), u.seat)
         write(s)
-        run('INSERT INTO receipts VALUES(?,?,?,?)', u.role, d.id, body, s.version)
+        run('INSERT INTO receipts VALUES(?,?,?,?)', sender(u), d.id, body, s.version)
         return view(s, u)
       })
       send(result)
@@ -336,4 +380,6 @@ http
       )
     }
   })
-  .listen(port, '127.0.0.1', () => console.log('Valo demo ready at http://127.0.0.1:' + port))
+  .listen(port, '127.0.0.1', () =>
+    console.log('Valo demo ready at http://127.0.0.1:' + port + (added && '\n' + added)),
+  )

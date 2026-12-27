@@ -2,13 +2,13 @@
 // A ticket never changes a balance. Only a receipt recorded under Reconciliation does.
 import { users, businesses, desk, allocate, receiptFor, matchReceipt } from '../engine.mjs'
 import { app, nextCard, lead } from './app.mjs'
-import { firstTicket, ownerName } from './guide.mjs'
+import { firstTicket, ownerName, ticketNo, ticketSteps, ticketTurn } from './guide.mjs'
 import {
   esc,
+  ico,
   ng,
   kobo,
   date,
-  ticketNo,
   card,
   table,
   facts,
@@ -49,6 +49,13 @@ const stop = (text, field) => {
 }
 // The owner account made with an invitation is not the supplied sample person.
 const by = k => (k === 'sme' ? ownerName(app.state) : users[k].name)
+// Operations has two handlers. This account or persona is one of them.
+const seat = () => app.state.seat ?? 0
+const me = () => desk[seat()]
+const other = () => desk[1 - seat()]
+const holder = t => (t.owner ? t.owner + (t.owner === me() ? ' (you)' : '') : 'No one yet')
+// The latest decision of one kind that a handler signed. Records made before there were two carry no name.
+const signed = event => app.state.audit.findLast(x => x.event === event && x.by)
 // Words, so nobody has to compare two dates to see that a reply is late.
 const due = t => {
   const n = t.due - app.state.day
@@ -68,7 +75,7 @@ const trail = (title, rows) =>
     ['Event', 'By', 'Case date', 'Recorded at'],
     rows.map(x => [
       esc(x.event),
-      by(x.actor),
+      x.by || by(x.actor),
       date(x.day),
       x.at
         ? new Date(x.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
@@ -77,76 +84,88 @@ const trail = (title, rows) =>
     { right: [] },
   )
 const entry = t => t.receipt && receiptFor(app.state.case?.receipts, t.receipt.ref)
-// [key, what to do, done, what the finished step says, why, button]. The first unfinished step is the next one.
+// A handler's name stays in one piece when a line has to break.
+const whole = name => `<span class="ops-name">${name}</span>`
+// What to do, what the finished step says, why, and the button, for each step of a ticket.
 function steps(t) {
   const c = t.checks
   const ref = typed(t.receipt?.ref)
-  const old = c.journal && c.journal !== matchReceipt(app.state.case?.receipts, t.receipt)
-  const n = desk.findIndex(x => x !== t.owner)
-  const list = [
-    [
-      'ack',
-      'Acknowledge the ticket',
-      !['Open', 'Reopened'].includes(t.status),
-      'Acknowledged',
-      'Tells the buyer it has been read.',
-    ],
-    [
-      'assign',
+  const receipts = app.state.case?.receipts
+  const old = c.journal && c.journal !== matchReceipt(receipts, t.receipt)
+  // What has happened since the ticket was opened or last reopened.
+  const round = t.log
+    .slice(t.log.findLastIndex(x => x.event.startsWith('Reopened')) + 1)
+    .map(x => x.event)
+  // A hand-over drops the journal check, and a new finding drops the review of the old one.
+  const dropped = !c.journal && round.includes('Case journal checked')
+  const stale = !c.second && round.some(x => x.startsWith('Second review'))
+  const words = {
+    ack: ['Acknowledge the ticket', 'Acknowledged', 'Tells the buyer it has been read.'],
+    assign: [
       'Assign a handler',
-      t.owner,
       'Assigned to ' + t.owner,
       'One handler keeps the ticket until it closes.',
     ],
-    ...(t.kind === 'payment'
-      ? [
-          [
-            'journal',
-            'Check the case journal',
-            c.journal && !old,
-            'Case journal: ' + c.journal,
-            old
-              ? ref + ' was posted after your last check. Look again.'
-              : 'Looks for the reference in this case. Nothing changes.',
-            'Check for ' + ref,
-          ],
-          [
-            'receipt',
-            'Request an independent receipt',
-            c.receipt,
-            'Independent receipt requested',
-            'Asks for a record that is not from the buyer. This is simulated, so none will arrive.',
-            'Request a receipt',
-          ],
-          [
-            'second',
-            'Record a second review',
-            c.second,
-            'Second review by ' + c.second,
-            t.owner +
-              ' holds this ticket, so a different handler must check it. The sandbox has one Operations account, so it records both.',
-            'Record a review by ' + desk[n],
-            n,
-          ],
-        ]
-      : []),
-    [
-      'reply',
+    journal: [
+      'Check the case journal',
+      'Case journal: ' + c.journal,
+      old
+        ? ref + ' was posted after the last check. Look again.'
+        : dropped
+          ? `The check made before the hand-over went with ${whole(other())}. Check again, so ${whole(other())} reviews your finding and not their own.`
+          : 'Looks for the reference in this case. Nothing changes.',
+      'Check for ' + ref,
+    ],
+    receipt: [
+      'Request an independent receipt',
+      'Independent receipt requested',
+      'Asks for a record that is not from the buyer. This is simulated, so none will arrive.',
+      'Request a receipt',
+    ],
+    second: [
+      'Record a second review',
+      'Second review by ' + c.second,
+      (stale ? 'The journal check found something new, so it needs a new review. ' : '') +
+        (t.owner === me()
+          ? `You hold this ticket, so ${whole(other())} must check it.`
+          : whole(t.owner) + ' holds this ticket, so you are the different handler who checks it.'),
+      'Record my second review',
+    ],
+    reply: [
       'Reply to the buyer',
-      t.status === 'Answered',
       'Reply sent',
       'Preview the reply before you send it.',
       'Write the reply',
     ],
-    [
-      'resolve',
+    resolve: [
       'Resolve the ticket',
-      0,
       '',
       'Record the outcome and a final answer. This never posts money.',
     ],
-  ]
-  return { list, now: list.find(x => !x[2]) }
+  }
+  // [key, what to do, done, what the finished step says, why, button]. The first unfinished step is the next one.
+  const list = ticketSteps(t, receipts).map(([key, done]) => {
+    const [title, said, why, label] = words[key]
+    return [key, title, done, said, why, label]
+  })
+  // who: the handler this step waits for. can: whether that is the handler looking at the page.
+  const { who } = ticketTurn(t, receipts)
+  return { list, now: list.find(x => !x[2]), who, can: !who || who === me() }
+}
+// The step belongs to the other handler. Only the demo's host offers a way to go on as them.
+const waiting = (t, who) =>
+  `<p class="ops-wait">${ico('wait', 18)}<span><b>Waiting for ${whole(who)}</b>${
+    app.host.other?.('complaints/' + t.no, 'Continue as ' + whole(who)) ??
+    'They sign in with the other Operations account.'
+  }</span></p>`
+// Either handler can move a ticket to the other one. The second reviewer cannot become its handler.
+function hand(t, id) {
+  if (!t.owner) return ''
+  const mine = t.owner === me()
+  const to = mine ? other() : me()
+  return t.checks.second === to
+    ? `<p class="small">${mine ? to + ' recorded' : 'You recorded'} the second review, so ${mine ? 'this ticket stays with you' : 'you cannot take this ticket over'}.</p>`
+    : `<p>${act('ops-hand:' + id, mine ? 'Hand over to ' + to : 'Take over this ticket', '')}</p>`
 }
 let hop = null
 let draft = {} // hop: the ticket whose next step takes focus after a decision.
@@ -190,7 +209,7 @@ const about = t =>
     live(t)
       ? pair('Reply due', date(t.due) + ' · ' + due(t), /late/.test(due(t)) ? 'bad' : '')
       : pair('Outcome', outcomes[t.outcome]),
-    pair('Handler', t.owner || 'No one yet'),
+    pair('Handler', holder(t)),
   )
 const history = t => trail('History of ' + ticketNo(t), t.log)
 function queue() {
@@ -198,14 +217,14 @@ function queue() {
   const a = s.case
   const m = s.stats
   const n = app.next
-  const id = firstTicket(s.tickets)
+  const id = firstTicket(s.tickets, s)
   const t = s.tickets[id]
   const late = m.overdue.total
   const rows = s.tickets
     .filter(live)
     .map(x => [
       ticketNo(x),
-      kinds[x.kind] + ' · ' + x.status,
+      kinds[x.kind] + ' · ' + x.status + (x.owner ? ' · ' + holder(x) : ''),
       due(x),
       link('#/app/complaints/' + x.no, 'Open the ticket'),
     ])
@@ -230,6 +249,7 @@ function queue() {
     const r = t.receipt
     const c = t.checks
     const none = c.journal && c.journal !== 'Entry found'
+    const { now, who, can } = steps(t)
     sub = [
       'Case 024 / ' + ticketNo(t),
       kinds[t.kind],
@@ -247,7 +267,7 @@ function queue() {
           }
         : { label: [ticketNo(t), kinds[t.kind]], big: due(t), text: esc(t.again || t.q) },
     )
-    detail = `<div class="two">${card(r ? `<h2>Reconciliation checklist</h2>${table('Reconciliation checklist', ['Evidence', 'Status'], [['Sample reference', typed(r.ref)], ['Case journal', none ? `<span class="loss">${c.journal}</span>` : c.journal || 'Not checked yet'], ['Independent receipt', c.receipt || 'Not requested'], ['Second review', c.second || 'Pending'], posted(t).slice(0, 2)])}${link('#/app/reconciliation', 'Open the balanced journal')}` : `<h2>What the buyer asked</h2>${about(t)}`, 'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status', t.status], ['Assigned to', t.owner || 'No one yet'], ['Next step', steps(t).now[1]])}${steps(t).now[0] === 'reply' ? act(`ops-write:${id}:reply`, 'Preview reply') : link('#/app/complaints/' + t.no, 'Open the ticket')}`, 'mint')}</div>`
+    detail = `<div class="two">${card(r ? `<h2>Reconciliation checklist</h2>${table('Reconciliation checklist', ['Evidence', 'Status'], [['Sample reference', typed(r.ref)], ['Case journal', none ? `<span class="loss">${c.journal}</span>` : c.journal || 'Not checked yet'], ['Independent receipt', c.receipt || 'Not requested'], ['Second review', c.second || 'Pending'], posted(t).slice(0, 2)])}${link('#/app/reconciliation', 'Open the balanced journal')}` : `<h2>What the buyer asked</h2>${about(t)}`, 'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status', t.status], ['Assigned to', holder(t)], ['Next step', now[1]], !can && ['Waiting for', who])}${can && now[0] === 'reply' ? act(`ops-write:${id}:reply`, 'Preview reply') : link('#/app/complaints/' + t.no, 'Open the ticket')}`, 'mint')}</div>`
   } else
     top = nextCard({
       label: ['Case 024'],
@@ -285,17 +305,19 @@ function verification() {
   const sub = 'This identity check is simulated. No real register or bank is contacted.'
   if (!o || !a) {
     const back = s.tickets.findLast(t => t.kind === 'return')
+    const who = back?.owner && back.owner !== me() ? back.owner : 'You'
     return {
       title: 'No shop file to check',
       sub,
       body: card(
-        `<h2>${back ? 'You returned the last file' : 'Waiting for the buyer'}</h2>${back ? said(back) : ''}<p>A file appears here when the buyer submits an order.</p>`,
+        `<h2>${back ? who + ' returned the last file' : 'Waiting for the buyer'}</h2>${back ? said(back) : ''}<p>A file appears here when the buyer submits an order.</p>`,
       ),
     }
   }
   const b = match(o)
   const bad = fault(o)
   const open = a.status === 'Verification'
+  const checked = signed('Business verified for demo')
   return {
     title: open ? 'Check the shop file' : 'This shop was checked',
     sub,
@@ -317,21 +339,22 @@ function verification() {
       )}${notice(bad ? `<b>${esc(bad)}</b> Return the file unless you can explain this.` : `<b>${o.reg} matches ${esc(o.name)}</b> in the fictional registry.`, bad ? 'bad' : 'good')}${pairs(pair('Order', ng(a.amount) + ' for 90 days'), pair('Purpose', esc(a.purpose)), pair('Shared with', s.selected.map(k => users[k].name).join(' and ')))}`,
       'ops-wide',
     )}
-  ${card(open ? `<h2>Your decision</h2><p>Lenders cannot see this file until you verify it.</p>${form('ops-verify', tick('I have compared this file with the simulated registry.', 'verified'), 'Verify this shop')}${act('ops-return', 'Return it with a reason')}` : `<h2>Nothing to decide</h2><p>${app.next.text}</p>`, 'mint')}</div>`,
+  ${card(open ? `<h2>Your decision</h2><p>Lenders cannot see this file until you verify it. Your decision is recorded as ${me()}.</p>${form('ops-verify', tick('I have compared this file with the simulated registry.', 'verified'), 'Verify this shop')}${act('ops-return', 'Return it with a reason')}` : `<h2>Nothing to decide</h2><p>${app.next.text}</p>${checked ? pairs(pair('Verified by', checked.by + ' · ' + date(checked.day))) : ''}`, 'mint')}</div>`,
   }
 }
 function ticket(t, id, first) {
-  const { list, now } = steps(t)
-  const [key, title, , , why, label = title, n = ''] = now
+  const { list, now, who, can } = steps(t)
+  const [key, title, , , why, label = title] = now
   const kind = first ? '' : 'light'
   const go = (l, x, kind) => btn(`ops-do:${id}:${key}:${x}`, l, { kind })
-  const button =
-    key === 'assign'
-      ? desk.map((x, i) => go('Assign to ' + x, i, 'light')).join('')
+  const button = !can
+    ? waiting(t, who)
+    : key === 'assign'
+      ? go('Take this ticket', seat(), kind) + go('Assign to ' + other(), 1 - seat(), 'light')
       : /^re(ply|solve)/.test(key)
         ? btn(`ops-write:${id}:${key}`, label, { kind, icon: 'arrow' })
-        : go(label, n, kind)
-  return `<section class="two" aria-label="${ticketNo(t)}">${card(`<div class="between">${eyebrow('Case 024', ticketNo(t))}${tag(t.status, { Open: 'wait', Reopened: 'bad' }[t.status])}</div><h2>${kinds[t.kind]}${t.receipt ? ' for ' + ng(t.receipt.amount) : ''}</h2>${about(t)}${details('Ticket history', history(t))}`)}${card(`<h2>What to do next</h2><ol class="ops-steps">${list.map(x => (x === now ? `<li class="now" aria-current="step" ${hop === id ? 'data-focus' : ''}><h3>${title}</h3><p>${why}</p><div class="row do">${button}</div></li>` : `<li ${x[2] ? `class="done"><span class="sr">Done: </span>${x[3]}` : '>' + x[1]}</li>`)).join('')}</ol>`, 'mint')}</section>`
+        : go(label, '', kind)
+  return `<section class="two" aria-label="${ticketNo(t)}">${card(`<div class="between">${eyebrow('Case 024', ticketNo(t))}${tag(t.status, { Open: 'wait', Reopened: 'bad' }[t.status])}</div><h2>${kinds[t.kind]}${t.receipt ? ' for ' + ng(t.receipt.amount) : ''}</h2>${about(t)}${details('Ticket history', history(t))}`)}${card(`<h2>What to do next</h2><ol class="ops-steps">${list.map(x => (x === now ? `<li class="now" aria-current="step" ${hop === id ? 'data-focus' : ''}><h3>${title}</h3><p>${can || key === 'second' ? why : whole(who) + ' holds this ticket and takes this step.'}</p><div class="row do">${button}</div></li>` : `<li ${x[2] ? `class="done"><span class="sr">Done: </span>${x[3]}` : '>' + x[1]}</li>`)).join('')}</ol>${hand(t, id)}`, 'mint')}</section>`
 }
 function complaints() {
   const all = app.state.tickets.map((t, id) => ({ t, id }))
@@ -422,6 +445,7 @@ function reconciliation() {
   const word = a.defaulted ? 'recovery' : 'receipt'
   const held = sum('dr', 'Principal') - sum('cr', 'Principal')
   const same = held === m.book
+  const wrote = signed('Principal written off')
   return {
     title:
       same && sum('dr') === sum('cr')
@@ -441,7 +465,7 @@ function reconciliation() {
       { foot: ['Total', ng(sum('dr')), ng(sum('cr'))] },
     )}${notice(`Principal in the journal is ${ng(held)}. It ${same ? 'agrees with' : 'differs from'} the book value.`, same ? 'good' : 'bad')}`,
     'ops-wide',
-  )}${card(`<h2>Balances today</h2>${facts([late.count ? many(late.count, 'overdue payment') + ', oldest ' + m.lateDays + ' days late' : 'Overdue', ng(late.total), late.count ? 'bad' : ''], ['Still owed by the buyer', ng(m.claim)], ['Book value, the principal still counted as an asset', ng(m.book)], m.loss && ['Loss booked', ng(m.loss), 'bad'])}`, 'mint')}</div>
+  )}${card(`<h2>Balances today</h2>${facts([late.count ? many(late.count, 'overdue payment') + ', oldest ' + m.lateDays + ' days late' : 'Overdue', ng(late.total), late.count ? 'bad' : ''], ['Still owed by the buyer', ng(m.claim)], ['Book value, the principal still counted as an asset', ng(m.book)], m.loss && ['Loss booked', ng(m.loss), 'bad'])}${m.loss && wrote ? `<p class="small">Written off by ${wrote.by} on ${date(wrote.day)}.</p>` : ''}`, 'mint')}</div>
   ${card(m.claim ? `<h2>Record a sample ${word}</h2><p>${m.loss ? 'The book value is zero, so principal posts as recovery income.' : 'The oldest payment is covered first, interest before principal.'}</p>${form('ops-post', `<div class="pairform">${field('New sample reference', 'ref', '', { attrs: 'maxlength="45" autocomplete="off"' }) + money('Amount', 'amount', '', { attrs: 'data-input="ops-split"' })}</div><div id="ops-split" aria-live="polite">${split(0)}</div>`, 'Record this sample ' + word, { kind: m.defaulted ? 'light' : '' })}` : '<h2>Nothing is owed</h2><p>There is nothing left to record.</p>', 'ops-post')}
   ${card(
     `<h2>Receipts recorded</h2>${
@@ -522,11 +546,11 @@ function access() {
           ]
         }),
       { right: [3] },
-    )}`,
+    )}<p class="small">Operations has two handlers, ${desk.join(' and ')}. You are ${me()}. Neither can be paused here.</p>`,
     'ops-mid',
   )}
   ${card(`<h2>Audit trail</h2>${trail('Latest decisions, newest first', log.slice(0, 8))}${log[8] ? details('Earlier decisions', trail('Earlier decisions', log.slice(8))) : ''}`)}
-  ${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo ? 'this example' : 'the case for all five accounts'}, with its tickets, journal and audit trail. ${demo ? 'Nothing from it is kept.' : 'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`, 'mint')}</div>`,
+  ${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo ? 'this example' : 'the case for every account'}, with its tickets, journal and audit trail. ${demo ? 'Nothing from it is kept.' : 'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`, 'mint')}</div>`,
   }
 }
 app.use({
@@ -544,8 +568,19 @@ app.use({
           ? { action: 'acknowledge' }
           : k === 'assign'
             ? { action: k, owner: desk[n] }
-            : { action: 'investigate', step: k, by: desk[n] },
+            : { action: 'investigate', step: k },
         'Done: ' + x[1],
+      )
+    },
+    'ops-hand'(id) {
+      const t = app.state.tickets[id]
+      const to = t.owner === me() ? other() : me()
+      // The journal check goes with the handler who made it, unless it has been reviewed.
+      const again = t.checks.journal && !t.checks.second ? '. Check the journal again' : ''
+      return step(
+        id,
+        { action: 'assign', owner: to },
+        to === me() ? 'You now hold ' + ticketNo(t) + again : ticketNo(t) + ' handed over to ' + to,
       )
     },
     'ops-write': write,
@@ -584,7 +619,7 @@ app.use({
             pair('Book value after', '₦0'),
             pair('Still owed by the buyer', ng(m.claim)),
           ) +
-            '<p>The claim stays open and recoveries can still be recorded. This cannot be undone.</p>' +
+            `<p>The claim stays open and recoveries can still be recorded. This cannot be undone. Your decision is recorded as ${me()}.</p>` +
             (m.disputes ? notice('A payment query is open. Check it first.', 'bad') : '') +
             tick('I have checked the default and the balance.'),
           'Write off ' + ng(m.book),
@@ -651,10 +686,10 @@ app.use({
     'ops.verification':
       '<p>Compare the file with a registry of invented shops. Verify it, or return it with a reason.</p>',
     'ops.complaints':
-      '<p>Each ticket shows one next step. A payment query needs a journal check, a receipt request and a second review by a different handler.</p>',
+      '<p>Each ticket shows one next step. One handler holds a ticket until it closes. A payment query needs a journal check, a receipt request and a second review, which only the other handler can record, and it cannot close without that review. Either handler can move a ticket to the other one, unless that one has already recorded its second review. The new handler then checks the journal again, so nobody reviews their own finding.</p>',
     'ops.reconciliation':
       '<p>Compare the journal with the case, and record a missing receipt under a new reference. A write-off books a loss for the lender. The buyer still owes the balance.</p>',
     'ops.access':
-      '<p>Pausing a role closes its workspace and puts its live quote on hold. The audit trail shows who decided what, and when.</p>',
+      '<p>Pausing a role closes its workspace and puts its live quote on hold. The audit trail shows who decided what, and when. Operations decisions carry the name of the handler who made them.</p>',
   },
 })

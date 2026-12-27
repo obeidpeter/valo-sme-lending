@@ -1,12 +1,12 @@
 // The browser demo. Every role is a persona on one saved example in this browser. It is not a security boundary.
 // The authenticated local edition uses local.mjs and never loads this file.
-import { users, seed, change, project, businesses } from '../engine.mjs'
+import { users, desk, seed, change, project, businesses } from '../engine.mjs'
 import * as engine from '../engine.mjs'
 import { createStore, KEY, CLEARED, conflictText, blockedText } from './store.mjs'
 import { samples } from './guide.mjs'
 import { app, start, menus } from './app.mjs'
 import * as frame from './app.mjs'
-import { btn, date, notice, link, ico, logo } from './kit.mjs'
+import { btn, act, date, notice, link, ico, logo } from './kit.mjs'
 import * as kit from './kit.mjs'
 import './landing.mjs'
 import './access.mjs'
@@ -36,7 +36,8 @@ const area = name => {
 }
 const session = area('sessionStorage')
 const local = area('localStorage')
-let visit = { role: null, slot: null }
+// seat: which of the two Operations handlers this persona is. It means nothing for the other roles.
+let visit = { role: null, slot: null, seat: 0 }
 const now = () => new Date().toISOString()
 const remember = () => {
   try {
@@ -54,12 +55,17 @@ app.store = store
 Object.defineProperty(app, 'saving', { get: () => store.status })
 const show = () =>
   visit.role && store.has(visit.slot)
-    ? project(store.read(visit.slot), visit.role)
+    ? {
+        ...project(store.read(visit.slot), visit.role),
+        ...(visit.role === 'ops' && { seat: visit.seat }),
+      }
     : { actor: null }
 const host = {
   /** @param {object} data @param {{as?: string}} [options] */
   async act(data, { as } = {}) {
-    const full = change(store.read(visit.slot), as || visit.role, data, now())
+    // A demo control that acts for Operations from another persona is no handler's decision.
+    const seat = !as || as === visit.role ? visit.seat : null
+    const full = change(store.read(visit.slot), as || visit.role, data, now(), seat)
     store.commit(visit.slot, full, now())
     app.forget()
     // Two tabs can save within the same few milliseconds. The one that was replaced must not report success.
@@ -87,6 +93,8 @@ const host = {
       ? shelf.facilities(visit.role || 'guest')
       : globalThis.VALO_DATA[name]
   },
+  // Operations has two handlers. The demo can go on as the other one, at the page named.
+  other: (to, label) => act(`persona:${visit.seat ? 'ops' : 'ops2'}:${to}`, label, ''),
   // Returns a promise while the second file is being read for a page that needs it.
   extra(r) {
     const wanted = r.view === 'library' || (r.view === 'app' && SHELF.includes(r.page))
@@ -157,7 +165,7 @@ app.enter = async ({
     })
   store.opened(slot, role)
   if (fresh || slot !== visit.slot) app.fresh()
-  visit = { role, slot }
+  visit = { role, slot, seat: 0 }
   remember()
   app.stale = false
   app.cache = {}
@@ -166,7 +174,7 @@ app.enter = async ({
 }
 app.leave = () => {
   store.leave()
-  visit = { role: null, slot: null }
+  visit = { role: null, slot: null, seat: 0 }
   try {
     session.removeItem(VISIT)
   } catch {}
@@ -182,13 +190,20 @@ const changed = () => {
   const p = store.profile(visit.slot)
   return store.read(visit.slot).version !== seed(p?.stage || 'offers').version
 }
+// Six personas in five roles: Operations has two handlers, so one can check the other's work.
 const people = [
   ['sme', 'store'],
   ['cedar', 'cedar'],
   ['grove', 'grove'],
   ['fund', 'chart'],
   ['ops', 'shield'],
+  ['ops2', 'shield'],
 ]
+const seatOf = k => (k === 'ops2' ? 1 : 0)
+const roleOf = k => (k === 'ops2' ? 'ops' : k)
+const persona = () => (visit.role === 'ops' && visit.seat ? 'ops2' : visit.role)
+const called = k =>
+  k === 'sme' ? 'Ada, business owner' : roleOf(k) === 'ops' ? desk[seatOf(k)] : users[k].name
 export const survives =
   '<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example. It also lifts any access pause.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
 function controls() {
@@ -198,8 +213,8 @@ function controls() {
   app.popup(
     'Demo controls',
     `<div class="stack controls">
-  <p class="small">One fictional case, five personas. Switching a persona changes the view in this browser. It never grants access to the authenticated local edition.</p>
-  <section><h3>Change role</h3><div class="roles">${people.map(([k, i]) => `<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k === visit.role}">${ico(i, 20)}<span><b>${k === 'sme' ? 'Ada, business owner' : users[k].name}</b><small>${k === visit.role ? 'Open now' : menus[k].label}</small></span></button>`).join('')}</div></section>
+  <p class="small">One fictional case, five roles. Operations has two handlers, so one can check the other’s work. Switching a persona changes the view in this browser. It never grants access to the authenticated local edition.</p>
+  <section><h3>Change role</h3><div class="roles">${people.map(([k, i]) => `<button type="button" class="role" data-act="persona:${k}" aria-pressed="${k === persona()}">${ico(i, 20)}<span><b>${called(k)}</b><small>${k === persona() ? 'Open now' : menus[roleOf(k)].label}</small></span></button>`).join('')}</div></section>
   <section><h3>Load a sample</h3><p class="small">This replaces the example that is open now.</p><div class="chips">${Object.entries(
     samples,
   )
@@ -257,7 +272,10 @@ app.use({
   },
   actions: {
     controls,
-    persona(role) {
+    // The argument is a persona, and for a move from inside a workspace also the page to open.
+    persona(arg) {
+      const [k, to] = arg.split(':')
+      const role = roleOf(k)
       if (app.stale && app.stale !== 'cleared') {
         host.reload()
         app.stale = false // The next role opens the latest copy.
@@ -269,13 +287,14 @@ app.use({
         }
       }
       visit.role = role
+      visit.seat = seatOf(k)
       remember()
       if (store.has(visit.slot)) store.opened(visit.slot, role)
       app.cache = {}
       app.state = show()
       app.close(false)
-      app.say('Now viewing as ' + (role === 'sme' ? 'Ada, business owner' : users[role].name))
-      app.go('app/' + menus[role].home)
+      app.say('Now viewing as ' + called(k))
+      app.go('app/' + (to || menus[role].home))
     },
     sample(stage) {
       if (!changed()) return load(stage)
@@ -370,11 +389,12 @@ for (const p of pictures)
   globalThis.VALO_ART[p.dataset.art] = p.querySelector('source').getAttribute('srcset')
 try {
   const v = JSON.parse(session.getItem(VISIT))
-  if (v && Object.hasOwn(users, v.role) && store.has(v.slot)) visit = v
+  if (v && Object.hasOwn(users, v.role) && store.has(v.slot))
+    visit = { role: v.role, slot: v.slot, seat: v.role === 'ops' && v.seat === 1 ? 1 : 0 }
 } catch {}
 try {
   app.state = show()
 } catch {
-  visit = { role: null, slot: null }
+  visit = { role: null, slot: null, seat: 0 }
 } // A damaged example never stops the demo from opening.
 start({ edition: 'demo', host, prerendered: !!document.querySelector('#root main') })

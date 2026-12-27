@@ -26,7 +26,8 @@ NODE = getenv("NODE_BIN") or shutil.which("node") or "/opt/node24/bin/node"
 BUILD = """
 import {{seed,change}} from {}
 const e=(s,a,action,x={{}})=>change(s,a,{{action,...x}})
-const ops=(s,...steps)=>steps.reduce((s,[action,x])=>e(s,'ops',action,{{id:0,...x}}),s)
+// The third item is the Operations handler who acts: none for Operations · 01, 1 for Operations · 02.
+const ops=(s,...steps)=>steps.reduce((s,[action,x,seat])=>change(s,'ops',{{action,id:0,...x}},null,seat),s)
 const apply={{purpose:'Restock household goods',amount:2e8,selected:['cedar','grove'],consent:true,sales:224000000,costs:8000000,saleDay:45}}
 const cedar=()=>e(seed('review'),'cedar','offer',{{bps:900,reason:'Stock cycle reviewed.'}})
 const no=(s,k,reason)=>e(s,k,'decline',{{reason}})
@@ -48,7 +49,7 @@ const states={{
  recovered:()=>e(states.defaulted(),'sme','payment',{{ref:'REC-099',amount:145333333}}),
  reopened:()=>e(states.resolved(),'sme','reopen',{{id:0,text:'Please look again.'}}),
  answered:()=>ops(seed('dispute'),['acknowledge'],['respond',{{answer:'We are checking the sample reference.'}}]),
- resolved:()=>ops(seed('dispute'),['acknowledge'],['assign',{{owner:'Operations · 02'}}],['investigate',{{step:'journal'}}],['resolve',{{outcome:'unmatched',answer:'No entry uses REF-2407.'}}])
+ resolved:()=>ops(seed('dispute'),['acknowledge'],['assign',{{owner:'Operations · 01'}}],['investigate',{{step:'journal'}}],['investigate',{{step:'second'}},1],['resolve',{{outcome:'unmatched',answer:'No entry uses REF-2407.'}}])
 }}
 const stages=['new','draft','review','offers','accepted','active','late','dispute','settled']
 console.log(JSON.stringify(Object.fromEntries([...stages.map(k=>[k,seed(k)]),...Object.entries(states).map(([k,f])=>[k,f()])])))
@@ -994,16 +995,19 @@ def queries(s, b):
                 "Resolved",
                 "Your payment was not matched as you reported it. The reply explains why.",
                 "No entry uses REF-2407.",
-                "Operations · 02",
+                "Operations · 01",
             ]
         ),
         t,
     )
     p.locator("details", has_text="Case history").locator("summary").click()
     s.check(
-        "V12 the history lists each step",
+        "V12 the history lists each step, with the other handler's review",
         p.locator(".own-log li").all_inner_texts()[-1].endswith("Resolved")
-        and p.locator(".own-log li").count() == 5,
+        and p.locator(".own-log li")
+        .all_inner_texts()[-2]
+        .endswith("Second review by Operations · 02")
+        and p.locator(".own-log li").count() == 6,
         p.locator(".own-log li").all_inner_texts(),
     )
     press(p, "ownReopen:0")

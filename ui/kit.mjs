@@ -44,7 +44,6 @@ export const words = (x, field, lead = '') => {
   if (no) throw Object.assign(Error(no), { field })
   return lead + t
 }
-export const ticketNo = t => 'Ticket ' + String(t.no).padStart(3, '0')
 export const simulation = 'Simulation only · No money moves'
 const icons = {
   arrow: 'M4 12h15m-6-6 6 6-6 6',

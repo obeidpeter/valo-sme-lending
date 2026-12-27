@@ -1,6 +1,6 @@
 # Valo · Nigerian SME inventory finance
 
-Valo helps a small shop answer one question before it borrows: will the next stock order pay off? The demo follows a fictional ₦2,000,000 stock order. An owner in Abuja compares two sample loans, accepts one, repays it and can query a payment. Five personas share the case: the owner, two lenders, treasury and operations.
+Valo helps a small shop answer one question before it borrows: will the next stock order pay off? The demo follows a fictional ₦2,000,000 stock order. An owner in Abuja compares two sample loans, accepts one, repays it and can query a payment. Five roles share the case: the owner, two lenders, treasury and operations. Operations has two handlers, so one checks the other's work.
 
 **This is a simulation. No real loans. No money moves.** Use invented information only. No counterparties, banks, credit bureaus, wallets, payment rails or live identity checks are connected. All sample evidence is unverified.
 
@@ -21,7 +21,7 @@ By default the demo lives in the open tab and disappears with it. You can choose
 
 ## Authenticated local edition
 
-This edition has real sign-in, five separate accounts and a database on your own computer. Install Node.js 24 and run this in the extracted folder.
+This edition has real sign-in, six separate accounts and a database on your own computer. Install Node.js 24 and run this in the extracted folder.
 
     node server.mjs
 
@@ -33,7 +33,10 @@ Open http://127.0.0.1:8765. Windows users can start `Start-Valo.cmd`. No npm ins
 | cedar | cedar-27 | Cedar Finance, the lower-priced lender |
 | grove | grove-27 | Grove Credit, the other lender |
 | fund | treasury-27 | Capital, arrears, defaults and losses in naira. Figures only. No names or query text |
-| ops | desk-27 | Verification, payment queries, the journal, access and scenario resets |
+| ops | desk-27 | Operations · 01. Verification, payment queries, the journal, access and scenario resets |
+| ops2 | desk2-27 | Operations · 02. The same pages as `ops`, as the second handler |
+
+One Operations account holds a payment query. Only the other one can record its second review, and the query cannot close without it. Either account can take a ticket over, and then checks the journal again, so nobody reviews their own finding. Every Operations decision is recorded under the handler who made it. To try this, sign in as `ops` in one browser profile and as `ops2` in another.
 
 Tabs in one browser profile share a session. Use separate browser profiles for simultaneous users. Open pages fetch the latest case when you change page, return to the window, and every 15 seconds. If someone else changed the case first, your action is refused with a prompt to reload. Only Operations can load a sample or move the date. If your session ends while a page is open, sign in to the same account to return to that page. Words typed into a form on the page come back with it. Words typed in a window that was open over the page, such as the statement import, do not.
 
@@ -49,6 +52,8 @@ In PowerShell
 Use invitation **GUDU-2027**, a lower-case ID of at least four characters and a throwaway password of at least ten. The invitation works once, on a database with no owner account. `.env.example` lists the storage and port settings.
 
 A reset replaces the case, journal and audit trail for every account, and lifts any access pause. The other accounts are told when it happens. Accounts, open sessions and the server's request receipts stay. The receipts stop an old request from posting twice after a reset, and they hold the request text. Delete `valo.sqlite` to remove everything.
+
+A `valo.sqlite` made before the second Operations account gains `ops2` the first time this version starts. The case, the other accounts, their passwords and open sessions stay as they were.
 
 ## Reference figures
 
@@ -115,7 +120,7 @@ GitHub runs all of this on every pull request: see `.github/workflows/checks.yml
 
 ## Limits of the sandbox
 
-The local edition is single-tenant and stays on loopback. Its published passwords, invitation and sample signers are unsuitable for live access. Failed sign-ins are limited to 20 a minute per account. Data on disk is not encrypted. There is no live identity validation, external payment matching, production audit retention, managed key, automatic backup, collection process, underwriting model or investment vehicle.
+The local edition is single-tenant and stays on loopback. Its published passwords, invitation and sample signers are unsuitable for live access. Failed sign-ins are limited to 20 a minute per account. Data on disk is not encrypted. There is no live identity validation, external payment matching, production audit retention, managed key, automatic backup, collection process, underwriting model or investment vehicle. Only a payment query needs a second handler. A shop check and a write-off each name the handler who decided, but need no review.
 
 The case version number rises with every decision. A lender can therefore tell that something happened, but not what or by whom. In the three-facility example, treasury can work out one case from the reserved total, because only one case has a reserve.
 

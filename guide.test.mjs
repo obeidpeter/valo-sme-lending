@@ -93,11 +93,57 @@ test('S04 Operations sees the account of an owner who joined by invitation', () 
   assert.match(next({ ...s, owner: null }).text, /^The owner cannot act/)
 })
 test('V12 the first ticket is one that still needs a reply', () => {
-  const t = status => ({ status })
+  const t = (status, owner = null) => ({ status, owner, kind: 'other', checks: {} })
   assert.equal(firstTicket([t('Resolved'), t('Answered'), t('Open')]), 2)
   assert.equal(firstTicket([t('Resolved'), t('Answered')]), 1)
   assert.equal(firstTicket([t('Resolved')]), -1)
   assert.equal(firstTicket([]), -1)
+  // A ticket the other handler holds comes after any ticket this handler can move.
+  const [one, two] = ['Operations · 01', 'Operations · 02']
+  const list = [t('Assigned', two), t('Answered', one), t('Open'), t('Resolved', one)]
+  assert.equal(firstTicket(list, { seat: 0 }), 2)
+  assert.equal(firstTicket(list, { seat: 1 }), 0)
+  assert.equal(firstTicket([t('Assigned', two), t('Answered', one)], { seat: 0 }), 1)
+  assert.equal(firstTicket([t('Assigned', two), t('Answered', two)], { seat: 0 }), 0)
+})
+test('V12 each handler is told whose step a ticket waits for', () => {
+  const [one, two] = ['Operations · 01', 'Operations · 02']
+  const as = (s, seat) => next({ ...project(s, 'ops'), seat })
+  const step = (s, action, args, seat) => change(s, 'ops', { action, id: 0, ...args }, null, seat)
+  let s = step(seed('dispute'), 'acknowledge')
+  // Nobody holds it yet: both handlers can start.
+  for (const seat of [0, 1]) assert.equal(as(s, seat).who, 'You')
+  s = step(s, 'assign', { owner: one })
+  assert.deepEqual([as(s, 0).who, as(s, 0).wait], ['You', false])
+  assert.deepEqual([as(s, 1).who, as(s, 1).wait, as(s, 1).go], [one, true, null])
+  assert.match(as(s, 1).text, /^Operations · 01 holds Ticket 007 and takes the next step\.$/)
+  s = step(step(s, 'investigate', { step: 'journal' }), 'investigate', { step: 'receipt' })
+  // The second review swaps the turn: the holder waits and the other handler acts.
+  assert.deepEqual([as(s, 0).who, as(s, 0).wait], [two, true])
+  assert.match(as(s, 0).text, /Operations · 02 must record the second review/)
+  assert.deepEqual([as(s, 1).who, as(s, 1).go], ['You', 'complaints/7'])
+  assert.match(as(s, 1).title, /second review/)
+  // A reply sent while the checks are under way does not turn the next step into closing.
+  let early = step(step(seed('dispute'), 'acknowledge'), 'respond', { answer: 'We are checking' })
+  assert.match(as(early, 0).title, /needs matching/)
+  early = step(early, 'assign', { owner: one })
+  assert.match(as(early, 0).title, /needs matching/)
+  early = step(step(early, 'investigate', { step: 'journal' }), 'investigate', { step: 'receipt' })
+  assert.match(as(early, 0).title, /waits for its second review/)
+  early = step(early, 'investigate', { step: 'second' }, 1)
+  assert.match(as(early, 0).title, /Close the ticket/)
+  // A question with no payment in it has nothing to check, so a sent reply only needs closing.
+  const asked = change(seed('offers'), 'sme', {
+    action: 'ticket',
+    kind: 'other',
+    text: 'A question',
+  })
+  const told = step(step(asked, 'acknowledge'), 'respond', { answer: 'An answer' })
+  assert.match(as(told, 0).title, /Close the ticket/)
+  s = step(s, 'investigate', { step: 'second' }, 1)
+  assert.deepEqual([as(s, 0).who, as(s, 1).who], ['You', one])
+  // A view without a seat is the first handler, as before there were two.
+  assert.equal(next(project(s, 'ops')).who, 'You')
 })
 test('V05 the guide names the right work after a pause, a reply and a full recovery', () => {
   let s = seed('review')
