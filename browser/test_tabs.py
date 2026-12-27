@@ -48,11 +48,14 @@ with chromium() as b:
             "sessionStorage.setItem('valo-visit', JSON.stringify({role: 'sme', slot: 'tour'}))"
         )
         second.evaluate("history.replaceState(null, '', '#/app/loan')")
+        # Odd runs: both tabs are listening. Even runs: the second tab misses the storage event, as a sleeping tab can.
+        # The listener that swallows the event has to be there before the page's own, so it is added before the reload.
+        if run % 2 == 0:
+            second.add_init_script(
+                "addEventListener('storage', e => e.stopImmediatePropagation(), true)"
+            )
         second.reload()
         second.locator(".work").wait_for()
-        # Odd runs: both tabs are listening. Even runs: the second tab misses the storage event, as a sleeping tab can.
-        if run % 2 == 0:
-            second.evaluate("addEventListener('storage', e => e.stopImmediatePropagation(), true)")
         go(second, "loan")
         ok = accept(first, "cedar")
         after = case(first)
@@ -61,9 +64,24 @@ with chromium() as b:
             ok and after["chosen"] == "cedar",
             after.get("chosen"),
         )
+        where = "[document.activeElement.id, Math.round(scrollY)]"
+        told = second.evaluate(where) if run % 2 else None
+        early = second.locator("#behind").count()
         tried = accept(second, "grove")
         second.wait_for_timeout(150)
         text = second.locator("body").inner_text()
+        said = second.locator("#message").inner_text()
+        # A tab that heard of the change turned read-only at once. One that missed it learns of it from this press.
+        s.check(
+            f"V14 run {run}: the older tab’s notice comes into view as soon as that tab learns of the change",
+            (told or second.evaluate(where)) == ["behind", 0] and early == run % 2,
+            [told, second.evaluate(where), early, tried],
+        )
+        s.check(
+            f"V14 run {run}: a decision that came too late is called unsent where the visitor is looking",
+            said == "This example changed in another tab, so this was not sent.",
+            said,
+        )
         s.check(
             f"V14 run {run}: Cedar stays accepted after the older tab tries Grove",
             case(first).get("chosen") == "cedar" and case(first)["status"] == "Accepted",

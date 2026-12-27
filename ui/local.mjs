@@ -66,7 +66,9 @@ const news = s => (another(s) ? taken : s.actor && s.reset !== app.state.reset ?
 const same = (a, b) =>
   JSON.stringify({ ...a, version: 0, since: 0 }) === JSON.stringify({ ...b, version: 0, since: 0 })
 const set = s => {
-  if (s.actor && app.role && s.reset !== app.state.reset) app.fresh()
+  // A new case, or another account in this browser: nothing this page remembers belongs to it.
+  if (s.actor && app.role && (s.reset !== app.state.reset || s.account !== app.state.account))
+    app.fresh()
   app.state = s.actor ? s : { actor: null, enrol: s.enrol }
   app.cache = {}
   app.stale = false
@@ -88,17 +90,26 @@ const typed = () =>
       : x.value !== x.defaultValue,
   )
 let busy = 0
-async function check() {
-  if (!app.role || document.hidden || busy) return
+const unsent = 'The case changed, so this was not sent.'
+// pressed: a decision made on this page reached a case that had already changed. Nothing was recorded.
+// The page then says what became of it. Without a press, another account changed the case in the meantime.
+async function check(pressed = false) {
+  if (!app.role || busy || (document.hidden && !pressed)) return
   const was = app.state
+  // The page stays as it is, read-only when a press came too late.
+  const still = async () => {
+    if (!app.stale) return
+    await app.render({ quiet: true })
+    if (pressed) app.say(unsent)
+  }
   let s
   try {
     s = await call('state')
   } catch {
-    return app.stale ? app.render() : undefined
-  } // offline: the page stays as it is
+    return still() // offline
+  }
   if (busy || app.state !== was) return // This tab's own decision finished first.
-  if (!changed(s)) return app.stale ? app.render() : undefined
+  if (!changed(s)) return still()
   // Another account's decision that this one cannot see never interrupts it.
   if (same(s, app.state)) {
     const was = app.stale
@@ -116,15 +127,28 @@ async function check() {
   const other = another(s)
   const lost =
     other || s.denied || (menus[app.role].label === 'Lender' && app.state.case && !s.case)
-  app.told = news(s) || app.told
-  if (!lost && (app.stale || typed())) app.stale = true
+  const tell = news(s)
+  app.told = tell || app.told
+  // Words that were not sent stay on a read-only page. With none, the page shows the latest copy at once.
+  const kept = !lost && typed()
+  if (kept) app.stale = true
   else {
     set(s)
     app.close(false)
   }
-  await app.render()
-  if (open && !app.stale)
-    app.say('The case changed, so that window closed. This page shows the latest.')
+  await app.render({ quiet: true })
+  if (tell) return // The notice at the top of the page says what happened.
+  app.say(
+    kept
+      ? pressed
+        ? unsent
+        : 'The case changed while you were typing. This page is read-only until you reload it.'
+      : pressed
+        ? 'The case changed before your decision arrived, so it was not recorded. This page shows the latest.'
+        : open
+          ? 'The case changed, so that window closed. This page shows the latest.'
+          : 'The case changed. This page shows the latest.',
+  )
 }
 const host = {
   check,
@@ -305,7 +329,8 @@ call('state')
     return start({ edition: 'local', host })
   })
   .then(() => {
-    addEventListener('focus', check)
-    setInterval(check, 15000)
+    // Neither passes an argument: only a late press does.
+    addEventListener('focus', () => check())
+    setInterval(() => check(), 15000)
     if (app.role && app.route.view !== 'app') app.go('app/' + menus[app.role].home)
   })

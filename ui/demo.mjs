@@ -128,14 +128,19 @@ const absent = why => {
     },
   })
 }
+const DATA = ['lab', 'triage', 'holdout'] // The saved results the file brings for its pages.
 const readShelf = () =>
   new Promise(done => {
     const file = document.createElement('script')
     file.src = FILE
-    file.onload = file.onerror = () => {
+    const read = found => {
       const make = globalThis.ValoEvidence
+      const saved = globalThis.VALO_DATA
+      // The stamp is the last line of the file, so a copy that was cut short has none.
+      const whole = make?.pair && DATA.every(k => saved?.[k] && Object.keys(saved[k]).length)
       // Each build stamps both files. A second file from another build is refused, not run.
-      if (!make) absent('That file was not found beside this page.')
+      if (!found) absent('That file was not found beside this page.')
+      else if (!whole) absent('The copy beside this page is empty or incomplete.')
       else if (make.pair !== globalThis.VALO_PAIR)
         absent('The copy beside this page belongs to another version of the demo.')
       else
@@ -147,6 +152,8 @@ const readShelf = () =>
         }
       done(null)
     }
+    file.onload = () => read(true)
+    file.onerror = () => read(false)
     document.head.append(file)
   })
 // Opens a saved or new example as one persona. Access screens call this after their own checks.
@@ -167,9 +174,12 @@ app.enter = async ({
       at: now(),
       replace: fresh,
     })
-  store.opened(slot, role)
+  // A return visit to Operations comes back as the handler who left.
+  const was = store.profile(slot)
+  const seat = role === 'ops' && was?.role === 'ops' && was.seat === 1 ? 1 : 0
+  store.opened(slot, role, seat)
   if (fresh || slot !== visit.slot) app.fresh()
-  visit = { role, slot, seat: 0 }
+  visit = { role, slot, seat }
   remember()
   app.stale = false
   app.cache = {}
@@ -326,7 +336,7 @@ app.use({
       visit.role = role
       visit.seat = seatOf(k)
       remember()
-      if (store.has(visit.slot)) store.opened(visit.slot, role)
+      if (store.has(visit.slot)) store.opened(visit.slot, role, visit.seat)
       app.cache = {}
       app.state = show()
       app.close(false)
@@ -423,7 +433,7 @@ addEventListener('storage', ev => {
   }
   if (app.stale === 'cleared' && saved.test(view)) host.reload() // Nothing is left to return to, so these pages must not offer it.
   if (saved.test(view) || ((app.stale || store.status !== was) && view === 'app'))
-    app.render({ keep: true })
+    app.render({ keep: true, quiet: true })
 })
 // A page brought back by the Back button may hold an older copy.
 addEventListener('pageshow', ev => {

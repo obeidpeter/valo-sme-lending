@@ -190,13 +190,16 @@ export function createStore({ session, local, tell = () => {} }) {
       persist()
       return full
     },
-    // Notes who opened an example, so a return visit offers the same role. Case data and its revision stay as they are.
-    opened(id, role) {
+    // Notes who opened an example, so a return visit offers the same role. Case data and its revision stay as
+    // they are. seat: the second Operations handler is noted too. Nothing is noted for the first, or for another role.
+    opened(id, role, seat = 0) {
       const s = slot(id)
       const disk = keep && load(local)
-      if (s.profile?.role === role || (keep && disk?.slots[id]?.rev !== s.rev)) return
+      const same = s.profile?.role === role && (s.profile.seat ?? 0) === seat
+      if (same || (keep && disk?.slots[id]?.rev !== s.rev)) return
       if (disk) doc = disk
-      doc.slots[id] = { ...doc.slots[id], profile: { ...doc.slots[id].profile, role } }
+      const { seat: _, ...rest } = doc.slots[id].profile || {}
+      doc.slots[id] = { ...doc.slots[id], profile: { ...rest, role, ...(seat && { seat }) } }
       persist()
     },
     // Called when another tab writes. Marks this tab read-only when its open example changed.

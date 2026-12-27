@@ -577,4 +577,63 @@ with chromium() as b:
     )
     page.context.close()
     tmp.cleanup()
+    # A copy that is there but empty, cut short or without its saved results is not called missing.
+    part = pages.index("globalThis.ValoEvidence=")
+    damaged = {
+        "empty": lambda t: " ",
+        "cut short": lambda t: t[: len(t) // 2],
+        "cut before its stamp": lambda t: t[: t.rindex("globalThis.ValoEvidence.pair")],
+        "without its saved results": lambda t: t[part:],
+        "with one result emptied": lambda t: (
+            "globalThis.VALO_DATA={lab:{},triage:{},holdout:{}};" + t[part:]
+        ),
+    }
+    odd = {}
+    for name, change in damaged.items():
+        tmp, page, errors = alone(change)
+        words = page.locator("#root").inner_text()
+        page.locator('#root a[href="#/"]').click()
+        page.locator('[data-act="try"]:visible').first.wait_for()
+        start = h1(page)
+        ok = (
+            "The copy beside this page is empty or incomplete." in words
+            and "was not found" not in words
+            and "These pages are in a second file" in words
+            and page.locator(".shelf").count() == 0
+            and "pay off" in start
+            # A file cut in the middle is not a script, and the browser says so. Nothing else may go wrong.
+            and all("Unexpected end" in e or "Invalid or unexpected" in e for e in errors)
+        )
+        if not ok:
+            odd[name] = [words[:200], start, errors]
+        page.context.close()
+        tmp.cleanup()
+    s.check(
+        "A second file that is empty or incomplete says so, and the way back to the start works",
+        not odd,
+        odd,
+    )
+    # A fault inside a page is named in plain words, and the start page opens again from it.
+    page = open_demo(b)
+    start = h1(page)
+    page.evaluate(
+        "() => { const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');"
+        " let once = true; Object.defineProperty(Element.prototype, 'innerHTML', { ...d, set(v) {"
+        " if (once && this.id === 'root' && String(v).includes('Demo limits')) { once = false; null.x }"
+        " d.set.call(this, v) } }) }"
+    )
+    page.evaluate("location.hash = '#/limits'")
+    page.locator("#root h1", has_text="This page could not open").wait_for()
+    words = page.locator("#root").inner_text()
+    page.locator('#root a[href="#/"]').click()
+    page.locator('[data-act="try"]:visible').first.wait_for()
+    s.check(
+        "A page that fails says so in plain words, and Return to the start opens the start page",
+        "A fault in this page stopped it. Nothing you saved has changed." in words
+        and "Cannot read" not in words
+        and "null" not in words
+        and h1(page) == start,
+        [words, h1(page)],
+    )
+    page.context.close()
 s.done()

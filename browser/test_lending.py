@@ -27,7 +27,8 @@ FUND = ("capital", "exposure", "receipts", "losses", "evidence")
 # States that need the owner or Operations are made by the real rules and saved before the page opens.
 MAKE = """
 import {seed,change} from './engine.mjs'
-const at='2026-12-26T14:05:00.000Z',run=(s,...steps)=>steps.reduce((s,[who,action,d])=>change(s,who,{action,...d},at),s)
+// Operations acts as its first handler here. The seat means nothing for the other roles.
+const at='2026-12-26T14:05:00.000Z',run=(s,...steps)=>steps.reduce((s,[who,action,d])=>change(s,who,{action,...d},at,0),s)
 const ask=['cedar','request',{reason:'Other costs: What does transport cost?'}],fail=['cedar','default',{reason:'Two missed payments reviewed'}],off=['ops','writeoff'],pay=['sme','payment',{ref:'REC-099',amount:10000000}]
 const long='W'.repeat(110)
 const big=run(seed('draft'),['sme','statement',{rows:Array.from({length:6},()=>[1e9,1e8,1e8,1e8,1e8,3e8,1e8])}],['sme','apply',{purpose:long,amount:1e9,selected:['cedar'],consent:true,sales:1e11,costs:5e10}],['ops','verify',{verified:true}],['cedar','request',{reason:long}],['sme','reply',{bank:'cedar',text:long}],['cedar','offer',{bps:1200,reason:long}])

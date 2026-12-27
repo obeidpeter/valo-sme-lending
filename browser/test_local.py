@@ -510,7 +510,7 @@ def journey(b):
     # Figures an owner entered come back with the rest of the page. A sample loaded meanwhile replaces them, and the page says so.
     def tell(p, **data):
         return p.evaluate(
-            "async data => { const s = await (await fetch('/api/state')).json(); const r = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Valo': 'local'}, body: JSON.stringify({data, id: crypto.randomUUID(), version: s.version, role: s.actor})}); return r.status }",
+            "async data => { const s = await (await fetch('/api/state')).json(); const r = await fetch('/api/action', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Valo': 'local'}, body: JSON.stringify({data, id: crypto.randomUUID(), version: s.version, role: s.actor, account: s.account})}); return r.status }",
             data,
         )
 
@@ -667,6 +667,219 @@ def journey(b):
     )
 
 
+def sign(p, who):
+    p.locator("#f-account").wait_for()
+    p.fill("#f-account", who)
+    p.fill("#f-pass", ACCOUNTS[who])
+    send(p, "login")
+    p.locator(".work").wait_for()
+    p.wait_for_timeout(200)
+
+
+def toast(p):
+    return p.locator("#message").inner_text()
+
+
+def out(p):
+    """Signs out. On a phone the button is in the menu."""
+    if not p.locator('[data-act="signout"]:visible').count():
+        press(p, "menu")
+    press(p, "signout")
+
+
+def at(p):
+    """Where the page stands: how far it is scrolled and what holds focus."""
+    return p.evaluate(
+        "[Math.round(scrollY), document.activeElement.tagName, document.activeElement.id,"
+        " document.activeElement.textContent.trim().slice(0, 40)]"
+    )
+
+
+def wake(p):
+    """What the page does every 15 seconds and when its tab comes back: it asks the server for the case."""
+    p.evaluate("dispatchEvent(new Event('focus'))")
+    p.wait_for_timeout(450)
+
+
+def desk(b):
+    """Two handlers and the buyer on one case: what a page does when another account acted first."""
+    ops, ops2, sme = (sign_in(b, a) for a in ("ops", "ops2", "sme"))
+    for p in (ops, ops2, sme):
+        p.set_viewport_size({"width": 390, "height": 700})
+    load(ops, "dispute")
+    fresh(ops, "access")
+    row = main(ops)
+    s.check(
+        "V12 loading a sample is recorded under the handler who loaded it",
+        "Sample loaded: dispute Operations · 01" in row,
+        row[-400:],
+    )
+    fresh(ops, "complaints")
+    fresh(ops2, "complaints")
+    fresh(sme, "support")
+    for _ in range(4):  # Acknowledge, take the ticket, check the journal, request a receipt.
+        ops.locator(".now button").first.click()
+        ops.wait_for_timeout(250)
+
+    # A press on a page that is behind. Nothing is typed, so the page shows the latest copy and says why.
+    was = ops2.locator(".now button").all_inner_texts()
+    ops2.locator(".now button").first.click()
+    said(ops2, "so it was not recorded")
+    ops2.wait_for_timeout(200)
+    now = ops2.locator(".now button").all_inner_texts()
+    s.check(
+        "S11 a press that comes too late is not recorded, and the page shows the latest by itself",
+        was == ["Acknowledge the ticket"]
+        and now == ["Record my second review"]
+        and toast(ops2)
+        == "The case changed before your decision arrived, so it was not recorded. This page shows the latest."
+        and ops2.locator("#behind").count() == 0
+        and ops2.locator("main[data-stale]").count() == 0,
+        [was, now, toast(ops2)],
+    )
+
+    # The waiting handler reads the history, far down the page. The other handler acts, and the page follows.
+    ops.locator("details", has_text="Ticket history").locator("summary").first.click()
+    ops.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+    ops.wait_for_timeout(100)
+    before = at(ops)
+    ops2.locator(".now button").first.click()
+    said(ops2, "Done: Record a second review")
+    wake(ops)
+    said(ops, "The case changed. This page shows the latest.")
+    after = at(ops)
+    s.check(
+        "S11 a page that follows another account’s decision keeps its place, its open history and its focus",
+        before[0] > 300
+        and abs(after[0] - before[0]) < 40
+        and after[1] == "SUMMARY"
+        and ops.locator("details[open]", has_text="Ticket history").count() == 1
+        and "Second review by Operations · 02" in main(ops)
+        and ops.locator("#behind").count() == 0,
+        [before, after],
+    )
+    name = ops.evaluate(
+        "(() => { const x = [...document.querySelectorAll('.ops-steps .whole')].find(e => e.textContent"
+        " === 'Operations · 02'); return x ? x.getClientRects().length : -1 })()"
+    )
+    s.check(
+        "V12 a handler’s name is never broken across two lines on a phone",
+        name == 1,
+        name,
+    )
+
+    # The reply goes out. The buyer was typing a new query and is told at once what that means for it.
+    ops.locator(".now button").first.click()
+    ops.locator("#modal textarea").fill("We are checking REF-2407 with the lender.")
+    ops.wait_for_timeout(520)
+    ops.locator("#modal [type=submit]").first.click()
+    ops.locator('#modal [data-act^="ops-send"]').wait_for()
+    ops.wait_for_timeout(520)
+    ops.locator('#modal [data-act^="ops-send"]').click()
+    ops.locator("#modal[open]").wait_for(state="detached")
+    sme.select_option("#f-kind", "other")
+    sme.fill("#f-text", "May I pay the next part early?")
+    sme.evaluate("document.querySelector('#f-text').scrollIntoView()")
+    wake(sme)
+    said(sme, "while you were typing")
+    place = at(sme)
+    note = " ".join(sme.locator("#behind").inner_text().split())
+    s.check(
+        "S11 a page that turns read-only while someone types brings its notice into view",
+        place[0] == 0
+        and place[2] == "behind"
+        and "This case changed after you opened it." in note
+        and "Reload the case" in note
+        and "Reload example" not in note
+        and sme.input_value("#f-text") == "May I pay the next part early?"
+        and sme.locator("#f-text").is_disabled(),
+        [place, note],
+    )
+    press(sme, "reload")
+    said(sme, "Showing the latest case. Check what you typed before you send it.")
+    s.check(
+        "S11 reloading keeps the words and shows the reply",
+        sme.input_value("#f-text") == "May I pay the next part early?"
+        and sme.locator("#f-text").is_enabled()
+        and "We are checking REF-2407 with the lender." in main(sme)
+        and sme.locator("#behind").count() == 0,
+        main(sme)[:300],
+    )
+    # Operations closes the query. The buyer's page is behind when the new query is sent.
+    ops.locator(".now button").first.click()
+    ops.wait_for_timeout(520)
+    ops.locator("#modal [type=submit]").first.click()
+    ops.locator('#modal [data-act^="ops-send"]').wait_for()
+    ops.wait_for_timeout(520)
+    ops.locator('#modal [data-act^="ops-send"]').click()
+    ops.locator("#modal[open]").wait_for(state="detached")
+    sme.evaluate("document.querySelector('#f-text').scrollIntoView()")
+    sme.locator('form[data-form^="ownTicket"] button[type=submit]').click()
+    said(sme, "The case changed, so this was not sent.")
+    sme.wait_for_timeout(200)
+    place = at(sme)
+    tickets = sme.evaluate("fetch('/api/state').then(r => r.json()).then(s => s.tickets.length)")
+    s.check(
+        "S11 words sent to a case that had changed are not recorded, and stay on a read-only page",
+        place[0] == 0
+        and place[2] == "behind"
+        and tickets == 1
+        and sme.input_value("#f-text") == "May I pay the next part early?"
+        and sme.locator("#f-text").is_disabled(),
+        [place, tickets],
+    )
+    press(sme, "reload")
+    said(sme, "Showing the latest case")
+    sme.locator('form[data-form^="ownTicket"] button[type=submit]').click()
+    said(sme, "Your query is open")
+    tickets = sme.evaluate("fetch('/api/state').then(r => r.json()).then(s => s.tickets.length)")
+    s.check("S11 after the reload the same words can be sent", tickets == 2, tickets)
+
+    # Words the first handler typed and did not send. Another tab of this browser signs in as the second
+    # handler, so this tab becomes theirs too. They must never be offered those words.
+    fresh(ops, "complaints/8")
+    for _ in range(2):  # Acknowledge, take the ticket.
+        ops.locator(".now button").first.click()
+        ops.wait_for_timeout(250)
+    ops.locator(".now button").first.click()
+    ops.locator("#modal textarea").fill("Words of the first handler")
+    ops.wait_for_timeout(520)
+    ops.locator("#modal [type=submit]").first.click()
+    ops.wait_for_timeout(200)
+    ops.keyboard.press("Escape")
+    ops.locator(".now button").first.click()
+    ops.wait_for_timeout(150)
+    kept = ops.locator("#modal textarea").input_value()
+    ops.keyboard.press("Escape")
+    tab = ops.context.new_page()
+    tab.set_default_timeout(6000)
+    tab.goto(URL)
+    tab.locator(".work").wait_for()
+    out(tab)
+    sign(tab, "ops2")
+    tab.close()
+    wake(ops)
+    ops.locator(".notes", has_text="Another account signed in to this browser").wait_for()
+    now = ops.locator(".who").inner_text()
+    go(ops, "complaints/8")
+    ops.locator('[data-act^="ops-take"]:visible').first.click()
+    said(ops, "You now hold Ticket 008")
+    ops.locator(".now button").first.click()
+    ops.wait_for_timeout(150)
+    theirs = ops.locator("#modal textarea").input_value()
+    ops.keyboard.press("Escape")
+    s.check(
+        "V07 words one handler typed are never offered to the other account",
+        kept == "Words of the first handler" and "Operations · 02" in now and theirs == "",
+        [kept, now, theirs],
+    )
+    s.check(
+        "no script errors while two handlers and the buyer overlap",
+        not any(p.problems for p in (ops, ops2, sme)),
+        [p.problems for p in (ops, ops2, sme)],
+    )
+
+
 with TemporaryDirectory() as d:
     proc = subprocess.Popen(
         [getenv("NODE_BIN") or "node", str(ROOT / "server.mjs")],
@@ -679,6 +892,7 @@ with TemporaryDirectory() as d:
         proc.stdout.readline()
         with chromium() as b:
             journey(b)
+            desk(b)
     finally:
         proc.terminate()
         proc.wait(timeout=5)

@@ -75,10 +75,6 @@
   padding-block: 10px;
   text-align: left;
 }
-/* A handler's name stays in one piece when a line has to break. */
-.ops-name {
-  white-space: nowrap;
-}
 @media (max-width: 1159px) {
   .two:has(> .ops-wide) {
     grid-template-columns: minmax(0, 1fr);

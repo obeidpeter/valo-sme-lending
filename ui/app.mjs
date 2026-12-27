@@ -65,6 +65,7 @@ let busy = false
 let timer
 let opener = null
 let shown = ''
+let behind = false // The last workspace drawn was read-only.
 let pending = null
 let seen = null
 let press = {}
@@ -184,7 +185,9 @@ export const app = {
         $('#modal .error')
       if (!box) {
         app.close(false)
-        ;(app.host.check || app.render)()
+        // The local edition loads the latest copy when nothing typed would be lost, and says which it did.
+        if (app.host.check) app.host.check(true)
+        else app.render().then(() => app.say(unsentText()))
         return
       }
       app.render()
@@ -247,7 +250,8 @@ export const app = {
     }
   },
   // moved: the visitor opened another page, so focus goes to its heading.
-  async render({ moved = false, keep = false } = {}) {
+  // quiet: nobody asked for this redraw, so the page keeps its place, its open sections and its focus.
+  async render({ moved = false, keep = false, quiet = false } = {}) {
     if (app.role !== seen) {
       seen = app.role
       app.fresh(!seen && !app.host.waiting?.()) // An ended session may still come back to its words.
@@ -280,7 +284,11 @@ export const app = {
     moved = moved || (shown && shown !== here)
     shown = here
     const kept = (app.stale || keep) && !moved ? typed(root) : null
+    const y = scrollY
+    const unfolded = quiet && !moved ? [...root.querySelectorAll('details[open]')].map(fold) : []
     root.innerHTML = html
+    for (const d of root.querySelectorAll('details:not([open])'))
+      if (unfolded.includes(fold(d))) d.open = true
     document.title = (title ? title.replace(/<[^>]+>/g, '') + ' · ' : '') + 'Valo demo'
     document.documentElement.classList.remove('booting')
     if (kept) retype(root, kept)
@@ -289,7 +297,15 @@ export const app = {
       for (const x of root.querySelectorAll('main form :is(button,input,select,textarea)'))
         x.disabled = true
     for (const f of after) f(r)
+    const turned = !behind && !!app.stale && r.view === 'app'
+    behind = !!app.stale && r.view === 'app'
     if (r.anchor) return anchor(r)
+    // A page that has just become read-only says why at its top, so the top comes into view and takes focus.
+    const why = turned && !$('#modal').open && $('#behind')
+    if (why) {
+      window.scrollTo(0, 0)
+      return why.focus({ preventScroll: true })
+    }
     if (moved) {
       const h = heading()
       // A page may open at one of its parts: data-focus="show" marks the heading to bring into view.
@@ -299,10 +315,19 @@ export const app = {
     } else if (!$('#modal').open && from) {
       const el = find(from)
       if (el) el.focus({ preventScroll: true })
+      else if (quiet) near(from)?.focus({ preventScroll: true })
       else heading()?.focus()
     }
+    if (quiet && !moved) window.scrollTo(0, y)
   },
 }
+// A folded section is known by its heading.
+const fold = d => d.querySelector('summary')?.textContent
+// Said when a decision reached a case that had already changed.
+const unsentText = () =>
+  app.edition === 'demo'
+    ? 'This example changed in another tab, so this was not sent.'
+    : 'The case changed, so this was not sent.'
 // False when the session ended while the data was loading. The sign-in page is already open then.
 const ready = async names => {
   try {
@@ -396,8 +421,23 @@ const mark = el =>
         name: el.name,
         id: el.id,
         href: el.getAttribute?.('href'),
+        part: el.closest?.('section[aria-label]')?.getAttribute('aria-label'),
+        fold: el.matches?.('summary') && el.textContent,
       }
     : null
+// The part of the page a control stood in. Parts are the sections that carry a name.
+const partOf = m =>
+  m.part &&
+  [...document.querySelectorAll('#root section[aria-label]')].find(
+    x => x.getAttribute('aria-label') === m.part,
+  )
+// Where a control stood, for a redraw that took it away: its part of the page, at the step that is open now.
+const near = m => {
+  const part = partOf(m)
+  const el = part?.querySelector('[aria-current=step] h3') || part || heading()
+  if (el) el.tabIndex = -1
+  return el
+}
 // checkVisibility arrived in Safari 17.4. Before that, an element that has no box counts as hidden.
 const hasBox = el => (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0)
 const inView = q => [...document.querySelectorAll('#root ' + q)].find(hasBox)
@@ -407,7 +447,12 @@ const find = m =>
     (m.form && $(`#root form[data-form="${CSS.escape(m.form)}"] [type=submit]`)) ||
     (m.act && inView(`[data-act="${CSS.escape(m.act)}"]`)) ||
     (m.name && $(`#root [name="${CSS.escape(m.name)}"]`)) ||
-    (m.href && $(`#root a[href="${CSS.escape(m.href)}"]`)))
+    (m.href && $(`#root a[href="${CSS.escape(m.href)}"]`)) ||
+    // The heading of a folded section, in the part of the page it stood in.
+    (m.fold &&
+      [...(partOf(m) || $('#root')).querySelectorAll('summary')].find(
+        x => x.textContent === m.fold,
+      )))
 function pick(name) {
   const own = pages[app.role] || {}
   const key =
@@ -445,9 +490,11 @@ function banners() {
             app.stale === 'cleared'
               ? 'Reload to start again.'
               : 'Reload to see the latest decision.'
-          } ${btn('reload', 'Reload example', { kind: 'small' })}`,
+          } ${btn('reload', app.edition === 'demo' ? 'Reload example' : 'Reload the case', {
+            kind: 'small',
+          })}`,
           'bad',
-          'role="alert"',
+          'role="alert" id="behind" tabindex="-1"',
         )
       : '') +
     (app.saving === 'blocked'
@@ -567,12 +614,14 @@ app.use({
       app.stale = false
       app.state = await app.host.reload()
       app.cache = {}
+      const latest =
+        app.edition === 'demo' ? 'Showing the latest saved example' : 'Showing the latest case'
       app.say(
         !app.role
           ? 'This example is no longer saved on this device'
           : words.length
-            ? 'Showing the latest saved example. Check what you typed before you send it.'
-            : 'Showing the latest saved example',
+            ? latest + '. Check what you typed before you send it.'
+            : latest,
       )
       await app.render({ moved: true })
       if (app.role === was) app.retype(words)
@@ -702,9 +751,16 @@ export async function start({ edition, host, prerendered = false }) {
     } catch (e) {
       console.error(e)
       document.documentElement.classList.remove('booting')
+      // A message written for a person is shown. A fault in the page itself is named in plain words.
+      const why =
+        e.constructor === Error
+          ? esc(e.message)
+          : 'A fault in this page stopped it. Nothing you saved has changed.'
       $('#root').innerHTML =
         `<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1>` +
-        `<p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`
+        `<p>${why}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`
+      shown = '' // The start page is drawn again from here, and not only scrolled.
+      $('#root h1').focus()
     }
   }
   addEventListener('hashchange', () => {

@@ -143,7 +143,9 @@ a {
 }
 h1:focus,
 h2:focus,
+h3:focus,
 main:focus,
+main section:focus,
 .error:focus {
   outline: none;
 }
@@ -567,6 +569,7 @@ details[open] > summary .ico {
   font-weight: 600;
   color: var(--soft);
 }
+/* A figure or a handler's name stays in one piece when a line has to break. */
 .whole {
   white-space: nowrap;
 }

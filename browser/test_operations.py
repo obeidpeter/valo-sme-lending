@@ -26,7 +26,7 @@ BUYER = "I made a sample payment of ₦100,000. It is missing from my history."
 MAKE = """
 import {seed,change,base,banks} from './engine.mjs'
 // The last item is the Operations handler who acts: none for Operations · 01, 1 for Operations · 02.
-const run=(s,list)=>list.reduce((x,[who,action,d={},seat])=>change(x,who,{action,...d},'2026-12-26T10:00:00.000Z',seat),s)
+const run=(s,list)=>list.reduce((x,[who,action,d={},seat=0])=>change(x,who,{action,...d},'2026-12-26T10:00:00.000Z',seat),s)
 const file=(name,reg)=>run(base(),[['sme','profile',{name,reg,market:'Wuse Market, Abuja'}],['sme','apply',{purpose:'Restock household goods for retail orders',amount:200000000,selected:banks,consent:true,sales:224000000,costs:8000000,saleDay:45}]])
 const checked=run(seed('dispute'),[['ops','acknowledge',{id:0}],['ops','assign',{id:0,owner:'Operations · 01'}],['ops','investigate',{id:0,step:'journal'}]])
 console.log(JSON.stringify({
@@ -34,9 +34,14 @@ console.log(JSON.stringify({
   reviewed:run(checked,[['ops','investigate',{id:0,step:'receipt'}],['ops','investigate',{id:0,step:'second'},1]]),
   file:file('Wuse Stockroom','DEMO-2048'),wrong:file('Bello Stores','DEMO-2048'),unknown:file('Bello Stores','DEMO-9999'),checked,
   defaulted:run(seed('late'),[['cedar','default',{reason:'Two payments are missing.'}]]),
-  reopened:run(checked,[['ops','investigate',{id:0,step:'second'},1],['ops','resolve',{id:0,outcome:'unmatched',answer:'We found no entry for that reference.'}],['sme','reopen',{id:0,text:'Please look again. I used the same reference.'}]]),
+  reopened:run(checked,[['ops','investigate',{id:0,step:'receipt'}],['ops','investigate',{id:0,step:'second'},1],['ops','resolve',{id:0,outcome:'unmatched',answer:'We found no entry for that reference.'}],['sme','reopen',{id:0,text:'Please look again. I used the same reference.'}]]),
   long:file('W'.repeat(55),'DEMO-9999'),answered:run(checked,[['ops','investigate',{id:0,step:'receipt'}],['ops','investigate',{id:0,step:'second'},1],['ops','respond',{id:0,answer:'We are still checking.'}],['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}]]),
-  late:run(seed('dispute'),[['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}],['ops','advance',{days:4}]])
+  late:run(seed('dispute'),[['sme','ticket',{kind:'decision',text:'Why did Grove ask for a higher price?'}],['ops','advance',{days:4}]]),
+  // The second handler returned a file. The buyer sent it again, the first handler verified it, and the buyer withdrew.
+  back:run(file('Bello Stores','DEMO-2048'),[['ops','return',{reason:'The code belongs to another shop.'},1]]),
+  gone:run(file('Bello Stores','DEMO-2048'),[['ops','return',{reason:'The code belongs to another shop.'},1],['sme','profile',{name:'Wuse Stockroom',reg:'DEMO-2048',market:'Wuse Market, Abuja'}],['sme','apply',{purpose:'Restock household goods for retail orders',amount:200000000,selected:banks,consent:true,sales:224000000,costs:8000000,saleDay:45}],['ops','verify',{verified:true}],['sme','withdraw']]),
+  // What one account could save before each handler had its own: a check and a review that name nobody.
+  unnamed:(s=>{const t=s.tickets[0];t.checks={journal:'No matching entry',receipt:'Requested',second:'Operations · 02'};for(const x of t.log)delete x.by;return s})(run(checked,[['ops','investigate',{id:0,step:'receipt'}],['ops','investigate',{id:0,step:'second'},1]]))
 }))"""
 STATES = json.loads(
     subprocess.run(
@@ -412,26 +417,80 @@ with chromium() as b:
         and p.get_by_role("button", name="Take over this ticket").count() == 1,
         [names, main(p)],
     )
-    press(p, "Take over this ticket")
+    # Nothing has been checked yet, so nothing is lost and no question is asked.
+    p.get_by_role("button", name="Take over this ticket").focus()
+    p.keyboard.press("Enter")
+    p.wait_for_timeout(120)
     x = full(p)["tickets"][0]
     said = p.locator("#message").inner_text()
     s.check(
         "V12 taking over makes this handler the holder and is written into the history",
         x["owner"] == "Operations · 01"
-        and history(p)[-1] == ["Handed over to Operations · 01", "Operations · 01"]
+        and history(p)[-1] == ["Taken over by Operations · 01", "Operations · 01"]
+        and x["log"][-1]["event"] == "Taken over by Operations · 01"
+        and full(p)["audit"][-1]["event"] == "Support case taken over"
         and p.locator(".now button").first.inner_text() == "Check for REF-2407"
         and said == "You now hold Ticket 007",
-        [x["owner"], history(p)[-1], said],
+        [x["owner"], history(p)[-1], full(p)["audit"][-1], said],
     )
-    press(p, "Hand over to Operations · 02")
+    # The press that took the ticket must not hand it straight back when it is repeated.
+    at = p.evaluate("document.activeElement.matches('.ops-steps .now')")
+    p.keyboard.press("Enter")
+    p.wait_for_timeout(120)
+    s.check(
+        "V12 after a take-over focus is on the next step, so a second Enter does not hand it back",
+        at and full(p)["tickets"][0]["owner"] == "Operations · 01" and len(history(p)) == 4,
+        [at, full(p)["tickets"][0]["owner"], history(p)],
+    )
+    p.get_by_role("button", name="Hand over to Operations · 02").focus()
+    p.keyboard.press("Enter")
+    p.wait_for_timeout(120)
     x = full(p)["tickets"][0]
+    at = p.evaluate("document.activeElement.matches('.ops-steps .now')")
+    p.keyboard.press("Enter")
+    p.wait_for_timeout(120)
     s.check(
         "V12 handing over gives it back, and the step waits for the new holder",
         x["owner"] == "Operations · 02"
         and x["status"] == "Assigned"
         and history(p)[-1] == ["Handed over to Operations · 02", "Operations · 01"]
-        and "Waiting for Operations · 02" in p.locator("main section").first.inner_text(),
-        [x["owner"], history(p)[-1]],
+        and full(p)["audit"][-1]["event"] == "Support case handed over"
+        and "Waiting for Operations · 02" in p.locator("main section").first.inner_text()
+        and at
+        and full(p)["tickets"][0]["owner"] == "Operations · 02",
+        [x["owner"], history(p)[-1], at, full(p)["tickets"][0]["owner"]],
+    )
+    # Words the first handler typed and did not send stay theirs. The second handler starts with an empty reply.
+    p = seeded(b, "theirs")
+    go(p, "complaints/8")
+    press(p, "Acknowledge the ticket")
+    press(p, "Take this ticket")
+    press(p, "Write the reply")
+    p.locator("#modal textarea").fill("Words of the first handler")
+    press(p, "Preview the reply", "#modal")
+    p.keyboard.press("Escape")
+    press(p, "Write the reply")
+    kept = p.locator("#modal textarea").input_value()
+    p.keyboard.press("Escape")
+    eight = p.get_by_role("region", name="Ticket 008")
+    role(p, "ops2")
+    go(p, "complaints/8")
+    eight.get_by_role("button", name="Take over this ticket").click()
+    p.wait_for_timeout(70)
+    press(p, "Write the reply")
+    theirs = p.locator("#modal textarea").input_value()
+    p.keyboard.press("Escape")
+    role(p, "ops")
+    go(p, "complaints/8")
+    eight.get_by_role("button", name="Take over this ticket").click()
+    p.wait_for_timeout(70)
+    press(p, "Write the reply")
+    back = p.locator("#modal textarea").input_value()
+    p.keyboard.press("Escape")
+    s.check(
+        "V07 words one handler typed are never offered to the other handler",
+        kept == "Words of the first handler" and theirs == "" and back == "",
+        [kept, theirs, back],
     )
     p = seeded(b, "theirs")
     go(p, "complaints/8")
@@ -508,9 +567,28 @@ with chromium() as b:
         and full(p)["tickets"][0]["checks"].get("second") is None,
         [step, full(p)["tickets"][0]["checks"]],
     )
-    # A hand-over drops the journal check, so nobody reviews their own finding.
+    # A hand-over drops the journal check, so nobody reviews their own finding. The handler agrees to that first.
     p = seeded(b, "checked", "complaints")
+    was = full(p)["tickets"][0]
     press(p, "Hand over to Operations · 02")
+    asked = dialog(p)
+    names = p.locator("#modal .row button").all_inner_texts()
+    press(p, "Leave it as it is", "#modal")
+    shut(p)
+    s.check(
+        "V12 handing over a checked ticket first says what is lost, and can be left",
+        "Hand over Ticket 007?" in asked
+        and "Your journal check does not move with the ticket. Operations · 02 checks again,"
+        " and you review their finding."
+        in asked
+        and names == ["Hand over Ticket 007", "Leave it as it is"]
+        and full(p)["tickets"][0] == was
+        and p.evaluate("document.activeElement.textContent") == "Hand over to Operations · 02",
+        [asked, names, full(p)["tickets"][0]["checks"]],
+    )
+    press(p, "Hand over to Operations · 02")
+    press(p, "Hand over Ticket 007", "#modal")
+    shut(p)
     said = p.locator("#message").inner_text()
     step = " ".join(p.locator(".now").inner_text().split())
     s.check(
@@ -518,7 +596,8 @@ with chromium() as b:
         said == "Ticket 007 handed over to Operations · 02"
         and p.locator(".now h3").inner_text() == "Check the case journal"
         and "Waiting for Operations · 02" in step
-        and full(p)["tickets"][0]["checks"].get("journal") is None,
+        and full(p)["tickets"][0]["checks"] == {}
+        and p.evaluate("document.activeElement.matches('.ops-steps .now')"),
         [said, step, full(p)["tickets"][0]["checks"]],
     )
     carry_on(p, "Operations · 02")
@@ -549,13 +628,56 @@ with chromium() as b:
     role(p, "ops2")
     go(p, "complaints")
     press(p, "Take over this ticket")
+    asked = dialog(p)
+    press(p, "Take over Ticket 007", "#modal")
+    shut(p)
     said = p.locator("#message").inner_text()
     s.check(
         "V12 taking over a checked ticket says that the journal is checked again",
-        said == "You now hold Ticket 007. Check the journal again"
+        "Take over Ticket 007?" in asked
+        and "The journal check that Operations · 01 made does not move with the ticket."
+        " You check again, and they review your finding."
+        in asked
+        and said == "You now hold Ticket 007. Check the journal again"
         and p.locator(".now h3").inner_text() == "Check the case journal"
-        and p.locator(".now button").first.inner_text() == "Check for REF-2407",
-        [said, p.locator(".now").inner_text()],
+        and p.locator(".now button").first.inner_text() == "Check for REF-2407"
+        and history(p)[-1] == ["Taken over by Operations · 02", "Operations · 02"],
+        [asked, said, p.locator(".now").inner_text(), history(p)[-1]],
+    )
+    # Handed straight back: the first handler's own check was dropped, and the page must not say it went with someone.
+    press(p, "Hand over to Operations · 01")
+    role(p, "ops")
+    go(p, "complaints")
+    step = " ".join(p.locator(".now").inner_text().split())
+    s.check(
+        "V12 a ticket handed straight back says whose check was dropped",
+        "Your earlier check was dropped when the ticket changed hands. Check again." in step
+        and "went with" not in step,
+        step,
+    )
+    # A case saved before each handler had an account: its check and review name nobody, so neither counts.
+    p = seeded(b, "unnamed", "complaints")
+    step = " ".join(p.locator(".now").inner_text().split())
+    done = p.locator(".ops-steps li.done").all_inner_texts()
+    s.check(
+        "V12 a check that names nobody is asked for again, with the reason",
+        p.locator(".now h3").inner_text() == "Check the case journal"
+        and "The earlier check was recorded before each handler had an account, so it names nobody."
+        " Check again."
+        in step
+        and not any("journal" in x.lower() or "Second review" in x for x in done),
+        [step, done],
+    )
+    press(p, "Check for REF-2407")
+    step = " ".join(p.locator(".now").inner_text().split())
+    s.check(
+        "V12 after the new check the review is asked for again, also with the reason",
+        p.locator(".now h3").inner_text() == "Record a second review"
+        and "The earlier review was recorded before each handler had an account, so it names nobody."
+        in step
+        and full(p)["tickets"][0]["checks"]
+        == {"journal": "No matching entry", "receipt": "Requested", "by": "Operations · 01"},
+        [step, full(p)["tickets"][0]["checks"]],
     )
     p = seeded(b, "checked")
     t = main(p)
@@ -656,7 +778,24 @@ with chromium() as b:
         "V12 a returned file closes with its reason",
         x["case"] is None
         and x["tickets"][0]["answer"] == "The code belongs to another shop."
+        and "The code belongs to another shop." in main(p)
+        and p.locator("#workspace h2").first.inner_text() == "You returned the last file",
+        main(p),
+    )
+    p = seeded(b, "back", "verification")
+    s.check(
+        "V12 the other handler sees who returned the last file",
+        p.locator("#workspace h2").first.inner_text() == "Operations · 02 returned the last file"
         and "The code belongs to another shop." in main(p),
+        main(p),
+    )
+    # A later file was verified and then withdrawn by the buyer. Nobody returned that one.
+    p = seeded(b, "gone", "verification")
+    s.check(
+        "V12 a file the buyer withdrew is not called a returned file",
+        p.locator("#workspace h2").first.inner_text() == "Waiting for the buyer"
+        and "returned the last file" not in main(p)
+        and "The code belongs to another shop." not in main(p),
         main(p),
     )
     # Reconciliation, repeated references, write-off and recovery

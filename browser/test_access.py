@@ -18,6 +18,7 @@ from common import (
     h1,
     open_demo,
     overflow,
+    role,
     sample,
     shot,
 )
@@ -613,6 +614,35 @@ def roles(b):
     s.check("V04 a login as another role is what the return visit offers", "Cedar reviewer" in t, t)
     s.check("V04 return visits send nothing and raise no errors", clean(p))
     p.context.close()
+    # Operations has two handlers. A remembered example comes back as the handler who left it.
+    c = b.new_context(viewport={"width": 1440, "height": 1000})
+    p = open_demo(b, context=c, path="#/login")
+    login(p, "ops", remember=True)
+    first = text(p, ".who")
+    role(p, "ops2")
+    p.reload()
+    p.locator(".work").wait_for()
+    same = text(p, ".who")
+    sign_out(p)
+    to(p, "login")
+    p.click('[data-act^="access-resume"]')
+    p.locator(".work").wait_for()
+    back = text(p, ".who")
+    role(p, "ops")
+    sign_out(p)
+    to(p, "login")
+    p.click('[data-act^="access-resume"]')
+    p.locator(".work").wait_for()
+    s.check(
+        "V14 a remembered example returns as the Operations handler who left it",
+        "Operations · 01" in first
+        and "Operations · 02" in same
+        and "Operations · 02" in back
+        and "Operations · 01" in text(p, ".who")
+        and clean(p),
+        [first, same, back, text(p, ".who"), p.problems],
+    )
+    c.close()
 
 
 def blocked(b):

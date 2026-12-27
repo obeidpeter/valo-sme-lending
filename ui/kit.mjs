@@ -1,5 +1,5 @@
 // Shared markup helpers. Pure string builders with no DOM access at load time, so the landing page can be prerendered.
-import { users, months, assess, contact } from '../engine.mjs'
+import { users, months, assess, contact, desk } from '../engine.mjs'
 import { calendar } from './guide.mjs'
 export const esc = s =>
   String(s ?? '')
@@ -8,6 +8,9 @@ export const esc = s =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
+// A handler's name stays in one piece when a line has to break. named does that for every name in a text.
+export const whole = name => `<span class="whole">${name}</span>`
+export const named = html => desk.reduce((s, n) => s.replaceAll(n, whole(n)), html)
 // Kobo to naira. Kobo digits appear only when they are not zero, or when full is true.
 export const ng = (k, full = false) =>
   (k < 0 ? '−₦' : '₦') +
@@ -16,10 +19,10 @@ export const ng = (k, full = false) =>
     maximumFractionDigits: 2,
   })
 export const kobo = x => Math.round(Number(String(x).replace(/[₦,\s]/g, '')) * 100)
-// Artwork. The single-file demo swaps these paths for embedded copies.
+// Artwork. The demo page carries its own copies and swaps these paths for them.
 const art = name => globalThis.VALO_ART?.[name] || 'assets/' + name + '.avif'
 // A picture in AVIF, with a WebP copy for a browser that cannot show AVIF, such as Safari before 16.
-// The copy stays a separate file beside the page, also for the single-file demo, so no visitor carries both.
+// The WebP copy stays a separate file beside the page, in the demo too, so no visitor carries both.
 export const picture = (name, attrs) =>
   `<picture data-art="${name}"><source type="image/avif" srcset="${art(name)}"><img src="assets/${name}.webp" ${attrs}></picture>`
 export const pct = (x, n = 2) => (x * 100).toFixed(n) + '%'

@@ -1,10 +1,20 @@
 // Operations: open work, shop checks, tickets, the sample books and access.
 // A ticket never changes a balance. Only a receipt recorded under Reconciliation does.
-import { users, businesses, desk, allocate, receiptFor, matchReceipt } from '../engine.mjs'
+import {
+  users,
+  businesses,
+  desk,
+  allocate,
+  receiptFor,
+  matchReceipt,
+  checked,
+  reviewed,
+} from '../engine.mjs'
 import { app, nextCard, lead } from './app.mjs'
 import { firstTicket, ownerName, ticketNo, ticketSteps, ticketTurn } from './guide.mjs'
 import {
   esc,
+  whole,
   ico,
   ng,
   kobo,
@@ -73,6 +83,7 @@ const trail = (title, rows) =>
   table(
     title,
     ['Event', 'By', 'Case date', 'Recorded at'],
+    // A name may break here. Kept whole, it would push a narrow table out of its card.
     rows.map(x => [
       esc(x.event),
       x.by || by(x.actor),
@@ -84,8 +95,6 @@ const trail = (title, rows) =>
     { right: [] },
   )
 const entry = t => t.receipt && receiptFor(app.state.case?.receipts, t.receipt.ref)
-// A handler's name stays in one piece when a line has to break.
-const whole = name => `<span class="ops-name">${name}</span>`
 // What to do, what the finished step says, why, and the button, for each step of a ticket.
 function steps(t) {
   const c = t.checks
@@ -93,17 +102,18 @@ function steps(t) {
   const receipts = app.state.case?.receipts
   const old = c.journal && c.journal !== matchReceipt(receipts, t.receipt)
   // What has happened since the ticket was opened or last reopened.
-  const round = t.log
-    .slice(t.log.findLastIndex(x => x.event.startsWith('Reopened')) + 1)
-    .map(x => x.event)
+  const round = t.log.slice(t.log.findLastIndex(x => x.event.startsWith('Reopened')) + 1)
   // A hand-over drops the journal check, and a new finding drops the review of the old one.
-  const dropped = !c.journal && round.includes('Case journal checked')
-  const stale = !c.second && round.some(x => x.startsWith('Second review'))
+  // lost and past are the rows of the check and the review that no longer count.
+  const lost = !checked(t) && round.findLast(x => x.event === 'Case journal checked')
+  const past = !reviewed(t) && round.findLast(x => x.event.startsWith('Second review'))
+  // A case saved before each handler had an account holds checks that name nobody. They do not count.
+  const unnamed = 'recorded before each handler had an account, so it names nobody'
   const words = {
     ack: ['Acknowledge the ticket', 'Acknowledged', 'Tells the buyer it has been read.'],
     assign: [
       'Assign a handler',
-      'Assigned to ' + t.owner,
+      'Assigned to ' + whole(t.owner),
       'One handler keeps the ticket until it closes.',
     ],
     journal: [
@@ -111,10 +121,14 @@ function steps(t) {
       'Case journal: ' + c.journal,
       old
         ? ref + ' was posted after the last check. Look again.'
-        : dropped
-          ? `The check made before the hand-over went with ${whole(other())}. ` +
-            `Check again, so ${whole(other())} reviews your finding and not their own.`
-          : 'Looks for the reference in this case. Nothing changes.',
+        : !lost
+          ? 'Looks for the reference in this case. Nothing changes.'
+          : !lost.by
+            ? `The earlier check was ${unnamed}. Check again.`
+            : lost.by === me()
+              ? 'Your earlier check was dropped when the ticket changed hands. Check again.'
+              : `The check made before the hand-over went with ${whole(lost.by)}. ` +
+                `Check again, so ${whole(lost.by)} reviews your finding and not their own.`,
       'Check for ' + ref,
     ],
     receipt: [
@@ -125,8 +139,12 @@ function steps(t) {
     ],
     second: [
       'Record a second review',
-      'Second review by ' + c.second,
-      (stale ? 'The journal check found something new, so it needs a new review. ' : '') +
+      'Second review by ' + whole(c.second),
+      (!past
+        ? ''
+        : !past.by
+          ? `The earlier review was ${unnamed}. `
+          : 'The journal check found something new, so it needs a new review. ') +
         (t.owner === me()
           ? `You hold this ticket, so ${whole(other())} must check it.`
           : whole(t.owner) + ' holds this ticket, so you are the different handler who checks it.'),
@@ -164,11 +182,16 @@ function hand(t, id) {
   if (!t.owner) return ''
   const mine = t.owner === me()
   const to = mine ? other() : me()
-  return t.checks.second === to
+  // Two names, so that focus never stays on a link that now does the opposite.
+  return reviewed(t) && t.checks.second === to
     ? `<p class="small">${mine ? to + ' recorded' : 'You recorded'} the second review, so ${
         mine ? 'this ticket stays with you' : 'you cannot take this ticket over'
       }.</p>`
-    : `<p>${act('ops-hand:' + id, mine ? 'Hand over to ' + to : 'Take over this ticket', '')}</p>`
+    : `<p>${
+        mine
+          ? act('ops-hand:' + id, 'Hand over to ' + to, '')
+          : act('ops-take:' + id, 'Take over this ticket', '')
+      }</p>`
 }
 let hop = null
 let draft = {} // hop: the ticket whose next step takes focus after a decision.
@@ -179,6 +202,37 @@ const step = async (id, d, note) => {
   } finally {
     hop = null
   }
+}
+// Moves a ticket to a handler. A journal check that nobody has reviewed goes with the handler who made it,
+// so the handler who moves the ticket agrees to that first.
+function move(id, to, agreed = false) {
+  const t = app.state.tickets[id]
+  const mine = to === me()
+  const drops = checked(t) && !reviewed(t)
+  if (drops && !agreed) {
+    const label = mine ? 'Take over ' + ticketNo(t) : 'Hand over ' + ticketNo(t)
+    return app.popup(
+      label + '?',
+      `<div class="stack"><p>${
+        mine
+          ? `The journal check that ${whole(t.owner)} made does not move with the ticket. ` +
+            'You check again, and they review your finding.'
+          : 'Your journal check does not move with the ticket. ' +
+            `${whole(to)} checks again, and you review their finding.`
+      }</p><div class="row">${btn(`ops-move:${id}:${desk.indexOf(to)}`, label)}${btn(
+        'close',
+        'Leave it as it is',
+        { kind: 'light' },
+      )}</div></div>`,
+    )
+  }
+  return step(
+    id,
+    { action: 'assign', owner: to },
+    mine
+      ? 'You now hold ' + ticketNo(t) + (drops ? '. Check the journal again' : '')
+      : ticketNo(t) + ' handed over to ' + to,
+  )
 }
 const posted = t => {
   const p = entry(t)
@@ -344,14 +398,22 @@ function verification() {
   const o = s.org
   const sub = 'This identity check is simulated. No real register or bank is contacted.'
   if (!o || !a) {
-    const back = s.tickets.findLast(t => t.kind === 'return')
-    const who = back?.owner && back.owner !== me() ? back.owner : 'You'
+    // How the last file left: returned by a handler, or withdrawn by the buyer. The row names who returned it.
+    const end = s.audit.findLast(x => /^Application (returned|withdrawn)/.test(x.event))
+    const back = end?.event.startsWith('Application returned')
+      ? s.tickets.findLast(t => t.kind === 'return')
+      : null
+    const who = !end?.by ? '' : end.by === me() ? 'You' : whole(end.by)
     return {
       title: 'No shop file to check',
       sub,
       body: card(
         `<h2>${
-          back ? who + ' returned the last file' : 'Waiting for the buyer'
+          !back
+            ? 'Waiting for the buyer'
+            : who
+              ? who + ' returned the last file'
+              : 'The last file was returned'
         }</h2>${back ? said(back) : ''}<p>A file appears here when the buyer submits an order.</p>`,
       ),
     }
@@ -398,7 +460,7 @@ function verification() {
           'Verify this shop',
         )}${act('ops-return', 'Return it with a reason')}`
       : `<h2>Nothing to decide</h2><p>${app.next.text}</p>${
-          checked ? pairs(pair('Verified by', checked.by + ' · ' + date(checked.day))) : ''
+          checked ? pairs(pair('Verified by', whole(checked.by) + ' · ' + date(checked.day))) : ''
         }`,
     'mint',
   )}</div>`,
@@ -470,7 +532,8 @@ function complaints() {
 function write(arg) {
   const [id, kind] = arg.split(':')
   const t = app.state.tickets[id]
-  const about = [arg, t.no, t.q, t.again].join()
+  // The handler is part of it: words one handler typed are never offered to the other.
+  const about = [arg, t.no, t.q, t.again, me()].join()
   const key = [about, app.state.version].join()
   const ref = t.receipt?.ref
   const seen = t.checks.journal && matchReceipt(app.state.case?.receipts, t.receipt)
@@ -601,7 +664,7 @@ function reconciliation() {
       m.loss && ['Loss booked', ng(m.loss), 'bad'],
     )}${
       m.loss && wrote
-        ? `<p class="small">Written off by ${wrote.by} on ${date(wrote.day)}.</p>`
+        ? `<p class="small">Written off by ${whole(wrote.by)} on ${date(wrote.day)}.</p>`
         : ''
     }`,
     'mint',
@@ -746,16 +809,11 @@ app.use({
         'Done: ' + x[1],
       )
     },
-    'ops-hand'(id) {
-      const t = app.state.tickets[id]
-      const to = t.owner === me() ? other() : me()
-      // The journal check goes with the handler who made it, unless it has been reviewed.
-      const again = t.checks.journal && !t.checks.second ? '. Check the journal again' : ''
-      return step(
-        id,
-        { action: 'assign', owner: to },
-        to === me() ? 'You now hold ' + ticketNo(t) + again : ticketNo(t) + ' handed over to ' + to,
-      )
+    'ops-hand': id => move(id, other()),
+    'ops-take': id => move(id, me()),
+    'ops-move'(arg) {
+      const [id, n] = arg.split(':')
+      return move(id, desk[n], true)
     },
     'ops-write': write,
     async 'ops-send'(arg) {
