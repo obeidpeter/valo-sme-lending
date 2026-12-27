@@ -2,8 +2,9 @@
 import { base, businesses, change, check, project, summary, banks } from './engine.mjs'
 function build(bank, shop, amount, bps, commitment, steps = []) {
   let s = { ...base(), commitment }
+  // The sample's shop checks and receipts are recorded under Operations · 01.
   const add = (who, action, details) => {
-    s = change(s, who, { action, ...details })
+    s = change(s, who, { action, ...details }, null, 0)
   }
   add('sme', 'profile', shop)
   add('sme', 'apply', { ...shop, amount, selected: [bank], consent: true })

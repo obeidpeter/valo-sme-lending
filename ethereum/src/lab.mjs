@@ -31,7 +31,7 @@ const assert = (ok, note) => {
 function ledger() {
   let app = seed('offers')
   function apply(actor, action, payload = {}) {
-    app = change(app, actor, { action, ...payload })
+    app = change(app, actor, { action, ...payload }, null, 0)
   }
   apply('sme', 'accept', { bank: 'cedar', revision: app.case.offers.cedar.revision, confirm: true })
   apply('cedar', 'release')

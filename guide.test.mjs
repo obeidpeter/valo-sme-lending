@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { seed, change, project, stages, users } from './engine.mjs'
-import { next, firstTicket } from './ui/guide.mjs'
-const edit = (s, actor, action, args = {}) => change(s, actor, { action, ...args })
+import { next, firstTicket, ticketSteps, ticketTurn } from './ui/guide.mjs'
+// Operations acts as its first handler here, unless a test names the seat.
+const edit = (s, actor, action, args = {}) => change(s, actor, { action, ...args }, null, 0)
 const see = (s, r) => next(project(s, r))
 test('V05 every role has exactly one next action or one waiting reason in every sample state', () => {
   const extra = {
@@ -109,7 +110,8 @@ test('V12 the first ticket is one that still needs a reply', () => {
 test('V12 each handler is told whose step a ticket waits for', () => {
   const [one, two] = ['Operations · 01', 'Operations · 02']
   const as = (s, seat) => next({ ...project(s, 'ops'), seat })
-  const step = (s, action, args, seat) => change(s, 'ops', { action, id: 0, ...args }, null, seat)
+  const step = (s, action, args, seat = 0) =>
+    change(s, 'ops', { action, id: 0, ...args }, null, seat)
   let s = step(seed('dispute'), 'acknowledge')
   // Nobody holds it yet: both handlers can start.
   for (const seat of [0, 1]) assert.equal(as(s, seat).who, 'You')
@@ -124,9 +126,8 @@ test('V12 each handler is told whose step a ticket waits for', () => {
   assert.deepEqual([as(s, 1).who, as(s, 1).go], ['You', 'complaints/7'])
   assert.match(as(s, 1).title, /second review/)
   // A reply sent while the checks are under way does not turn the next step into closing.
-  let early = step(step(seed('dispute'), 'acknowledge'), 'respond', { answer: 'We are checking' })
-  assert.match(as(early, 0).title, /needs matching/)
-  early = step(early, 'assign', { owner: one })
+  let early = step(step(seed('dispute'), 'acknowledge'), 'assign', { owner: one })
+  early = step(early, 'respond', { answer: 'We are checking' })
   assert.match(as(early, 0).title, /needs matching/)
   early = step(step(early, 'investigate', { step: 'journal' }), 'investigate', { step: 'receipt' })
   assert.match(as(early, 0).title, /waits for its second review/)
@@ -138,10 +139,26 @@ test('V12 each handler is told whose step a ticket waits for', () => {
     kind: 'other',
     text: 'A question',
   })
-  const told = step(step(asked, 'acknowledge'), 'respond', { answer: 'An answer' })
+  const told = step(step(step(asked, 'acknowledge'), 'assign', { owner: one }), 'respond', {
+    answer: 'An answer',
+  })
   assert.match(as(told, 0).title, /Close the ticket/)
   s = step(s, 'investigate', { step: 'second' }, 1)
   assert.deepEqual([as(s, 0).who, as(s, 1).who], ['You', one])
+  // A case saved before each handler had an account: its check and review name nobody, so the steps start
+  // again at the journal check, with the handler and not with the reviewer.
+  const older = structuredClone(s)
+  delete older.tickets[0].checks.by
+  for (const row of older.tickets[0].log) delete row.by
+  assert.deepEqual(
+    ticketSteps(older.tickets[0], older.case.receipts)
+      .filter(x => !x[1])
+      .map(x => x[0]),
+    ['journal', 'second', 'reply', 'resolve'],
+  )
+  assert.deepEqual(ticketTurn(older.tickets[0], older.case.receipts), { key: 'journal', who: one })
+  assert.deepEqual([as(older, 0).who, as(older, 0).title], ['You', 'A payment needs matching'])
+  assert.deepEqual([as(older, 1).who, as(older, 1).wait], [one, true])
   // A view without a seat is the first handler, as before there were two.
   assert.equal(next(project(s, 'ops')).who, 'You')
 })
@@ -151,10 +168,11 @@ test('V05 the guide names the right work after a pause, a reply and a full recov
   assert.equal(see(s, 'sme').who, 'Operations')
   assert.match(see(s, 'sme').text, /Cedar Finance and Grove Credit cannot act/)
   s = edit(seed('late'), 'sme', 'ticket', { kind: 'other', text: 'When is this due?' })
-  s = edit(edit(s, 'ops', 'acknowledge', { id: 0 }), 'ops', 'respond', {
+  s = edit(edit(s, 'ops', 'acknowledge', { id: 0 }), 'ops', 'assign', {
     id: 0,
-    answer: 'It was due in March',
+    owner: 'Operations · 01',
   })
+  s = edit(s, 'ops', 'respond', { id: 0, answer: 'It was due in March' })
   assert.match(see(s, 'ops').title, /Close the ticket/)
   s = edit(s, 'sme', 'ticket', {
     kind: 'payment',
@@ -227,7 +245,7 @@ test('V05 every dashboard names the person who really acts next', () => {
 })
 test('V05 a quote on hold is mentioned while another lender can still reply', () => {
   let s = change(seed('review'), 'cedar', { action: 'offer', bps: 900, reason: 'Checked records' })
-  s = change(s, 'ops', { action: 'access', user: 'cedar', pause: true })
+  s = edit(s, 'ops', 'access', { user: 'cedar', pause: true })
   assert.match(see(s, 'sme').text, /Grove.*Cedar Finance is paused, so that quote is on hold/)
   assert.match(see(s, 'ops').text, /Cedar Finance is paused, so its reply is on hold/)
 })

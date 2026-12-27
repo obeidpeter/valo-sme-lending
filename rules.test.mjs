@@ -19,9 +19,11 @@ import {
   minAmount,
   businesses,
   desk,
+  checked,
+  reviewed as counted,
 } from './engine.mjs'
-// seat is the Operations handler who acts: 0 for Operations · 01 (the default), 1 for Operations · 02.
-const edit = (s, actor, action, args = {}, at, seat) =>
+// seat is the Operations handler who acts: 0 for Operations · 01 (this helper's default), 1 for Operations · 02.
+const edit = (s, actor, action, args = {}, at, seat = 0) =>
   change(s, actor, { action, ...args }, at, seat)
 const naira = n => Math.round(n * 100)
 const late = () => seed('late')
@@ -382,12 +384,16 @@ test('V12 a payment query keeps its receipt, owner, dates and outcome through re
   assert.throws(() => edit(s, 'sme', 'acknowledge', { id: 0 }))
   assert.throws(
     () => edit(s, 'ops', 'resolve', { id: 0, answer: 'No match', outcome: 'unmatched' }),
-    /journal/,
+    /Assign a handler first/,
   )
   s = edit(s, 'ops', 'acknowledge', { id: 0 }, at)
   assert.equal(s.tickets[0].status, 'Acknowledged')
   s = edit(s, 'ops', 'assign', { id: 0, owner: 'Operations · 02' }, at)
   assert.equal(s.tickets[0].owner, 'Operations · 02')
+  assert.throws(
+    () => edit(s, 'ops', 'resolve', { id: 0, answer: 'No match', outcome: 'unmatched' }, at, 1),
+    /journal/,
+  )
   s = edit(s, 'ops', 'investigate', { id: 0, step: 'journal' }, at, 1)
   assert.equal(s.tickets[0].checks.journal, 'No matching entry')
   s = edit(s, 'ops', 'investigate', { id: 0, step: 'receipt' }, at, 1)
@@ -416,8 +422,14 @@ test('V12 a payment query keeps its receipt, owner, dates and outcome through re
     /journal/,
   )
   s = edit(s, 'ops', 'investigate', { id: 0, step: 'journal' }, at, 1)
-  // The first round's review went with the first round's check. This check needs its own.
-  assert.equal(s.tickets[0].checks.second, undefined)
+  // The first round's review and receipt request went with the first round's check. This check needs its own.
+  assert.deepEqual(s.tickets[0].checks, { journal: 'No matching entry', by: 'Operations · 02' })
+  assert.throws(
+    () =>
+      edit(s, 'ops', 'resolve', { id: 0, answer: 'Same as before', outcome: 'unmatched' }, at, 1),
+    /Request an independent receipt/,
+  )
+  s = edit(s, 'ops', 'investigate', { id: 0, step: 'receipt' }, at, 1)
   assert.throws(
     () =>
       edit(s, 'ops', 'resolve', { id: 0, answer: 'Same as before', outcome: 'unmatched' }, at, 1),
@@ -480,10 +492,17 @@ const query = (s, ref, amount) =>
     'acknowledge',
     { id: s.tickets.length },
   )
-// The same query, held by Operations · 01. reviewed adds the review by Operations · 02.
+// The same query, held by Operations · 01.
 const taken = (s, ref, amount) =>
   edit(query(s, ref, amount), 'ops', 'assign', { id: s.tickets.length, owner: 'Operations · 01' })
-const reviewed = s => edit(s, 'ops', 'investigate', { id: 0, step: 'second' }, null, 1)
+// The handler asks for the independent receipt if they have not yet. Then the other handler reviews.
+const holder = s => desk.indexOf(s.tickets[0].owner)
+const asked = s =>
+  s.tickets[0].checks.receipt
+    ? s
+    : edit(s, 'ops', 'investigate', { id: 0, step: 'receipt' }, null, holder(s))
+const reviewed = s =>
+  edit(asked(s), 'ops', 'investigate', { id: 0, step: 'second' }, null, 1 - holder(s))
 test('V12 a query for a different amount is never called a match', () => {
   let s = taken(late(), 'REC-001', naira(1e6))
   s = edit(s, 'ops', 'investigate', { id: 0, step: 'journal' })
@@ -532,6 +551,13 @@ test('V12 a payment query closes only after the other handler has reviewed it', 
   let s = edit(taken(late(), 'REF-1', naira(1e5)), 'ops', 'investigate', { id: 0, step: 'journal' })
   const close = (state, seat) =>
     edit(state, 'ops', 'resolve', { id: 0, answer: 'No match', outcome: 'unmatched' }, null, seat)
+  // The independent receipt is asked for before anyone reviews or closes.
+  assert.throws(() => close(s), /Request an independent receipt before closing/)
+  assert.throws(
+    () => edit(s, 'ops', 'investigate', { id: 0, step: 'second' }, null, 1),
+    /must request an independent receipt first/,
+  )
+  s = asked(s)
   assert.throws(() => close(s), /other handler must review this query before it closes/)
   assert.throws(() => close(s, 1), /Operations · 01 holds this ticket/)
   // A reply while the check is under way is allowed. Only the outcome waits for the review.
@@ -539,10 +565,29 @@ test('V12 a payment query closes only after the other handler has reviewed it', 
   assert.throws(() => close(s), /other handler must review/)
   s = reviewed(s)
   assert.equal(close(s).tickets[0].outcome, 'unmatched')
-  // A question with no payment in it has nothing to review.
-  const asked = edit(late(), 'sme', 'ticket', { kind: 'decision', text: 'Why this price?' })
+  // A question with no payment in it has nothing to review. It still needs a handler.
+  let plain = edit(late(), 'sme', 'ticket', { kind: 'decision', text: 'Why this price?' })
+  for (const seat of [0, 1])
+    for (const action of ['respond', 'resolve'])
+      assert.throws(
+        () => edit(plain, 'ops', action, { id: 0, answer: 'Explained' }, null, seat),
+        action === 'respond' ? /already moved on/ : /Assign a handler first/,
+      )
+  plain = edit(plain, 'ops', 'acknowledge', { id: 0 }, null, 1)
+  // Either handler may acknowledge a new ticket. Nobody answers it before it has a handler.
+  for (const seat of [0, 1])
+    for (const action of ['respond', 'resolve'])
+      assert.throws(
+        () => edit(plain, 'ops', action, { id: 0, answer: 'Explained' }, null, seat),
+        /Assign a handler first/,
+      )
+  plain = edit(plain, 'ops', 'assign', { id: 0, owner: 'Operations · 02' })
+  assert.throws(
+    () => edit(plain, 'ops', 'resolve', { id: 0, answer: 'Explained' }),
+    /Operations · 02 holds this ticket/,
+  )
   assert.equal(
-    edit(asked, 'ops', 'resolve', { id: 0, answer: 'Explained' }).tickets[0].status,
+    edit(plain, 'ops', 'resolve', { id: 0, answer: 'Explained' }, null, 1).tickets[0].status,
     'Resolved',
   )
 })
@@ -557,20 +602,22 @@ test('V12 the second reviewer and the handler stay different people', () => {
       )
     assert.throws(
       () => edit(s, 'ops', 'investigate', { id: 0, step: 'second' }, null, seat),
-      /Check the case journal first/,
+      /check the case journal first/,
     )
   }
   s = edit(s, 'ops', 'assign', { id: 0, owner: 'Operations · 01' })
   assert.throws(
     () => edit(s, 'ops', 'investigate', { id: 0, step: 'second' }, null, 1),
-    /Check the case journal first/,
+    /check the case journal first/,
   )
   s = edit(s, 'ops', 'investigate', { id: 0, step: 'journal' })
   // The handler cannot review their own ticket, whatever name the request carries.
-  assert.throws(
-    () => edit(s, 'ops', 'investigate', { id: 0, step: 'second', by: 'Operations · 02' }),
-    /different handler/,
-  )
+  for (const state of [s, asked(s)])
+    assert.throws(
+      () => edit(state, 'ops', 'investigate', { id: 0, step: 'second', by: 'Operations · 02' }),
+      /different handler/,
+    )
+  s = asked(s)
   s = edit(s, 'ops', 'investigate', { id: 0, step: 'second', by: 'Operations · 01' }, null, 1)
   assert.equal(s.tickets[0].checks.second, 'Operations · 02')
   assert.equal(s.tickets[0].log.at(-1).event, 'Second review by Operations · 02')
@@ -608,9 +655,15 @@ test('V12 one handler holds a ticket, and the other reviews it or takes it over'
   s = edit(s, 'ops', 'assign', { id: 0, owner: 'Operations · 02' }, at, 1)
   assert.equal(s.tickets[0].owner, 'Operations · 02')
   assert.equal(s.tickets[0].status, 'Answered')
-  assert.equal(s.tickets[0].log.at(-1).event, 'Handed over to Operations · 02')
+  // The handler who moves a ticket to themselves took it over. Nobody handed it to them.
+  assert.equal(s.tickets[0].log.at(-1).event, 'Taken over by Operations · 02')
   assert.equal(s.tickets[0].log.at(-1).by, 'Operations · 02')
-  assert.equal(s.audit.at(-1).event, 'Support case handed over')
+  assert.equal(s.audit.at(-1).event, 'Support case taken over')
+  const given = edit(s, 'ops', 'assign', { id: 0, owner: 'Operations · 01' }, at, 1)
+  assert.deepEqual(
+    [given.tickets[0].log.at(-1).event, given.tickets[0].log.at(-1).by, given.audit.at(-1).event],
+    ['Handed over to Operations · 01', 'Operations · 02', 'Support case handed over'],
+  )
   assert.throws(
     () => edit(s, 'ops', 'resolve', { id: 0, answer: 'No match', outcome: 'unmatched' }, at),
     /Operations · 02 holds this ticket/,
@@ -620,21 +673,23 @@ test('V12 one handler holds a ticket, and the other reviews it or takes it over'
     /different case handler/,
   )
   // The journal check went with the handler who made it, so nobody reviews their own finding.
-  assert.equal(s.tickets[0].checks.journal, undefined)
+  assert.deepEqual(s.tickets[0].checks, {})
   assert.throws(
     () => edit(s, 'ops', 'investigate', { id: 0, step: 'second' }, at),
-    /Check the case journal first/,
+    /check the case journal first/,
   )
   s = edit(s, 'ops', 'investigate', { id: 0, step: 'journal' }, at, 1)
+  s = edit(s, 'ops', 'investigate', { id: 0, step: 'receipt' }, at, 1)
   // The former handler is now the different person, and reviews the new handler's check.
   s = edit(s, 'ops', 'investigate', { id: 0, step: 'second' }, at)
   assert.equal(s.tickets[0].checks.second, 'Operations · 01')
   assert.deepEqual(
-    s.tickets[0].log.slice(-4).map(l => [l.event, l.by]),
+    s.tickets[0].log.slice(-5).map(l => [l.event, l.by]),
     [
       ['Reply sent', 'Operations · 01'],
-      ['Handed over to Operations · 02', 'Operations · 02'],
+      ['Taken over by Operations · 02', 'Operations · 02'],
       ['Case journal checked', 'Operations · 02'],
+      ['Independent receipt requested', 'Operations · 02'],
       ['Second review by Operations · 01', 'Operations · 01'],
     ],
   )
@@ -644,6 +699,80 @@ test('V12 one handler holds a ticket, and the other reviews it or takes it over'
   s = edit(s, 'sme', 'reopen', { id: 0, text: 'Please look again' }, at)
   assert.throws(() => edit(s, 'ops', 'acknowledge', { id: 0 }, at), /holds this ticket/)
   assert.equal(edit(s, 'ops', 'acknowledge', { id: 0 }, at, 1).tickets[0].status, 'Acknowledged')
+})
+test('V12 a check that names nobody never counts', () => {
+  // What an earlier version could save: one account checked the journal and named a second reviewer itself.
+  // Neither the check nor the log rows say who acted.
+  const older = (owner, second) => {
+    const s = edit(
+      asked(
+        edit(taken(late(), 'REF-1', naira(1e5)), 'ops', 'investigate', {
+          id: 0,
+          step: 'journal',
+        }),
+      ),
+      'ops',
+      'respond',
+      { id: 0, answer: 'We are checking' },
+    )
+    const t = s.tickets[0]
+    t.owner = owner
+    t.checks = { journal: 'No matching entry', receipt: 'Requested', ...(second && { second }) }
+    for (const row of t.log) delete row.by
+    return s
+  }
+  const close = (s, seat) =>
+    edit(s, 'ops', 'resolve', { id: 0, answer: 'No match', outcome: 'unmatched' }, null, seat)
+  const review = (s, seat) => edit(s, 'ops', 'investigate', { id: 0, step: 'second' }, null, seat)
+  for (const [owner, second] of [
+    ['Operations · 01', 'Operations · 02'],
+    ['Operations · 02', 'Operations · 01'],
+    ['Operations · 01', undefined],
+    ['Operations · 02', undefined],
+  ]) {
+    let s = older(owner, second)
+    const mine = desk.indexOf(owner)
+    assert.deepEqual([checked(s.tickets[0]), counted(s.tickets[0])], [false, false], owner)
+    // Nobody closes it, and nobody reviews a check that nobody signed.
+    for (const seat of [0, 1])
+      assert.throws(
+        () => close(s, seat),
+        seat === mine ? /Check the case journal before closing/ : /holds this ticket/,
+      )
+    assert.throws(() => review(s, 1 - mine), /must check the case journal first/)
+    assert.throws(() => review(s, mine), /different handler/)
+    // The name the old review carries does not stop that handler from taking the ticket over.
+    const moved = edit(s, 'ops', 'assign', { id: 0, owner: desk[1 - mine] }, null, 1 - mine)
+    assert.deepEqual(moved.tickets[0].checks, { receipt: 'Requested' })
+    // The handler checks again. The finding is the same, and the old review still goes.
+    s = edit(s, 'ops', 'investigate', { id: 0, step: 'journal' }, null, mine)
+    assert.deepEqual(s.tickets[0].checks, {
+      journal: 'No matching entry',
+      receipt: 'Requested',
+      by: owner,
+    })
+    assert.throws(() => close(s, mine), /other handler must review/)
+    s = review(s, 1 - mine)
+    assert.equal(counted(s.tickets[0]), true)
+    assert.equal(close(s, mine).tickets[0].status, 'Resolved')
+  }
+  // A check made while nobody held the ticket does not count either.
+  const loose = older(null)
+  assert.equal(checked(loose.tickets[0]), false)
+  for (const seat of [0, 1]) {
+    assert.throws(() => close(loose, seat), /Assign a handler first/)
+    assert.throws(() => review(loose, seat), /must check the case journal first/)
+  }
+  // A review that names the holder, or nobody at the desk, is no review.
+  for (const second of ['Operations · 01', 'Somebody', true]) {
+    const s = edit(taken(late(), 'REF-1', naira(1e5)), 'ops', 'investigate', {
+      id: 0,
+      step: 'journal',
+    })
+    s.tickets[0].checks = { ...asked(s).tickets[0].checks, second }
+    assert.equal(counted(s.tickets[0]), false, String(second))
+    assert.throws(() => close(s, 0), /other handler must review/)
+  }
 })
 test('V12 every Operations step is signed by the handler who took it', () => {
   const at = '2027-01-01T10:00:00.000Z'
@@ -691,12 +820,21 @@ test('V12 every Operations step is signed by the handler who took it', () => {
 })
 test('V12 only a real handler can act for Operations', () => {
   const s = query(late(), 'REF-1', naira(1e5))
-  for (const seat of [2, -1, 0.5, '1', 'length', null, false])
+  for (const seat of [2, -1, 0.5, '1', 'length', null, false, undefined])
     assert.throws(
       () => change(s, 'ops', { action: 'assign', id: 0, owner: 'Operations · 01' }, null, seat),
       /Permission denied/,
       String(seat),
     )
+  // A host that leaves the seat out names nobody. It does not become Operations · 01.
+  assert.throws(
+    () => change(s, 'ops', { action: 'assign', id: 0, owner: 'Operations · 01' }),
+    /Permission denied/,
+  )
+  assert.throws(
+    () => change(seed('offers'), 'ops', { action: 'access', user: 'cedar', pause: true }),
+    /Permission denied/,
+  )
   // The demo's date control acts for the desk as a whole. It can do nothing else.
   const moved = change(s, 'ops', { action: 'advance', days: 1 }, null, null)
   assert.equal(moved.day, s.day + 1)
@@ -709,10 +847,15 @@ test('V12 only a real handler can act for Operations', () => {
 })
 test('V12 a query without a receipt always closes as answered', () => {
   const s = edit(
-    edit(late(), 'sme', 'ticket', { kind: 'decision', text: 'Why this price?' }),
+    edit(
+      edit(late(), 'sme', 'ticket', { kind: 'decision', text: 'Why this price?' }),
+      'ops',
+      'acknowledge',
+      { id: 0 },
+    ),
     'ops',
-    'acknowledge',
-    { id: 0 },
+    'assign',
+    { id: 0, owner: 'Operations · 01' },
   )
   for (const outcome of ['matched', 'nonsense', { a: 1 }, undefined])
     assert.equal(

@@ -1,5 +1,14 @@
 // One next action, or one waiting reason, for every role and state. Pure, so it can be tested without a browser.
-import { users, choices, assess, minAmount, matchReceipt, desk as handlers } from '../engine.mjs'
+import {
+  users,
+  choices,
+  assess,
+  minAmount,
+  matchReceipt,
+  checked,
+  reviewed,
+  desk as handlers,
+} from '../engine.mjs'
 const name = k => users[k].name
 // Operations sees the account ID of an owner who joined by invitation, not the supplied sample name.
 // The local edition names the account of an owner who joined by invitation. The demo has only Ada.
@@ -404,14 +413,15 @@ export function ticketSteps(t, receipts) {
   const c = t.checks
   // A receipt posted after the journal check makes that check out of date.
   const old = c.journal && c.journal !== matchReceipt(receipts, t.receipt)
+  // The rules decide which check and which review count. The steps follow them.
   return [
     ['ack', !['Open', 'Reopened'].includes(t.status)],
     ['assign', !!t.owner],
     ...(t.kind === 'payment'
       ? [
-          ['journal', !!c.journal && !old],
+          ['journal', checked(t) && !old],
           ['receipt', !!c.receipt],
-          ['second', !!c.second],
+          ['second', reviewed(t)],
         ]
       : []),
     ['reply', t.status === 'Answered'],
