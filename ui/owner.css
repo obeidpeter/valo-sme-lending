@@ -28,3 +28,4 @@
 .own-log span{display:inline-block;min-width:7.5em;color:var(--soft)}
 #f-file{min-height:44px;max-width:100%;font-size:14px}
 #f-file::file-selector-button{min-height:44px;margin-right:12px;padding:8px 16px;border:1.5px solid var(--edge);border-radius:12px;background:#fff;color:var(--pine);font:600 15px var(--sans)}
+@media(min-width:1200px) and (max-width:1300px){.own-even .table .num{white-space:normal}}

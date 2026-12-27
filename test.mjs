@@ -303,8 +303,10 @@ test('HTTP server, sessions, transactional controls and SQLite',async t=>{
    await t.test('invite-only registration works once on a fresh tenant',async()=>{
      const signup={account:'pilot-one',pass:'synthetic-only',invite:'GUDU-2027'}
      assert.equal((await send('register',{...signup,invite:''})).status,403)
-     {const r=await send('register',signup);assert.equal(r.json.actor,'sme');assert.equal(r.json.account,signup.account)}
+     {const r=await send('register',signup);assert.equal(r.json.actor,'sme');assert.equal(r.json.account,signup.account);assert.equal(r.json.owner,undefined)}
      assert.equal((await send('register',signup)).status,403)
+     {const ops=await send('login',{account:'ops',pass:'desk-27'});assert.equal(ops.json.owner,'pilot-one')}
+     {const fund=await send('login',{account:'fund',pass:'treasury-27'});assert.ok(!JSON.stringify(fund.json).includes('pilot-one'))}
    })
  }finally{await stop();rmSync(dir,{force:true,recursive:true})}
 })

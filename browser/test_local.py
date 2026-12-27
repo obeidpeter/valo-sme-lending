@@ -104,6 +104,20 @@ def journey(b):
     # A session can end while a page is open.
     load(ops, 'offers'); fresh(sme, 'loan'); sme.context.clear_cookies(); press(sme, 'ownReview:cedar'); send(sme, 'ownAccept:cedar'); sme.locator('#f-account').wait_for(); sme.wait_for_timeout(200)
     s.check('an ended session returns to sign-in and hides the case', 'Ada' not in body(sme) and '₦2,180,000' not in body(sme) and 'session has ended' in body(sme) + sme.locator('#message').inner_text(), body(sme)[-300:])
+    # The same account returns to its page with its words. Another account never sees them.
+    def sign(p, who): p.fill('#f-account', who); p.fill('#f-pass', ACCOUNTS[who]); send(p, 'login'); p.locator('.work').wait_for(); p.wait_for_timeout(200)
+    sign(sme, 'sme'); fresh(sme, 'support')
+    for n, who in enumerate(('sme', 'grove')):
+        sme.select_option('#f-kind', 'other'); sme.fill('#f-text', 'When is the first payment due?'); sme.context.clear_cookies()
+        if n: sme.evaluate("dispatchEvent(new Event('focus'))")
+        else: send(sme, 'ownTicket')
+        sme.locator('#f-account').wait_for(); t = body(sme); sign(sme, who)
+        if not n: s.check('S11 after an ended session the same account finds its page and its words', 'with the words you typed' in t and sme.locator('#f-text').input_value() == 'When is the first payment due?' and sme.input_value('#f-kind') == 'other', (t[-300:], h1(sme)))
+        else: s.check('S11 another account finds neither', 'first payment due' not in sme.content() and 'Grove Credit' in sme.locator('.who').inner_text() and sme.locator('#f-text').count() == 0, h1(sme))
+    # A pause by Operations holds up every role, and each one says so.
+    press(ops, 'close') if ops.locator('#modal[open]').count() else None; fresh(ops, 'access'); press(ops, 'ops-access:sme'); press(ops, 'ops-set:sme'); ops.locator('#modal[open]').wait_for(state='detached'); fresh(cedar, 'queue')
+    s.check('V05 a lender waiting for a paused owner waits for Operations', 'Waiting for Operations' in main(cedar), main(cedar)[:300]); press(ops, 'ops-access:sme'); press(ops, 'ops-set:sme'); ops.locator('#modal[open]').wait_for(state='detached')
+    controls(ops); press(ops, 'sample:draft'); s.check('S11 the final reset prompt says what stays', 'request receipts stay' in ops.locator('#modal').inner_text(), ops.locator('#modal').inner_text()); press(ops, 'close')
     grove.context.clear_cookies(); press(grove, 'signout'); grove.locator('#f-account').wait_for(); s.check('sign out works after the session has ended', 'Sign in to Valo' in h1(grove))
     s.check('no script errors in five workspaces', not any(p.problems for p in everyone), [p.problems for p in everyone])
     s.check('nothing leaves the local server', not any(p.sent for p in everyone), [p.sent for p in everyone])

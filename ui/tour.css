@@ -50,9 +50,9 @@
 /* A phone on its side: the picture beside the stops. */
 @media(max-width:999px) and (max-height:500px) and (min-width:600px){
   html:has(.tour),.full{scroll-padding-top:12px}
-  .tour main{display:grid;grid-template:auto 1fr/1fr 1fr;gap:0 20px;align-items:start}
+  .tour main{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(340px,1fr);gap:0 20px;align-items:start}
   .tour-stage{display:block;grid-area:1/2/3/3;position:sticky;top:0;max-height:100dvh;overflow:auto}.tour-side,#tour-steps{grid-column:1}
-  .tour-view,.full .tour-view{--h:calc(100dvh - 126px);margin:0}
+  .tour-view,.full .tour-view{--h:calc(100dvh - 144px);margin:0}.tour-load{order:1}
   .tour-tools{flex-wrap:nowrap;gap:4px}.tour-tools .btn{padding-inline:8px;white-space:nowrap}
   #tour-keys{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }

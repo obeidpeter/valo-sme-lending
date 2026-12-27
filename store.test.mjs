@@ -147,6 +147,12 @@ test('V14 damaged saved examples are ignored one by one',()=>{
   const local=area();local.setItem(KEY,JSON.stringify({format:3,slots:{tour:bad,'p-1':fine}}))
   const s=createStore({session:area(),local});assert.equal(s.has('tour'),false);assert.equal(s.list().length,1);assert.equal(s.read('p-1').case.funded,true)
  }
+ // One wrong value in an otherwise sound example.
+ const harm=[f=>{f.day=9e9},f=>{f.case.offers.cedar.instalments.pop()},f=>{f.case.offers.cedar.instalments[0].amount=null},f=>{delete f.case.chosen},f=>{f.case.amount=7},f=>{f.case.offers.cedar.charge='9'}]
+ for(const h of harm){
+  const full=seed('accepted');h(full);const local=area();local.setItem(KEY,JSON.stringify({format:3,slots:{tour:{...fine,full}}}))
+  assert.equal(createStore({session:area(),local}).list().length,0,String(h))
+ }
  for(const raw of ['null','7','[]','{"format":2,"slots":{}}','{"format":3,"slots":null}','{'])for(const where of ['local','session']){
   const areas={local:area(),session:area()};areas[where].setItem(KEY,raw);assert.equal(createStore(areas).list().length,0)
  }

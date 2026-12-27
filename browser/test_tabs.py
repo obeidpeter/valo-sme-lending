@@ -92,6 +92,60 @@ with chromium() as b:
     accept(first, 'cedar'); third.wait_for_timeout(200); held = third.input_value('#f-text'); shut = third.locator('main form button[type=submit]').is_disabled(); third.locator('[data-act="reload"]:visible').first.click(); third.wait_for_timeout(200)
     s.check('V14 typed words stay when another tab changes the example, and after Reload', shut and held == third.input_value('#f-text') == 'When is the first payment due?', (shut, held, third.input_value('#f-text')))
     first.context.close()
+    # A third independent review: what an older tab keeps, says and sends.
+    def twins(who='sme', stage='offers', page='support'):
+        """Two tabs on one remembered example. The first is the owner's. The second shows the given role and page."""
+        first = open_demo(b); enter(first, stage=stage); keep(first); other = open_demo(b, context=first.context)
+        other.evaluate("r => sessionStorage.setItem('valo-visit', JSON.stringify({role: r, slot: 'tour'}))", who); other.evaluate("p => history.replaceState(null, '', '#/app/' + p)", page); other.reload(); other.locator('.work').wait_for()
+        return first, other
+    def warned(page): return 'changed in another tab' in page.locator('main').inner_text() and page.locator('main form button[type=submit]:enabled:visible').count() == 0
+    def again(page): page.locator('[data-act="reload"]:visible').first.click(); page.wait_for_timeout(150)
+    def stored(page): return page.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); return d && Object.values(d.slots)[0].full }", KEY)
+    def replan(page, sales):
+        go(page, 'loan'); page.fill('#f-sales', sales); page.locator('form[data-form="ownEstimate"] [type=submit]').click(); page.wait_for_timeout(200)
+    for how in ('withdraws the order', 'loads a sample without an order'):
+        first, second = twins(); second.select_option('#f-kind', 'other'); second.fill('#f-text', 'When is the first payment due?')
+        if how[0] == 'w': go(first, 'loan'); first.locator('[data-act="ownSure:order"]:visible').first.click(); first.wait_for_timeout(560); first.locator('#modal [type=submit]').click()
+        else: sample(first, 'draft')
+        second.wait_for_timeout(200)
+        s.check(f'V14 the owner’s older tab is warned and keeps its words when another tab {how}', warned(second) and second.input_value('#f-text') == 'When is the first payment due?', second.locator('main').inner_text()[:200])
+        first.context.close()
+    first, second = twins('cedar', 'review', 'offers'); second.fill('#f-rate', '12'); second.fill('#f-reason', 'Priced at 12% because the sales arrive late.'); second.locator('#modal,form[data-form="lendoffer"]').locator('[name=reviewed]').check()
+    replan(first, '2300000'); stale = warned(second), second.input_value('#f-rate'), '₦2,240,000' in second.locator('#lend-preview').inner_text(); again(second)
+    now = second.input_value('#f-rate'), second.input_value('#f-reason')[:13], '₦2,240,000' in second.locator('#lend-preview').inner_text(), second.locator('[name=reviewed]').is_checked()
+    s.check('V14 a typed price comes back with its reason and its total, and must be confirmed again', stale == (True, '12', True) and now == ('12', 'Priced at 12%', True, False), (stale, now))
+    second.locator('[name=reviewed]').check(); second.locator('form[data-form="lendoffer"] [type=submit]').click(); second.wait_for_timeout(200); o = stored(second)['case']['offers']['cedar']
+    s.check('V07 the recorded reason belongs to the recorded price', o['bps'] == 1200 and o['reason'].startswith('Priced at 12%'), o); first.context.close()
+    first, second = twins(); second.select_option('#f-kind', 'other'); second.fill('#f-text', 'Is the shop open?'); replan(first, '2300000'); again(second)
+    second.locator('form[data-form="ownTicket"] [type=submit]').click(); second.wait_for_timeout(200)
+    s.check('V14 a question keeps its subject after Reload', stored(second)['tickets'][-1]['kind'] == 'other', stored(second)['tickets']); first.context.close()
+    # Operations keeps an answer it wrote, even when the case changes at the preview.
+    first, second = twins('ops', 'dispute', 'complaints')
+    for _ in range(2): second.locator('.now button').first.click(); second.wait_for_timeout(120)
+    for name in ('Check for REF-2407', 'Request a receipt'): second.get_by_role('button', name=name).click(); second.wait_for_timeout(120)
+    second.locator('.now button').first.click(); second.wait_for_timeout(120); second.get_by_role('button', name='Write the reply').click(); second.fill('#modal textarea', 'We are still looking. My own words.'); second.wait_for_timeout(560); second.locator('#modal [type=submit]').click(); second.wait_for_timeout(560)
+    go(first, 'support'); again(first) if first.locator('[data-act="reload"]:visible').count() else None; first.select_option('#f-kind', 'other'); first.fill('#f-text', 'A second question'); first.locator('form[data-form="ownTicket"] [type=submit]').click(); first.wait_for_timeout(200)
+    second.locator('#modal [data-act^="ops-send"]').click(); second.wait_for_timeout(200); again(second); second.get_by_role('button', name='Write the reply').first.click(); second.locator('#modal textarea').wait_for()
+    s.check('V12 an answer that was not sent is still there after Reload, with a warning', second.input_value('#modal textarea') == 'We are still looking. My own words.' and 'The case changed before you sent this' in second.locator('#modal').inner_text(), second.locator('#modal').inner_text())
+    first.context.close()
+    # What the pages say about saving must stay true.
+    first, second = twins(); second.locator('[data-act="controls"]:visible').first.click(); first.evaluate("location.hash = '#/clear'"); first.locator('[data-act="access-clear"]').click(); second.wait_for_timeout(200)
+    shut = second.locator('#modal[open]').count() == 0; controls(second); t = second.locator('#modal').inner_text()
+    s.check('V14 an older tab cannot save a cleared example again', shut and 'cleared this example' in t and second.locator('#modal [data-input="keep"]').count() == 0 and stored(second) is None, t[:300]); first.context.close()
+    first = open_demo(b); login = open_demo(b, context=first.context, path='#/login'); made = open_demo(b, context=first.context, path='#/register'); login.select_option('#f-profile', 'sme'); login.locator('[data-act="access-fill"]').click()
+    for name in ('access-role', 'access-shop'): made.locator(f'form[data-form="{name}"] [type=submit]').click(); made.wait_for_timeout(100)
+    made.locator('[name=confirm]').check(); enter(first); keep(first); login.wait_for_timeout(200)
+    s.check('V04 an open login page follows what another tab saved', login.locator('[name=remember]').is_checked() and 'Open your saved example' in login.locator('main').inner_text() and login.input_value('#f-profile') == 'sme' and 'Saved in this browser' in login.locator('#access-note').inner_text(), login.locator('main').inner_text()[:400])
+    s.check('V04 an open profile page says where the profile will be saved', 'Saved in this browser' in made.locator('main').inner_text() and made.locator('[name=confirm]').is_checked(), made.locator('main').inner_text()[-300:])
+    keep(first); login.wait_for_timeout(200)
+    s.check('V04 and follows when another tab stops saving', not login.locator('[name=remember]').is_checked() and 'Open your saved example' not in login.locator('main').inner_text(), login.locator('main').inner_text()[:300]); first.context.close()
+    # Saving is not a decision, so it changes nothing on the page.
+    page = open_demo(b); enter(page, stage='draft'); go(page, 'apply'); page.fill('#f-amount', '1,500,000'); page.locator('[name=grove]').uncheck(); keep(page)
+    s.check('V14 Remember keeps an unfinished order as it was', page.input_value('#f-amount') == '1,500,000' and not page.locator('[name=grove]').is_checked()); page.context.close()
+    first, second = twins('grove', 'offers', 'offers'); second.evaluate("location.hash = ''"); second.locator('.land-foot').wait_for(); second.evaluate('scrollTo(0, 900)'); accept(first, 'cedar'); second.wait_for_timeout(200); still = second.evaluate('scrollY')
+    s.check('V14 a page that shows no case does not move', still == 900, still); go(second, 'offers'); s.check('V07 the losing lender finds no file when it returns', 'No application to review' in second.locator('main').inner_text()); first.context.close()
+    first, second = twins('sme', 'offers', 'loan'); accept(first, 'cedar'); second.wait_for_timeout(200); role(second, 'grove')
+    s.check('V07 switching to the losing lender in an older tab shows no file', 'No application to review' in second.locator('main').inner_text(), second.locator('main').inner_text()[:200]); first.context.close()
     # Damaged data or a broken address must never leave a blank page.
     for label, slot, address in (('an empty example', {}, ''), ('no example', None, ''), ('a half-written example', {'rev': 1, 'full': {}}, '#/app/order'), ('an example without a case', {'rev': '5-abc', 'full': {'paused': [], 'tickets': []}}, '#/clear'), ('a damaged example and login', {'rev': '5-abc', 'full': {'paused': [], 'tickets': [None], 'audit': [], 'journal': [], 'rows': []}}, '#/login'), ('a broken address', None, '#/app/%'), ('a broken library address', None, '#/library/50%'), ('an unknown address', None, '#/constructor')):
         context = b.new_context()

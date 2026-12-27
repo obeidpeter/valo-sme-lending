@@ -1,7 +1,7 @@
 // Saved examples for the browser demo. Never used by the authenticated local edition.
 // By default everything stays in this tab. Saving on the device is opt-in.
 // Only a decision writes case data. Moving between pages never does.
-import {users,summary,project} from '../engine.mjs'
+import {users,summary,project,minAmount} from '../engine.mjs'
 import {next} from './guide.mjs'
 export const KEY='valo-demo-3'
 export const OLD=['valo-sandbox-2027-4'] // Saved by the earlier edition. Removed only when the visitor clears the demo.
@@ -14,9 +14,9 @@ const blank=()=>({format:3,slots:{}})
 const usable=s=>{
   try{
     const f=s.full,a=f.case,whole=(...x)=>x.every(Number.isSafeInteger)
-    if(!s.rev||!whole(f.day,f.version)||!['paused','tickets','audit','journal','rows','selected'].every(k=>Array.isArray(f[k]))||!f.audit.every(x=>Object.hasOwn(users,x.actor)))return false
+    if(!s.rev||!whole(f.day,f.version)||Math.abs(f.day)>1e5||!['paused','tickets','audit','journal','rows','selected'].every(k=>Array.isArray(f[k]))||!f.audit.every(x=>Object.hasOwn(users,x.actor)))return false
     if(/[<>]/.test(JSON.stringify(s)))return false // No form accepts these signs.
-    if(a&&!(whole(a.amount,a.inputs,a.paid)&&(!a.order||whole(a.order.sales,a.order.costs,a.order.saleDay))&&Object.values(a.offers).every(o=>whole(o.amount,o.bps,o.total,o.day))&&(!a.chosen||a.offers[a.chosen])))return false
+    if(a&&!(whole(a.amount,a.inputs,a.paid)&&(!a.order||whole(a.order.sales,a.order.costs,a.order.saleDay))&&a.amount>=minAmount&&Object.values(a.offers).every(o=>whole(o.amount,o.bps,o.total,o.charge,o.day)&&o.instalments.length===3&&o.instalments.every(i=>whole(i.day,i.amount,i.interest)))&&(a.chosen?a.offers[a.chosen]:!a.funded&&a.status!=='Accepted')))return false
     summary(s.full);for(const role of Object.keys(users))next(project(s.full,role))
     return true
   }catch{return false}

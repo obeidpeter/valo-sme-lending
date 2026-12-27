@@ -2,37 +2,35 @@
 // A ticket never changes a balance. Only a receipt recorded under Reconciliation does.
 import {users,businesses,desk,allocate,receiptFor,matchReceipt} from '../engine.mjs'
 import {app,nextCard,lead} from './app.mjs'
-import {firstTicket} from './guide.mjs'
-import {esc,ng,kobo,date,ticketNo,card,table,facts,link,act,btn,tag,notice,pairs,pair,details,field,money,area,tick,form,eyebrow,naira,oneLine,typed} from './kit.mjs'
+import {firstTicket,ownerName} from './guide.mjs'
+import {esc,ng,kobo,date,ticketNo,card,table,facts,link,act,btn,tag,notice,pairs,pair,details,field,money,area,tick,form,eyebrow,naira,words,typed} from './kit.mjs'
 const kinds={payment:'Payment query',decision:'Decision query',other:'Support query',return:'Returned file'}
 const outcomes={matched:'Matched to an entry',unmatched:'Not matched',answered:'Answered',returned:'Returned with a reason'}
 const live=t=>t.status!=='Resolved',many=(n,word)=>(n||'No')+' '+word+(n===1?'':'s')
 const stop=(text,field)=>{throw Object.assign(Error(text),{field})}
+// The owner account made with an invitation is not the supplied sample person.
+const by=k=>k==='sme'?ownerName(app.state):users[k].name
 // Words, so nobody has to compare two dates to see that a reply is late.
 const due=t=>{const n=t.due-app.state.day;return t.status==='Answered'?'Reply sent':n<0?many(-n,'day')+' late':n>1?'Due in '+n+' days':n?'Due tomorrow':'Due today'}
-const trail=(title,rows)=>table(title,['Event','By','Case date','Recorded at'],rows.map(x=>[typed(x.event),users[x.actor].name,date(x.day),x.at?new Date(x.at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Part of the sample']),{right:[]})
+const trail=(title,rows)=>table(title,['Event','By','Case date','Recorded at'],rows.map(x=>[esc(x.event),by(x.actor),date(x.day),x.at?new Date(x.at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Part of the sample']),{right:[]})
 const entry=t=>t.receipt&&receiptFor(app.state.case?.receipts,t.receipt.ref)
-const plain=(text,name)=>{
-  const x=oneLine(text)
-  return x.length<2||/[<>]/.test(x)?stop('Use a few plain words, without < or >.',name):x
-}
 // [key, what to do, done, what the finished step says, why, button]. The first unfinished step is the next one.
 function steps(t){
-  const c=t.checks,ref=esc(t.receipt?.ref),old=c.journal&&c.journal!==matchReceipt(app.state.case?.receipts,t.receipt),n=desk.findIndex(x=>x!==t.owner)
+  const c=t.checks,ref=typed(t.receipt?.ref),old=c.journal&&c.journal!==matchReceipt(app.state.case?.receipts,t.receipt),n=desk.findIndex(x=>x!==t.owner)
   const list=[
     ['ack','Acknowledge the ticket',!['Open','Reopened'].includes(t.status),'Acknowledged','Tells the buyer it has been read.'],
     ['assign','Assign a handler',t.owner,'Assigned to '+t.owner,'One handler keeps the ticket until it closes.'],
     ...t.kind==='payment'?[
       ['journal','Check the case journal',c.journal&&!old,'Case journal: '+c.journal,old?ref+' was posted after your last check. Look again.':'Looks for the reference in this case. Nothing changes.','Check for '+ref],
       ['receipt','Request an independent receipt',c.receipt,'Independent receipt requested','Asks for a record that is not from the buyer. This is simulated, so none will arrive.','Request a receipt'],
-      ['second','Record a second review',c.second,'Second review by '+c.second,t.owner+' holds this ticket, so a different handler must check it.','Record a review by '+desk[n],n]]:[],
+      ['second','Record a second review',c.second,'Second review by '+c.second,t.owner+' holds this ticket, so a different handler must check it. The sandbox has one Operations account, so it records both.','Record a review by '+desk[n],n]]:[],
     ['reply','Reply to the buyer',t.status==='Answered','Reply sent','Preview the reply before you send it.','Write the reply'],
     ['resolve','Resolve the ticket',0,'','Record the outcome and a final answer. This never posts money.']]
   return {list,now:list.find(x=>!x[2])}
 }
 let hop=null,draft={} // hop: the ticket whose next step takes focus after a decision.
 const step=async(id,d,note)=>{hop=+id;try{await app.act({...d,id:+id},{note})}finally{hop=null}}
-const posted=t=>{const p=entry(t),odd=p&&p.amount!==t.receipt.amount;return ['Amount posted for '+esc(t.receipt.ref),ng(p?.amount||0)+(odd?' · differs from the query':''),odd?'bad':'']}
+const posted=t=>{const p=entry(t),odd=p&&p.amount!==t.receipt.amount;return ['Amount posted for '+typed(t.receipt.ref),ng(p?.amount||0)+(odd?' · differs from the query':''),odd?'bad':'']}
 const said=t=>{
   const quote=(who,text)=>text?`<blockquote class="ops-said"><p class="small">${who}</p><p>${esc(text)}</p></blockquote>`:'',old=quote('Operations replied',t.answer),again=quote('New message from the buyer',t.again)
   return (t.kind==='return'?'':quote('The buyer wrote',t.q))+(['Answered','Resolved'].includes(t.status)?again+old:old+again)
@@ -77,13 +75,17 @@ function complaints(){
 }
 // The draft reply never says more than the checks found, and the outcome always follows the journal check.
 function write(arg){
-  const [id,kind]=arg.split(':'),t=app.state.tickets[id],key=[arg,t.no,app.state.version].join(),ref=t.receipt?.ref,seen=t.checks.journal&&matchReceipt(app.state.case?.receipts,t.receipt)
-  if(draft.key!==key)draft={key,answer:!ref?'':!seen?`We are checking ${ref}. Your balance stays the same until we find a match.`:seen==='Entry found'?`We found ${ref} in your case. Your balance already includes it.`:entry(t)?`We found ${ref} for ${ng(entry(t).amount)}, not ${ng(t.receipt.amount)}. Your balance includes the amount we found.`:`We found no entry for ${ref}, so your balance has not changed. Reopen this ticket if you have new details.`,outcome:!ref?'answered':seen==='Entry found'?'matched':'unmatched'}
-  app.popup((kind==='reply'?'Reply on ':'Resolve ')+ticketNo(t),form('ops-draft:'+arg,(kind==='reply'?'':pairs(pair('Outcome',outcomes[draft.outcome])))+area('Answer to the buyer','answer',draft.answer,{hint:'Up to 240 characters. Use invented details.',attrs:'maxlength="240"'}),'Preview the reply'))
+  const [id,kind]=arg.split(':'),t=app.state.tickets[id],about=[arg,t.no,t.q,t.again].join(),key=[about,app.state.version].join(),ref=t.receipt?.ref,seen=t.checks.journal&&matchReceipt(app.state.case?.receipts,t.receipt)
+  // An answer someone wrote stays with its ticket until it is sent, even when the case changes in between.
+  const own=draft.about===about?draft.own:'',late=own&&draft.key!==key
+  if(draft.key!==key)draft={key,about,own,answer:own||(!ref?'':!seen?`We are checking ${ref}. Your balance stays the same until we find a match.`:seen==='Entry found'?`We found ${ref} in your case. Your balance already includes it.`:entry(t)?`We found ${ref} for ${ng(entry(t).amount)}, not ${ng(t.receipt.amount)}. Your balance includes the amount we found.`:`We found no entry for ${ref}, so your balance has not changed. Reopen this ticket if you have new details.`),outcome:!ref?'answered':seen==='Entry found'?'matched':'unmatched'}
+  app.popup((kind==='reply'?'Reply on ':'Resolve ')+ticketNo(t),form('ops-draft:'+arg,(late?notice('The case changed before you sent this answer. Check that it is still right.','bad'):'')+(kind==='reply'?'':pairs(pair('Outcome',outcomes[draft.outcome])))+area('Answer to the buyer','answer',draft.answer,{hint:'Up to 240 characters. Use invented details.',attrs:'maxlength="240"'}),'Preview the reply'))
 }
 function preview(d,arg){
   const [id,kind]=arg.split(':'),t=app.state.tickets[id]
-  draft.answer=plain(d.answer,'answer')
+  const text=words(d.answer,'answer')
+  if(text!==draft.answer)draft.own=text
+  draft.answer=text
   app.popup('Preview the reply',`<div class="stack"><p>The buyer will see this under Get support.</p>${card(`${eyebrow(ticketNo(t),kind==='reply'?'Answered':'Resolved',kind==='reply'?'':outcomes[draft.outcome])}<p>${esc(draft.answer)}</p>`)}${t.receipt?notice(`No money is posted. The buyer still owes <b>${ng(app.state.stats.claim)}</b>.`):''}<div class="row">${btn('ops-send:'+arg,kind==='reply'?'Send this reply':'Resolve and send')}${btn('ops-write:'+arg,'Edit the reply',{kind:'light'})}</div></div>`)
 }
 function reconciliation(){
@@ -109,7 +111,7 @@ function effect(k,off){
 function access(){
   const s=app.state,demo=app.edition==='demo',log=[...s.audit].reverse()
   return {title:'Access and audit',sub:'Pause or restore a workspace, and see who decided what.',body:`<div class="stack">
-  ${card(`<h2>Access directory</h2>${table('Access directory',['Workspace','Role','Access','Change'],Object.keys(users).slice(0,4).map(k=>{const off=s.paused.includes(k);return [users[k].name,users[k].label,off?tag('Paused','bad'):tag('Active'),btn('ops-access:'+k,(off?'Restore':'Pause')+`<span class="sr"> ${users[k].name}</span>`,{kind:'light small'})]}),{right:[3]})}`,'ops-mid')}
+  ${card(`<h2>Access directory</h2>${table('Access directory',['Workspace','Role','Access','Change'],Object.keys(users).slice(0,4).map(k=>{const off=s.paused.includes(k);return [by(k),users[k].label,off?tag('Paused','bad'):tag('Active'),btn('ops-access:'+k,(off?'Restore':'Pause')+`<span class="sr"> ${by(k)}</span>`,{kind:'light small'})]}),{right:[3]})}`,'ops-mid')}
   ${card(`<h2>Audit trail</h2>${trail('Latest decisions, newest first',log.slice(0,8))}${log[8]?details('Earlier decisions',trail('Earlier decisions',log.slice(8))):''}`)}
   ${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo?'this example':'the case for all five accounts'}, with its tickets, journal and audit trail. ${demo?'Nothing from it is kept.':'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`,'mint')}</div>`}
 }
@@ -121,9 +123,10 @@ app.use({
       return step(id,k==='ack'?{action:'acknowledge'}:k==='assign'?{action:k,owner:desk[n]}:{action:'investigate',step:k,by:desk[n]},'Done: '+x[1])
     },
     'ops-write':write,
-    'ops-send'(arg){
+    async 'ops-send'(arg){
       const [id,kind]=arg.split(':'),{answer,outcome}=draft
-      return step(id,kind==='reply'?{action:'respond',answer}:{action:kind,answer,outcome},kind==='reply'?'Reply sent':'Ticket resolved. No money was posted')
+      await step(id,kind==='reply'?{action:'respond',answer}:{action:kind,answer,outcome},kind==='reply'?'Reply sent':'Ticket resolved. No money was posted')
+      draft={}
     },
     'ops-return':()=>app.popup('Return this file?',form('ops-return','<p>This closes the request. The buyer sees your reason and can send a corrected file.</p>'+area('Reason','reason',fault(app.state.org),{hint:'Up to 120 characters. Use invented details.',attrs:'maxlength="120"'}),'Return the file',{kind:'danger'})),
     'ops-loss'(){
@@ -131,21 +134,21 @@ app.use({
       app.popup('Write off this loan?',form('ops-writeoff',pairs(pair('Loss to book',ng(m.book),'bad'),pair('Book value after','₦0'),pair('Still owed by the buyer',ng(m.claim)))+'<p>The claim stays open and recoveries can still be recorded. This cannot be undone.</p>'+(m.disputes?notice('A payment query is open. Check it first.','bad'):'')+tick('I have checked the default and the balance.'),'Write off '+ng(m.book),{kind:'danger',extra:btn('close','Keep it on the books',{kind:'light'})}))
     },
     'ops-access'(k){
-      const off=app.state.paused.includes(k),name=(off?'Restore ':'Pause ')+users[k].name
+      const off=app.state.paused.includes(k),name=(off?'Restore ':'Pause ')+by(k)
       app.popup(name+'?',`<div class="stack"><p>${effect(k,off)} Nothing is deleted.</p><div class="row">${btn('ops-set:'+k,name)}${btn('close','Leave it as it is',{kind:'light'})}</div></div>`)
     },
     'ops-set'(user){
       const pause=!app.state.paused.includes(user)
-      return app.act({action:'access',user,pause},{note:users[user].name+(pause?' is paused':' is active again')})
+      return app.act({action:'access',user,pause},{note:by(user)+(pause?' is paused':' is active again')})
     }
   },
   forms:{
     'ops-verify':()=>app.act({action:'verify',verified:true},{note:'Shop verified. Lenders can see the file',go:'queue'}),
-    'ops-return':d=>app.act({action:'return',reason:plain(d.reason,'reason')},{note:'File returned to the buyer'}),
+    'ops-return':d=>app.act({action:'return',reason:words(d.reason,'reason')},{note:'File returned to the buyer'}),
     'ops-draft':preview,
     'ops-post'(d){
       if(!naira.test(d.amount))stop('Enter an amount in naira, using numbers only.','amount')
-      const ref=plain(d.ref,'ref'),amount=kobo(d.amount),old=app.state.case.receipts?.find(r=>r.ref===ref),no=wrong(amount)
+      const ref=words(d.ref,'ref'),amount=kobo(d.amount),old=app.state.case.receipts?.find(r=>r.ref===ref),no=wrong(amount)
       if(old)stop(`${ref} is already recorded for ${ng(old.amount)} on ${date(old.day)}. Nothing was posted.`,'ref')
       if(no)stop(no,'amount')
       return app.act({action:'payment',ref,amount},{note:ref+' recorded for '+ng(amount)})

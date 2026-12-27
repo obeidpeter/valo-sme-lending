@@ -44,7 +44,7 @@ function second(h){
   ${notice(`<b>The simple rules did slightly better.</b> They labelled ${r.correct} memos correctly and the classifier ${c.correct}. Most sales they suggested were wrong: ${r.false_sales} of ${r.suggested_sales} for the rules and ${c.false_sales} of ${c.suggested_sales} for the classifier. The test is too small to rank them. It gives no reason to add the classifier, and both need a person to check.`)}
   <p>Counting every credit asks nobody to check. It treats ${ng(h.other_kobo)} of other money as sales.</p>
   <p><b>A field study needs separate permission. No reviewer time saving has been measured.</b></p>
-  <div>${details('Results for each class',table('Results for each class',['Class',...m.map(x=>ways[x.id])],Object.keys(c.by_class).map(k=>by(k))))}
+  <div>${details('Results for each class',table('Results for each class',['Class',...m.map(x=>ways[x.id])],Object.keys(c.by_class).map(k=>by(k)),{right:[]}))}
   ${details('Credits wrongly suggested as sales',table('Credits wrongly suggested as sales',['Memo','Amount','Really','Suggested by'],h.false_sales.map(x=>['“'+x.memo+'”',ng(x.kobo),kinds[x.actual],x.methods.length>1?'Both':ways[x.methods[0]]])))}
   ${details('How this test was run',`<ol>${h.protocol.map(x=>`<li>${x}</li>`).join('')}</ol><p><b>Limits</b></p><ul>${h.limits.map(x=>`<li>${x}</li>`).join('')}</ul><p><b>Keyword rules, first match wins</b></p>${pairs(h.keywords.map(k=>pair(kinds[k.class],k.words.join(', '))))}`)}</div>`)
 }

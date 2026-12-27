@@ -12,7 +12,7 @@ export const menus={
 menus.grove=menus.cedar
 const pages={sme:{},cedar:{},grove:{},fund:{},ops:{},common:{}},views={},actions={},forms={},inputs={},after=[],leave=[],helps={}
 const $=s=>document.querySelector(s)
-let busy=false,timer,opener=null,shown='',pending=null,seen=null,press={},drawn={}
+let busy=false,timer,opener=null,shown='',pending=null,seen=null,press={},drawn={},sent=[]
 export const app={
   edition:'demo',host:null,state:{actor:null},route:{view:'home',page:'',arg:''},cache:{},stale:false,saving:'',told:'',
   // {pages:{sme:{order(){…}},common:{…}}, views:{login(){…}}, actions, forms, inputs, help:{'sme.order':'…'}, after(route){…}}
@@ -38,19 +38,22 @@ export const app={
     const body=JSON.stringify([data,app.state.version,as])
     if(pending?.body!==body)pending={body,id:newId()}
     app.state=await app.host.act(data,{as,id:pending.id,version:app.state.version})
-    pending=null;app.close(false);app.say(app.state.since?'Your request was already recorded. The case has changed since.':note)
+    const unsent=app.unsent().filter(x=>!sent.includes(x.form)) // Sending one form never wipes another.
+    pending=null;app.told='';app.close(false);app.say(app.state.since?'Your request was already recorded. The case has changed since.':note)
     drawn={at:performance.now(),x:press.x,y:press.y,all:true}
-    if(go)app.go('app/'+go);else await app.render()
+    if(go)app.go('app/'+go);else{await app.render();app.retype(unsent)}
   },
   // Data files used by the evidence screens: lab, triage, holdout, facilities.
   async need(names){for(const n of names||[])if(!app.cache[n]){const file=await app.host.data(n);app.cache[n]=file}},
   forget(){delete app.cache.facilities},
+  unsent:()=>typed($('#root')).filter(x=>x.words),retype:list=>retype($('#root'),list),
   say(text){
     const box=$('#message');clearTimeout(timer);box.textContent=text;box.classList.add('on')
     timer=setTimeout(()=>{box.classList.remove('on');box.textContent=''},5000)
   },
   // Shows an error beside the field it names, or at the top of the open form, dialog or page.
   fail(e,form=null){
+    if(e.code==='ended')return // The sign-in page already says why.
     // Outside a workspace nothing is open yet, so show the latest copy. An older workspace behind it stays read-only.
     if(e.code==='conflict'&&app.route.view!=='app'){app.store?.reload();app.close(false);app.render();return app.say('This example changed in another tab. Nothing was replaced. Open it again to see the latest decision.')}
     if(e.code==='conflict'){
@@ -111,8 +114,20 @@ export const app={
   }
 }
 // Unsent entries, by form and field name.
-const typed=root=>[...root.querySelectorAll('main form [name]')].map(x=>({form:x.form.dataset.form,name:x.name,value:x.value,checked:x.checked,words:x.matches('textarea')&&x.value!==x.defaultValue}))
-const retype=(root,list)=>{for(const k of list){const x=root.querySelector(`main form[data-form="${CSS.escape(k.form||'')}"] [name="${CSS.escape(k.name)}"]`);if(x){if(x.type!=='radio'&&x.type!=='checkbox')x.value=k.value;else if(x.value===k.value)x.checked=k.checked}}}
+// words: the visitor changed it, and it is not a confirmation. A confirmation covers what the page showed, so it never outlives a newer copy.
+const typed=root=>[...root.querySelectorAll('main form [name]:not([type=file],[name=remember])')].map(x=>({form:x.form.dataset.form,name:x.name,value:x.value,checked:x.checked,
+  words:/checkbox|radio/.test(x.type)?!x.required&&x.checked!==x.defaultChecked:x.matches('select')?x.selectedIndex!==Math.max(0,[...x.options].findIndex(o=>o.defaultSelected)):x.value!==x.defaultValue}))
+const retype=(root,list)=>{
+  const changed=[]
+  for(const k of list){
+    const x=[...root.querySelectorAll(`main form[data-form="${CSS.escape(k.form||'')}"] [name="${CSS.escape(k.name)}"]`)].find(x=>x.type!=='radio'||x.value===k.value);if(!x)continue
+    const tick=/checkbox|radio/.test(x.type),fold=k.words&&x.closest('details')
+    if(fold)fold.open=true
+    if(tick?x.checked!==k.checked:x.value!==k.value){tick?x.checked=k.checked:x.value=k.value;changed.push(x)}
+  }
+  // Previews and dependent fields follow, once every entry is back.
+  for(const x of changed)x.dispatchEvent(new Event('input',{bubbles:true}))
+}
 function settle(x){
   x.setAttribute('aria-invalid','false')
   const p=x.closest('.field,fieldset,.check')?.querySelector('.wrong');if(!p)return
@@ -175,13 +190,21 @@ export function nextCard({label=[],big=null,text=null}={}){
 const guard=async(f,form)=>{
   if(busy)return
   busy=true
+  // The form a decision came from, also when a dialog asked to confirm it.
+  if(!$('#modal').open)sent=[]
+  sent.push(form?.dataset.form)
   try{await f()}catch(e){if(!e.code&&!e.status&&!e.expected&&e.name!=='Error')console.error(e);app.fail(e,form)}finally{busy=false}
 }
 app.use({
   actions:{
     close:()=>app.close(),
     skip:()=>{const m=$('#root main');if(m){m.tabIndex=-1;m.focus();m.scrollIntoView()}},
-    reload:async()=>{const words=typed($('#root')).filter(x=>x.words);app.stale=false;app.state=await app.host.reload();app.cache={};app.say(app.role?'Showing the latest saved example':'This example is no longer saved on this device');await app.render({moved:true});retype($('#root'),words)},
+    reload:async()=>{
+      const words=app.unsent(),was=app.role
+      app.stale=false;app.state=await app.host.reload();app.cache={}
+      app.say(!app.role?'This example is no longer saved on this device':words.length?'Showing the latest saved example. Check what you typed before you send it.':'Showing the latest saved example')
+      await app.render({moved:true});if(app.role===was)app.retype(words)
+    },
     menu:()=>app.popup('Menu',`<nav class="drawer" aria-label="Workspace">${menus[app.role].items.map(([k,l])=>`<a href="#/app/${k}" ${k===app.route.page?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button></div>`),
     help:()=>{
       const r=app.role==='grove'?'cedar':app.role,k=app.route.page
@@ -223,7 +246,7 @@ export async function start({edition,host,prerendered=false}){
   })
   for(const type of ['input','change'])document.addEventListener(type,ev=>{
     // A message beside a field goes away once the field holds a usable entry.
-    const bad=ev.target.matches('[aria-invalid=true]')?ev.target:ev.target.closest('fieldset')?.querySelector('[aria-invalid=true]')
+    const bad=ev.target.matches('[aria-invalid=true]')?ev.target:ev.target.matches('[type=radio],[type=checkbox]')&&ev.target.closest('fieldset')?.querySelector('[aria-invalid=true]')
     if(bad&&ev.target.checkValidity())settle(bad)
     const el=ev.target.closest('[data-input]');if(el)inputs[el.dataset.input]?.(el,ev)
   })

@@ -3,7 +3,7 @@ import {app} from './app.mjs'
 import {ng,date,card,table,notice,tag,eyebrow} from './kit.mjs'
 const full=k=>ng(k,true)
 const badge=k=>tag(...({current:['On schedule'],reserved:['Accepted, not released','wait'],written:['Written off, still owed','bad']})[k]||[k])
-const sheet=(title,...rest)=>card(`<h2>${title}</h2>`+table(title,...rest))
+const sheet=(title,...rest)=>card(`<h2>${title}</h2>`+table(title,...rest),'five')
 const grid=(caption,rows,cases,name,totals,foot)=>{
   const row=([label,k])=>[label,...cases.map(c=>full(c[k])),...(totals?[full(totals[k])]:[])]
   return sheet(caption,['Amount',...cases.map(name),...(totals?['Total']:[])],rows.map(row),{foot:foot&&row(foot)})

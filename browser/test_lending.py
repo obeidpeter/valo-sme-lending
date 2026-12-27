@@ -56,7 +56,7 @@ with chromium() as b:
     page.get_by_role('button', name='Request evidence').click()
     s.check('V07 an empty question is refused beside its field', page.locator('.field:has([name=note]) .wrong').count() == 1)
     page.locator('[name=item]').select_option('Other costs'); page.locator('[name=note]').fill('Is <b>transport</b> included?'); page.get_by_role('button', name='Request evidence').click()
-    s.check('V07 markup is refused beside its field', 'plain text' in page.locator('.field:has([name=note]) .wrong').inner_text())
+    s.check('V07 markup is refused beside its field', 'without < or >' in page.locator('.field:has([name=note]) .wrong').inner_text())
     page.locator('[name=note]').fill('Is transport\nincluded?'); page.get_by_role('button', name='Request evidence').click(); page.wait_for_timeout(120)
     s.check('V07 the question is kept and shown', 'You asked: Other costs: Is transport included?' in main(page) and page.locator('[name=note]').count() == 0)
     go(page, 'offers')

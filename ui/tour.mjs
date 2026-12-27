@@ -7,7 +7,7 @@ const FILE='Valo-Tour.js',SIZE='1 MB' // Size on disk. Servers that compress sen
 const names=['Read the invoice','Choose funding','Check delivery','Reconcile repayments']
 const cartons=20 // An invented count for the sample delivery note
 const fresh=()=>({stop:0,wide:true,bank:'cedar',accepted:false,missing:false,day:30,late:false,zoom:1,mode:'still',note:''})
-let t=fresh(),scene=null,run=0,file=null,from=null,back=null,wired=false,able=null,order=null
+let t=fresh(),moved=0,scene=null,run=0,file=null,from=null,back=null,wired=false,able=null,order=null
 const $=s=>document.querySelector(s)
 const short=k=>users[k].name.split(' ')[0]
 const quote=k=>{order??=seed('offers').case;return economics({amount:order.amount,bps:order.offers[k].bps,...order.order})}
@@ -68,10 +68,12 @@ function choose(i){
   t.stop=i;t.wide=false;tell(`Stop ${i+1} of 4. ${names[i]}. ${line()}`)
   // On phones the picture stays on top, so bring the opened stop out from under it.
   const on=$('.tour-stops .on'),view=$('.tour-view'),lid=getComputedStyle(view).position==='sticky'?view.getBoundingClientRect().bottom:0
-  if(on.getBoundingClientRect().top<lid)on.scrollIntoView({block:'start'})
-  // Next moves down the page as stops open. Focus never stays on a button that has left the screen.
-  const at=document.activeElement.getBoundingClientRect()
-  if(at.top<lid||at.bottom>innerHeight)on.querySelector('button').focus({preventScroll:true})
+  const top=on.getBoundingClientRect().top
+  if(top<lid||top>innerHeight-120)on.scrollIntoView({block:'start'})
+  // Next moves down the page as stops open. On a phone, focus then goes to the opened stop. On a wide screen, the page follows Next.
+  // The scene keeps focus, so the arrow keys go on working.
+  const el=document.activeElement,at=el.getBoundingClientRect()
+  if(el!==view&&(at.top<lid||at.bottom>innerHeight))narrow.matches?on.querySelector('button').focus({preventScroll:true}):el.scrollIntoView({block:'nearest'})
 }
 function zoom(d){t.zoom=Math.min(2,Math.max(1,t.zoom+d));scene?.zoom(t.zoom);tell(`Zoom ${t.zoom}×${t.zoom===2?'. Closest view.':t.zoom===1?'. Widest view.':''}`)}
 // Also cancels a scene that is still loading.
@@ -121,7 +123,12 @@ function article(){
 }
 app.use({
   views:{tour:arg=>arg==='text'?{title:'Order tour as text',html:article()}:{title:'Order tour',html:shell()}},
-  actions:{tour(arg){const i=(arg+':').indexOf(':');return acts[arg.slice(0,i)](arg.slice(i+1))}},
+  actions:{tour(arg,_,ev){
+    // The second press of a double click moves one step, not two.
+    const i=(arg+':').indexOf(':'),k=arg.slice(0,i),now=performance.now()
+    if(/^(next|back|stop)$/.test(k)){if(ev.detail>1&&now-moved<350)return;moved=now}
+    return acts[k](arg.slice(i+1))
+  }},
   after(r){
     if(!wired){
       wired=true;document.addEventListener('keydown',keys);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$('.tour')?.classList.remove('full');draw()})

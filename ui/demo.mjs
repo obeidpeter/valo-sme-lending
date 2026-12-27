@@ -61,7 +61,7 @@ function controls(){
   <section><h3>Saving</h3>${saving()}<details><summary>What survives a reset?${ico('plus',16)}</summary><div class="inner">${survives}</div></details></section>
   <section><h3>Evidence and research</h3><div class="links">${[['lab','Cedar receipt replay'],['triage','Memo triage example'],['facilities','Three sample facilities'],['routes','Funding routes compared'],['decisions','Before any live pilot']].map(([k,l])=>link('#/app/'+k,l)).join('')}</div></section></div>`,{wide:true})
 }
-const saving=()=>store.status==='blocked'?notice(blockedText,'bad')
+const saving=()=>app.stale==='cleared'?notice('Another tab cleared this example. Close this window, then reload the example to start again.','bad'):store.status==='blocked'?notice(blockedText,'bad')
   :`<label class="check"><input type="checkbox" data-input="keep" ${store.remembered?'checked':''}><span>Remember this demo on this device</span></label><p class="small" role="status">${store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'}</p>`
 app.use({
   views:{library:reading},
@@ -69,14 +69,17 @@ app.use({
     keep(el,ev){
       if(ev.type==='input')return
       try{store.remember(el.checked)}catch(e){return app.fail(e)}finally{el.checked=store.remembered}
-      app.stale=false;app.state=show();app.render()
+      app.stale=false;app.state=show();app.render({keep:true})
       app.say(store.remembered?'Saved on this device':'No longer saved on this device')
       el.closest('section').querySelector('.small').textContent=store.remembered?'Saved in this browser. Anyone who uses this browser profile can open it.':'This demo will close when you leave this tab.'
     }
   },
   actions:{
     controls,
-    persona(role){visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)},
+    persona(role){
+      if(app.stale&&app.stale!=='cleared'){store.reload();app.stale=false} // The next role opens the latest copy.
+      visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)
+    },
     sample(stage){
       if(!changed())return load(stage)
       app.popup('Replace this example?',`<div class="stack">${notice('You have made changes to this example. Loading <b>'+samples[stage]+'</b> replaces them. This cannot be undone.','bad')}<div class="row">${btn('controls','Keep my example')}${btn('replace:'+stage,'Replace it',{kind:'danger'})}</div></div>`)
@@ -93,18 +96,24 @@ async function load(stage){
 }
 addEventListener('storage',ev=>{
   if(ev.key!==KEY&&ev.key!==null)return
-  const clear=app.route?.view==='clear' // This page lists what clearing would remove.
+  const view=app.route?.view,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
   if(!visit.slot){
     // With an older copy in hand, keep it. Start fresh then still refuses to replace a decision this page never showed.
-    if(clear||!store.list().length)store.reload()
-    return clear?app.render():undefined
+    if(view==='clear'||cleared||ev.newValue===null||!store.list().length)store.reload()
+    // These pages say what is saved, so they follow at once. Choices already made on them stay.
+    return /^(clear|login|register|data)$/.test(view)?app.render({keep:true}):undefined
   }
-  const was=store.status,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
-  if(store.changed(visit.slot,cleared)&&cleared)app.stale='cleared'
-  // A lender whose access has ended loses the file at once, as on the local server.
-  const latest=app.stale&&!cleared&&app.state.case&&store.latest(visit.slot)
-  if(latest&&!project(latest,visit.role).case){store.reload();app.stale=false;app.cache={};app.state=show();app.close(false);return app.render({moved:true})}
-  if(clear||(app.stale||store.status!==was)&&app.role&&app.route.view==='app')app.render()
+  const was=store.status
+  if(store.changed(visit.slot,cleared)&&cleared){app.stale='cleared';app.close(false)}
+  // A lender whose access has ended loses the file at once, as on the local server. Everyone else keeps a read-only page and any unsent words.
+  const latest=app.stale&&!cleared&&menus[visit.role].label==='Lender'&&app.state.case&&store.latest(visit.slot)
+  if(latest&&!project(latest,visit.role).case){
+    store.reload();app.stale=false;app.cache={};app.state=show();app.close(false)
+    if(view!=='app')return
+    app.say('Another tab changed this example. This file is no longer open to you.')
+    return app.render({moved:true})
+  }
+  if(view==='clear'||(app.stale||store.status!==was)&&view==='app')app.render({keep:true})
 })
 // A page brought back by the Back button may hold an older copy.
 addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})

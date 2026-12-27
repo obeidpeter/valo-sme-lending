@@ -14,10 +14,18 @@ async function call(path,body){
   try{r=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Valo':'local'},body:JSON.stringify(body)}:{cache:'no-store'})}
   catch{throw Error('No connection to the local server. Reconnect, then try again. A repeated request is recorded once.')}
   const result=await r.json()
-  // An ended session returns to the sign-in page instead of leaving the case on screen.
-  if(r.status===401&&app.role){set({enrol:false});app.close(false);history.replaceState(null,'','#/');await app.go('')}
+  if(r.status===401&&app.role){await ended();throw Object.assign(Error(result.error),{status:401,code:'ended'})}
   if(!r.ok)throw Object.assign(Error(result.error),{status:r.status,code:r.status===409&&/^Information changed/.test(result.error)?'conflict':undefined})
   return result
+}
+// An ended session returns to the sign-in page instead of leaving the case on screen.
+// The page and any unsent words wait in this tab's memory for the same account. Another account never sees them.
+let left=null
+const endedText=words=>'Your session has ended, or you signed out in another tab. Sign in to the same account to return to your page'+(words?' with the words you typed.':'.')
+async function ended(){
+  const words=app.unsent()
+  left={account:app.state.account,hash:location.hash,words}
+  set({enrol:false});app.told=endedText(words.length);app.close(false);history.replaceState(null,'','#/');await app.go('')
 }
 const taken='Another account signed in to this browser. Anything you had not sent was not recorded.'
 const replaced='Operations loaded a new sample. The earlier case is gone for every account.'
@@ -36,10 +44,13 @@ async function check(){
   if(busy||app.state!==was)return // This tab's own decision finished first.
   if(!changed(s))return app.stale?app.render():undefined
   // Another account's decision that this one cannot see never interrupts it.
-  if(same(s,app.state)){const was=app.stale;app.stale=false;app.state=s;return was?app.render({keep:true}):undefined}
-  if(!s.actor){set(s);app.close(false);history.replaceState(null,'','#/');return app.go('')}
-  // Losing the file takes effect at once. Otherwise unfinished typing stays on screen, in a read-only page.
-  const open=document.getElementById('modal').open,other=s.actor!==app.role,lost=other||s.denied||app.state.case&&!s.case
+  if(same(s,app.state)){const was=app.stale;app.stale=false;app.state=s
+    if(was){await app.render({keep:true});app.say('This page is up to date again. Nothing was sent, so you can try again.')}
+    return
+  }
+  if(!s.actor)return ended()
+  // A lender who loses the file loses it at once. Otherwise unfinished typing stays on screen, in a read-only page.
+  const open=document.getElementById('modal').open,other=s.actor!==app.role,lost=other||s.denied||menus[app.role].label==='Lender'&&app.state.case&&!s.case
   app.told=news(s)||app.told
   if(!lost&&(app.stale||typed()))app.stale=true
   else{set(s);app.close(false)}
@@ -51,7 +62,11 @@ const host={
   async latest(){
     app.told=''
     if(!app.role)return
-    try{const s=await call('state');app.told=news(s);if(changed(s))set(s)}catch{}
+    try{
+      const s=await call('state')
+      if(!s.actor){left={account:app.state.account,hash:location.hash,words:[]};app.told=endedText(0)}else app.told=news(s)
+      if(changed(s))set(s)
+    }catch{}
   },
   async act(data,{id,version}){
     const send=v=>call('action',{data,id,version:v,role:app.role})
@@ -75,7 +90,12 @@ const host={
     return app.role&&!app.state.denied?call('data/'+name+'?role='+app.role):null
   })
 }
-app.login=async(path,data)=>{set(await call(path,data));app.go('app/'+menus[app.role].home)}
+app.login=async(path,data)=>{
+  set(await call(path,data));app.told=''
+  const back=left?.account===app.state.account&&left;left=null
+  if(!back)return app.go('app/'+menus[app.role].home)
+  history.replaceState(null,'',back.hash);await app.go(back.hash);app.retype(back.words)
+}
 export const survives='<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account. It also lifts any access pause.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
 function controls(){
   const s=app.state,m=s.stats||{},ops=app.role==='ops',moves=ops&&m.outstanding>0
@@ -90,9 +110,9 @@ app.use({
   actions:{
     controls,
     async refresh(){await host.reload();app.close(false);await app.render();app.say('Showing the latest case')},
-    sample:stage=>app.popup('Replace this case?',form('sample:'+stage,notice('Loading <b>'+samples[stage]+'</b> replaces the case for every account. This cannot be undone.','bad'),'Replace it',{kind:'danger',extra:btn('controls','Keep this case',{kind:'light'})})),
+    sample:stage=>app.popup('Replace this case?',form('sample:'+stage,notice('Loading <b>'+samples[stage]+'</b> replaces the case for every account. This cannot be undone.<p>Accounts, open sessions and past request receipts stay. The receipts stop an old request from posting twice.</p>','bad'),'Replace it',{kind:'danger',extra:btn('controls','Keep this case',{kind:'light'})})),
     advance:days=>app.act({action:'advance',days:Number(days)},{note:'Date moved forward'}),
-    async signout(){set(await call('logout',{}));app.close(false);app.go('');await app.render({moved:true});app.say('Signed out')}
+    async signout(){left=null;set(await call('logout',{}));app.close(false);app.go('');await app.render({moved:true});app.say('Signed out')}
   },
   forms:{sample:(_,stage)=>app.act({action:'reset',stage,confirm:true},{note:'Loaded: '+samples[stage],go:menus[app.role].home})}
 })

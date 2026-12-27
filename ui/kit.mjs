@@ -1,5 +1,5 @@
 // Shared markup helpers. Pure string builders with no DOM access at load time, so the landing page can be prerendered.
-import {users,months,assess} from '../engine.mjs'
+import {users,months,assess,contact} from '../engine.mjs'
 import {calendar} from './guide.mjs'
 export const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 // Kobo to naira. Kobo digits appear only when they are not zero, or when full is true.
@@ -14,6 +14,12 @@ export const naira=/^\s*₦?[\d,\s]*\d(\.\d{1,2})?\s*$/
 // Text someone typed. It may wrap anywhere, so it never widens a page. Figures and labels stay whole.
 export const typed=x=>`<span class="typed">${esc(x)}</span>`
 export const oneLine=x=>String(x??'').replace(/\s+/g,' ').trim()
+// A few invented words from one field. When they cannot be used, the message names the field and the fix.
+export const words=(x,field,lead='')=>{
+  const t=oneLine(x),no=t.length<2||/[<>]/.test(t)?'Use a few plain words, without < or >.':contact(t)?'Leave out email addresses and long numbers. Use invented details only.':''
+  if(no)throw Object.assign(Error(no),{field})
+  return lead+t
+}
 export const ticketNo=t=>'Ticket '+String(t.no).padStart(3,'0')
 export const simulation='Simulation only · No money moves'
 const icons={

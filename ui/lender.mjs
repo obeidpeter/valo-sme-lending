@@ -1,7 +1,7 @@
 // Lender screens for Cedar and Grove. The projection holds one lender's own work only.
 import {users,months,assess,terms,economics,maxBps} from '../engine.mjs'
 import {app,nextCard} from './app.mjs'
-import {esc,ng,pct,date,card,table,facts,pairs,pair,link,goto,btn,notice,details,tag,form,field,area,select,tick,bars,typed} from './kit.mjs'
+import {esc,ng,pct,date,card,table,facts,pairs,pair,link,goto,btn,notice,details,tag,form,field,area,select,tick,bars,words,typed} from './kit.mjs'
 export const small=html=>`<span class="lend-note">${html}</span>`
 export const panel=(title,html,kind='')=>card(`<h2>${title}</h2>${html}`,kind)
 // A card with one table. The heading is also the caption.
@@ -19,11 +19,6 @@ const outcome=e=>!e?'No estimate given':e.profit?ng(Math.abs(e.profit))+(e.profi
 const loses=e=>e?.profit<0?'bad':''
 const pricing=()=>file().status==='Review'&&!file().declines[app.role]
 const refuse=(text,name)=>{throw Object.assign(Error(text),{field:name})}
-// The engine takes one short line of plain text.
-const words=(text,name,lead='')=>{
-  const t=text.replace(/\s+/g,' ').trim()
-  return t.length<2||/[<>]/.test(t)?refuse('Use plain text, without < or >.',name):lead+t
-}
 const reason=(label,name,hint='Use invented details.',value='',max=120)=>area(label,name,value,{rows:2,hint,attrs:`maxlength="${max}"`})
 const rate=x=>/^\d+(\.\d\d?)?$/.test(x.trim())?Math.round(x*100):0
 // Rounding can put the last kobo on the third payment.
@@ -60,8 +55,8 @@ function queue(){
 }
 function evidence(){
   const a=file(),{rows}=app.state,c=assess(rows),o=own(),t=o||terms(a.amount,usual[app.role]),e=profit(t.bps)
-  // Figures above ₦100 million may break after a comma, so six columns still fit a small laptop.
-  const long=rows.flat().some(v=>v>=1e8),n=x=>long?ng(x*100).replaceAll(',',',<wbr>'):ng(x*100)
+  // Figures of ₦10 million or more use smaller type, so six columns still fit.
+  const long=rows.flat().some(v=>v>=1e7),n=x=>ng(x*100)
   const falls=[10,20].map(x=>assess(rows,x)),each=f=>falls.map(f),asked=a.requests[app.role],open=pricing()
   const talk=a.reviews.filter(r=>r.action==='request').map((r,i)=>`<p><b>You asked: ${esc(r.reason)}</b></p><p>${a.notes[i]?'The buyer answered: '+esc(a.notes[i].text):'No answer yet.'}</p>`).join('')
   return view('Check the evidence',about(),versions(),
@@ -89,7 +84,7 @@ function preview(bps){
 }
 const dates=t=>t.instalments.map(p=>pair(date(p.day),ng(p.amount,true)))
 const verbs={request:'Question',offer:'Offer',revise:'Revised offer',decline:'Decline',release:'Release',default:'Default'}
-const stamp=r=>date(r.day)+small(r.at?'Recorded '+new Date(r.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'Part of the sample')
+const stamp=r=>date(r.day)+small(r.at?'Recorded '+new Date(r.at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Part of the sample')
 // Never print r.no. It counts both lenders' decisions.
 const record=()=>sheet('Decision record',['Decision','Reviewer','Input version','Date','Terms','Reason'],file().reviews.map(r=>[verbs[r.action],r.reviewer,r.inputs,stamp(r),r.bps?flat(r.bps)+' flat, '+ng(r.total):'No new terms',typed(r.reason)]),`<p class="small">${file().reviews.length?'':'No decision yet. '}The other lender’s quote is never shown here. Yours is never shown to them.</p>`,{right:[]})
 const leave=(name,summary,label)=>details(summary,form(name,reason('Reason','why','The buyer sees this. You cannot quote again on this case.'),label,{kind:'danger'}))

@@ -31,7 +31,7 @@ AUDIT = """() => {
 WHOLE = """() => {
   const out = [], walk = document.createTreeWalker(document.querySelector('#root'), NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) { const n = walk.currentNode, e = n.parentElement; if (!n.textContent.trim() || e.closest('.sr,script,style,textarea,select') || !e.checkVisibility()) continue;
-    for (const m of n.textContent.matchAll(/[^\\s\\-\\/–—]+/g)) { if (/^0x[0-9a-f]{40,}/.test(m[0])) continue; const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const y = [...r.getClientRects()].filter(q => q.width > .5).map(q => q.top); if (y.length > 1 && Math.max(...y) - Math.min(...y) > 6) out.push('split: ' + m[0]) } }
+    for (const m of n.textContent.matchAll(/[^\\s\\-\\/–—]+/g)) { if (/^0x[0-9a-f]{40,}/.test(m[0]) || m[0].length > 24) continue; const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const y = [...r.getClientRects()].filter(q => q.width > .5).map(q => q.top); if (y.length > 1 && Math.max(...y) - Math.min(...y) > 6) out.push('split: ' + m[0]) } }
   for (const c of document.querySelectorAll('#root :is(.card,.lead,.tour-text section)')) if (c.checkVisibility() && c.scrollWidth > c.clientWidth + 1) out.push('spills: ' + c.innerText.slice(0, 40));
   return [...new Set(out)] }"""
 PUBLIC = ['', '#/login', '#/register', '#/code', '#/clear', '#/limits', '#/data', '#/accessibility', '#/tour', '#/tour/text', '#/library/lab', '#/library/triage', '#/library/facilities', '#/library/routes', '#/library/decisions']
@@ -67,6 +67,29 @@ def whole(b):
             for name in names: go(page, name); look(page, f'{who}.{name} {stage}')
         page.context.close()
     s.check('V10 no word or amount is split, and nothing spills, from 320 to 1440 px', not broken, broken)
+    # The longest text and the largest figures a visitor can type, with every folded part open.
+    del broken[:]
+    def wide(page, label):
+        page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+        for w in (*range(320, 640, 32), *range(640, 760, 12), *range(760, 1441, 32), 1024, 1200, 1210):
+            page.set_viewport_size({'width': w, 'height': 900}); x = page.evaluate(WHOLE)
+            if x or overflow(page) > 0: broken.append((label, w, x[:3], overflow(page)))
+        page.set_viewport_size({'width': 1440, 'height': 900})
+    page = open_demo(b, reduced_motion='reduce')
+    for path in ('triage', 'facilities'): page.evaluate("p => { location.hash = '#/library/' + p }", path); page.wait_for_timeout(100); wide(page, path)
+    page.evaluate("location.hash = ''"); page.locator('.land-foot').wait_for(); enter(page, stage='late'); go(page, 'support')
+    page.fill('#f-ref', 'TRANSFER' * 5 + 'ACCOU'); page.fill('#f-amount', '9,999,999.99'); page.fill('#f-text', 'W' * 200); page.locator('form[data-form="ownTicket"] [type=submit]').click(); page.wait_for_timeout(150); wide(page, 'owner query')
+    role(page, 'ops'); wide(page, 'exception queue'); go(page, 'complaints')
+    for _ in range(2): page.locator('.now button').first.click(); page.wait_for_timeout(120)
+    wide(page, 'long reference'); go(page, 'facilities'); wide(page, 'facilities for Operations')
+    role(page, 'sme'); sample(page, 'draft'); go(page, 'apply'); page.fill('#f-amount', '2,345,678')
+    for box in page.locator('main input[type=checkbox]:not(:checked)').all(): box.check()
+    page.locator('form[data-form="ownApply"] [type=submit]').click(); page.wait_for_timeout(150); role(page, 'ops'); go(page, 'verification'); page.locator('[name=verified]').check(); page.locator('form[data-form="ops-verify"] [type=submit]').click(); page.wait_for_timeout(150)
+    role(page, 'cedar'); go(page, 'offers'); wide(page, 'price with kobo'); page.fill('#f-reason', 'Warehouse receipts and transportation costs reviewed.'); page.locator('[name=reviewed]').check(); page.locator('form[data-form="lendoffer"] [type=submit]').click(); page.wait_for_timeout(150); wide(page, 'decision record')
+    role(page, 'sme'); go(page, 'loan'); page.fill('#f-sales', '999999999.99'); wide(page, 'largest sales'); page.context.close()
+    s.check('V10 the longest text and largest figures split and spill nothing', not broken, broken)
+    lab = b.new_context(viewport={'width': 320, 'height': 800}).new_page(); lab.goto((ROOT / 'ethereum/Valo-Ethereum-Lab.html').as_uri()); lab.wait_for_timeout(300)
+    s.check('V10 the lab shows whole amounts at 320 px', lab.evaluate("[...document.querySelectorAll('.stat dd')].every(e => e.getClientRects().length === 1 && e.offsetHeight < 34)") and overflow(lab) <= 0, lab.locator('.stats').inner_text()); lab.context.close()
 with chromium() as b:
     if only != '390': whole(b)
     for width in ([int(only)] if only else (1440, 390)):

@@ -1,6 +1,8 @@
 // One next action, or one waiting reason, for every role and state. Pure, so it can be tested without a browser.
 import {users,choices,assess,minAmount} from '../engine.mjs'
 const name=k=>users[k].name
+// Operations sees the account ID of an owner who joined by invitation, not the supplied sample name.
+export const ownerName=view=>!view.owner||view.owner==='sme'?name('sme'):'Owner account '+view.owner
 const names=list=>list.map(name).join(' and ')
 const plural=(n,word)=>['No','One','Two','Three'][n]+' '+word+(n===1?'':'s')
 export const calendar=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(Date.UTC(2027,0,1+d))
@@ -38,6 +40,8 @@ export function next(view) {
     return act('current','You','Next payment on '+calendar(due.day),'Preview how the payment splits before you record it.','payments','Preview a payment')
   }
   if(r==='cedar'||r==='grove'){
+    // Only Operations can move a case whose owner is paused.
+    const buyer=view.held?'Operations':'The owner',hold=view.held?' Operations must restore the buyer’s access first.':''
     if(!a)return view.turn==='none'?wait('closed','No one','No application to review','The owner chose another quote, so your access to that file has ended.')
       :wait('empty',turns[view.turn],'No application to review','Files appear here after Operations checks them and the owner shares them with '+name(r)+'.')
     if(a.funded){
@@ -45,15 +49,15 @@ export function next(view) {
       if(a.written)return act('written','You','The claim is still open','The book value is zero. Recoveries still reduce what the buyer owes.','collections','Open the claim')
       if(a.defaulted)return wait('default','Operations','Default recorded','Operations can now review a write-off. The claim stays open.')
       if(late)return act('late','You',plural(late,'missed payment'),'The oldest payment is '+days+' days late. Check for open queries first.','collections','Review collections')
-      return wait('current','The owner','Next collection on '+calendar(m.plan.find(p=>p.open).day),'The buyer’s next payment is not overdue.')
+      return wait('current',buyer,'Next collection on '+calendar(m.plan.find(p=>p.open).day),'The buyer’s next payment is not overdue.'+hold)
     }
     if(a.chosen)return act('release','You','Ready to release','The buyer accepted your terms. Confirm the sample evidence, then release once.','releases','Review the release')
     if(a.declines[r])return wait('declined','No one','You declined this order','The buyer has your reason. Nothing more is needed.')
-    if(a.requests[r])return wait('question','The owner','Waiting for the buyer’s answer','You asked: '+a.requests[r])
+    if(a.requests[r])return wait('question',buyer,'Waiting for the buyer’s answer','You asked: '+a.requests[r]+hold)
     if(a.offers[r]){
       const seen=Math.max(0,...a.reviews.map(x=>x.inputs))
       if(seen&&seen<a.inputs)return act('changed','You','The buyer changed the order','Your quote used earlier inputs. Check the new figures and revise if needed.','evidence','Review the change')
-      return wait('offers','The owner','Waiting for the buyer','Your quote is live. You can still revise or withdraw it under My offers.')
+      return wait('offers',buyer,'Waiting for the buyer','Your quote is live. You can still revise or withdraw it under My offers.'+hold)
     }
     return act('review','You','One application needs review','The cash-flow rule is a guide. Check the evidence before you set terms.','evidence','Review evidence')
   }
@@ -68,7 +72,7 @@ export function next(view) {
   }
   const n=desk(view)
   // Work that waits for a paused owner only moves when Operations restores access.
-  return n.who==='The owner'&&view.paused.includes('sme')?act('paused','You','Paused access is holding up this order',name('sme')+' cannot act until you restore access.','access','Review access'):n
+  return n.who==='The owner'&&view.paused.includes('sme')?act('paused','You','Paused access is holding up this order',ownerName(view)+' cannot act until you restore access.','access','Review access'):n
 }
 // The ticket to handle first. Queries that still need a reply come before replies that only need closing.
 export const firstTicket=list=>{const i=list.findIndex(t=>!['Resolved','Answered'].includes(t.status));return i<0?list.findIndex(t=>t.status==='Answered'):i}

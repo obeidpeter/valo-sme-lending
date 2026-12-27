@@ -55,7 +55,8 @@ files.set('/ethereum/Valo-Ethereum-Lab.html',[readFileSync(file('ethereum/Valo-E
 const policy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 const packed=new Map()
 // One role's view of the case, with the account it belongs to and the last time a sample replaced the case.
-const view=(s,u)=>({...project(s,u.role),account:u.account,reset:s.reset||0})
+// Operations also sees which account the owner uses.
+const view=(s,u)=>({...project(s,u.role),account:u.account,reset:s.reset||0,...u.role==='ops'&&{owner:get('SELECT account FROM users WHERE role=?','sme')?.account}})
 const attempts=new Map() // account ID -> times of recent failed sign-ins
 http.createServer(async (req,res)=>{
   function send(data,code=200,type='application/json',csp=policy) {

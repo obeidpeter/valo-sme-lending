@@ -1,7 +1,7 @@
 // Business owner screens: order, shop, statement, application, quotes, payments and support.
 import {users,banks,months,sample,businesses,minAmount,assess,readStatement,receiptFor,terms,economics,timing,strain,allocate,choices} from '../engine.mjs'
 import {app,nextCard} from './app.mjs'
-import {esc,ng,kobo,pct,date,ticketNo,ico,card,table,facts,link,goto,btn,notice,pairs,pair,tag,details,field,money,area,select,tick,form,lender,bars,naira,oneLine,typed as written} from './kit.mjs'
+import {esc,ng,kobo,pct,date,ticketNo,ico,card,table,facts,link,goto,btn,notice,pairs,pair,tag,details,field,money,area,select,tick,form,lender,bars,naira,words,typed as written} from './kit.mjs'
 const $=s=>document.querySelector('#'+s)
 const set=(id,html)=>{$('own-'+id).innerHTML=html}
 const stack=(...x)=>`<div class="stack">${x.join('')}</div>`
@@ -79,9 +79,14 @@ function headline(){
   return c.lowest?[[users[x].name,'Lower total'],repay(t),`${ng(c.saving)} less than ${short(y[0])}. ${p<0?'This order still loses '+ng(-p)+' on your figures.':'Check the order’s profit before accepting.'}`]
     :[y?['Two quotes','Same total']:[users[x].name,'One quote'],repay(t)]
 }
+// The returned file, while a return is the last thing that happened to an order. A later order that ended another way makes it old news.
+const returned=()=>{
+  const s=app.state,x=!s.case&&s.audit.findLast(x=>/^Application (submitted|returned|withdrawn)/.test(x.event))
+  return x&&/returned/.test(x.event)?s.tickets.findLast(t=>t.kind==='return'):null
+}
 // A reply from Operations is news, so it sits above the next step.
 function news(){
-  const t=app.state.tickets.findLast(t=>/Answered|Resolved/.test(t.status)&&(t.kind!=='return'||!app.state.case))
+  const t=returned()||app.state.tickets.findLast(t=>/Answered|Resolved/.test(t.status)&&t.kind!=='return')
   if(t?.kind==='return')return tell('Operations returned your last order.',esc(t.answer)+' Correct it, then share it again.','bad')
   return t?tell(`${ticketNo(t)} is ${t.status.toLowerCase()}.`,`${outcomes[t.outcome||'answered']} <a href="#/app/support">Read the reply</a>`):''
 }
@@ -151,7 +156,7 @@ const csv=rows=>rows.map((r,i)=>[months[i],...r].join()).join('\n')
 function problems(list){
   const x=$('own-rows')
   x.hidden=!list.length;$('f-csv').setAttribute('aria-invalid',!x.hidden)
-  x.innerHTML=`<h3>Fix ${list.length===1?'one row':list.length+' rows'} before saving</h3><ul>${list.map(e=>`<li>${esc(`Row ${e.line} · ${e.month}: ${e.problem} ${e.fix}`)}</li>`).join('')}</ul>`
+  x.innerHTML=`<h3>${app.edition==='demo'?`Valo found ${list.length===1?'a mistake':list.length+' mistakes'}. Nothing was saved.`:`Fix ${list.length===1?'one row':list.length+' rows'} before saving`}</h3><ul>${list.map(e=>`<li>${esc(`Row ${e.line} · ${e.month}: ${e.problem} ${e.fix}`)}</li>`).join('')}</ul>${app.edition==='demo'?'<p>This sample is read-only here. Restore the sample or load another one to go on.</p>':''}`
   x.focus()
 }
 
@@ -163,7 +168,7 @@ function apply(){
   if(!s.org)return blank('Add a sample shop first','An order needs a fictional shop.','profile','Add a sample shop')
   if(stop)return {title:'This statement cannot support a request',sub:'This is a rule applied to sample figures. It is not a lender’s decision.',body:stack(stop,box('How the limit was reached',sums(pair('Median adjusted receipts',ng(c.inflow*100)),steps(c),pair('Your limit',ng(c.max),'bad'))+open('cash','Check the statement')))}
   // A changed or returned order opens with the owner's own figures.
-  const back=s.tickets.at(-1),o=last?.reg===s.org.reg&&last||back?.kind==='return'&&back.file&&{...noOrder,...back.file},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
+  const back=returned()?.file,o=last?.reg===s.org.reg&&last||back?.reg===s.org.reg&&{...noOrder,...back},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
   return {title:'Start your stock order',sub:esc(s.org.name)+' · Use invented figures only.',body:wide(card(form('ownApply',money('Order value','amount',typed(sum),{hint:`From ${ng(minAmount)} to ${ng(c.max)}. You borrow this amount.`})
     +field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{hint:'Use invented details.',attrs:limit(120)})
     +orderFields(o||{sales:part(1.12),costs:part(.04),saleDay:45})
@@ -289,13 +294,13 @@ app.use({
       const {max}=assess(app.state.rows),sum=amount(d,'amount'),selected=banks.filter(k=>d[k])
       if(sum<minAmount||sum>max||sum%100)wrong(`Enter whole naira from ${ng(minAmount)} to ${ng(max)}.`,'amount')
       if(!selected.length)wrong('Tick at least one lender.','grove')
-      await app.act({action:'apply',amount:sum,purpose:oneLine(d.purpose),...estimate(d),selected,consent:!!d.consent},{note:'Order shared with Operations',go:'order'});last=null
+      await app.act({action:'apply',amount:sum,purpose:words(d.purpose,'purpose'),...estimate(d),selected,consent:!!d.consent},{note:'Order shared with Operations',go:'order'});last=null
     },
     ownEstimate(d){
       const x=estimate(d),old=app.state.case.order
       return old&&Object.keys(x).every(k=>x[k]===old[k])?app.say('These figures are already saved'):app.act({action:'estimate',...x},{note:'Your figures are saved'})
     },
-    ownReply:(d,bank)=>app.act({action:'reply',bank,text:oneLine(d['text-'+bank])},{note:'Answer sent to '+short(bank)}),
+    ownReply:(d,bank)=>app.act({action:'reply',bank,text:words(d['text-'+bank],'text-'+bank)},{note:'Answer sent to '+short(bank)}),
     ownAccept(d,arg){const [bank,revision]=arg.split(':');return app.act({action:'accept',bank,revision:Number(revision),confirm:!!d.confirm},{note:short(bank)+'’s offer accepted',go:'loan'})},
     ownSure(_,k){
       const {org,case:a,selected}=app.state
@@ -305,14 +310,18 @@ app.use({
     },
     async ownPay(d){
       const k=amount(d,'amount'),owed=app.state.stats.outstanding
-      const same=receiptFor(app.state.case.receipts,d.ref)
+      const ref=words(d.ref,'ref'),same=receiptFor(app.state.case.receipts,ref)
       if(same)wrong(`This receipt is already recorded: ${ng(same.amount)} on ${date(same.day)}.`,'ref')
       if(!k||k>owed)wrong(k?`You owe ${ng(owed)}. Enter that amount or less.`:'Enter an amount above ₦0.','amount')
-      try{await app.act({action:'payment',amount:k,ref:d.ref},{note:`Sample payment of ${ng(k)} recorded`})}
+      try{await app.act({action:'payment',amount:k,ref},{note:`Sample payment of ${ng(k)} recorded`})}
       catch(e){if(/already been applied/.test(e.message))e.field='ref';throw e}
     },
-    ownTicket:({kind,text,ref,...d})=>app.act({action:'ticket',kind,text:oneLine(text),...kind==='payment'?{ref,amount:amount(d,'amount')}:{}},{note:'Your query is open',go:'support'}),
-    ownReopen:(d,i)=>app.act({action:'reopen',id:Number(i),text:oneLine(d.why)},{note:'Query reopened'})
+    ownTicket(d){
+      const paid=d.kind==='payment'&&{ref:words(d.ref,'ref'),amount:amount(d,'amount')}
+      if(paid&&!(paid.amount>0&&paid.amount<=1000000000))wrong('Enter an amount from ₦0.01 to ₦10,000,000.','amount')
+      return app.act({action:'ticket',kind:d.kind,text:words(d.text,'text'),...paid},{note:'Your query is open',go:'support'})
+    },
+    ownReopen:(d,i)=>app.act({action:'reopen',id:Number(i),text:words(d.why,'why')},{note:'Query reopened'})
   },
   inputs:{
     ownEstimate(el){

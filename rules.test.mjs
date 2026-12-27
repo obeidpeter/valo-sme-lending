@@ -88,7 +88,7 @@ test('V06 each statement remedy fixes the row it names',()=>{
  assert.deepEqual(at(2,x=>x.replace(/,\d+/,',')),[[3,'Enter 0 if there is nothing to record.']])
  for(const f of [x=>x.replaceAll(',','\t'),x=>x.replaceAll(',',';'),x=>x.split(',').map(y=>'"'+y+'"').join()])assert.match(at(0,f)[0][1],/Put one comma between amounts/)
  assert.match(at(0,x=>x.replace('Jul','July'))[0][1],/Write the month as Jul/)
- assert.match(at(3,x=>x.replace('Oct','Nov'))[0][1],/Keep the months in order/)
+ assert.deepEqual(at(3,x=>x.replace('Oct','Nov')),[[4,'If this row is for Oct, start it with Oct and a comma.']])
  assert.equal(one(Array(500).fill('')
   .concat('x')).length,1)
  assert.deepEqual(readStatement('\uFEFF'+good.join('\r\n')+'\r\n\r\n').rows,sample)
@@ -274,10 +274,32 @@ test('V06 an extra or repeated row is named once and the other months are still 
  const short=[...good];short[1]='Aug,5.7m,0,0,0,0,1,0'
  assert.match(readStatement(short.join('\n')).errors[0].fix,/such as 5700000/)
 })
+test('V06 rows in the wrong place are moved, never deleted',()=>{
+ const names=['Jul','Aug','Sep','Oct','Nov','Dec'],good=sample.map((r,i)=>names[i]+','+r.join(',')),read=l=>readStatement(l.join('\n'))
+ const orders=x=>x.length<2?[x]:x.flatMap((y,i)=>orders(x.filter((_,k)=>k!==i)).map(z=>[y,...z])),sort=l=>[...l].sort((a,b)=>names.indexOf(a.slice(0,3))-names.indexOf(b.slice(0,3)))
+ for(const list of orders(good)){
+  const {rows,errors}=read(list)
+  if(rows){assert.deepEqual(list,good);continue}
+  assert.ok(errors.every(e=>/out of order/.test(e.problem)&&/^Move it/.test(e.fix)),list.map(x=>x.slice(0,3)).join())
+  // Moving only the named rows is enough: the others already follow each other.
+  const stay=list.filter((_,i)=>!errors.some(e=>e.line===i+1));assert.deepEqual(stay,sort(stay))
+ }
+ // A month repeated anywhere: one row to delete, and what is left can be saved.
+ for(let m=0;m<6;m++)for(let at=0;at<7;at++){
+  const list=[...good.slice(0,at),good[m],...good.slice(at)],{errors}=read(list)
+  assert.deepEqual(errors.map(e=>[e.month,e.problem]),[[names[m],'This month is listed twice.']]);assert.match(errors[0].fix,/^Keep the right figures in row \d and delete this row\.$/)
+  assert.deepEqual(read(list.filter((_,i)=>i!==errors[0].line-1)).rows,sample)
+ }
+ assert.deepEqual(read(['','Month,Gross',...good]).errors.map(e=>[e.line,e.fix]),[[1,'Delete it.'],[2,'Delete it.']])
+ // Dates or bare figures in place of a month name get the name to write.
+ for(const f of [(x,i)=>`2026-${String(i+7).padStart(2,'0')},`+x.slice(4),x=>x.slice(4)]){
+  const {errors}=read(good.map(f));assert.deepEqual(errors.map(e=>e.fix),names.map(m=>`If this row is for ${m}, start it with ${m} and a comma.`))
+ }
+})
 test('V01 a typed email address or long number is refused in every free text',()=>{
  const s=seed('review'),no=/Use invented details only/
- for(const reason of ['Write to ada@shop.example','Call 0803 123 4567 today','Account 0123456789','Pay 0803-123-4567'])assert.throws(()=>edit(s,'cedar','request',{reason}),no,reason)
- edit(s,'cedar','request',{reason:'Send invoice 2027-014 for ₦2,000,000'})
+ for(const reason of ['Write to ada@shop.example','Call 0803 123 4567 today','Account 0123456789','Pay 0803-123-4567','Call (0803) 123 4567','0803.123.4567','0803/123/4567','+234 (0) 803 123 4567','4111.1111.1111.1111','０８０３１２３４５６７','0803\u00a0123\u00a04567'])assert.throws(()=>edit(s,'cedar','request',{reason}),no,reason)
+ for(const reason of ['Send invoice 2027-014 for ₦2,000,000','Missed on 2027-01-31 2027-03-02','Due 31/01/2027 and 2/3/2027 at 12:30','₦2,000,000 and ₦2,180,000.00'])edit(s,'cedar','request',{reason})
  for(const ref of ['REC-20270302-01','REC-101'])edit(seed('active'),'sme','payment',{ref,amount:100})
 })
 test('V02 one lender can still reply while the other lender’s quote is on hold',()=>{
@@ -293,6 +315,6 @@ test('V02 saving the same figures again never tells a lender that the order chan
 test('V07 a returned order keeps its figures for the owner alone',()=>{
  let s=edit(seed('draft'),'sme','apply',{purpose:'Restock lamps',amount:naira(1.5e6),selected:['grove'],consent:true,sales:naira(1.9e6),costs:naira(5e4),saleDay:60})
  s=edit(s,'ops','return',{reason:'Check the shop name'})
- assert.deepEqual(project(s,'sme').tickets.at(-1).file,{amount:naira(1.5e6),purpose:'Restock lamps',sales:naira(1.9e6),costs:naira(5e4),saleDay:60,selected:['grove']})
+ assert.deepEqual(project(s,'sme').tickets.at(-1).file,{amount:naira(1.5e6),purpose:'Restock lamps',sales:naira(1.9e6),costs:naira(5e4),saleDay:60,selected:['grove'],reg:'DEMO-2048'})
  for(const k of ['ops','cedar','grove','fund'])assert.ok(!JSON.stringify(project(s,k)).includes('Restock lamps'),k)
 })

@@ -41,6 +41,18 @@ test('V05 Operations is told when a paused owner holds up the order',()=>{
  }
  assert.notEqual(see(pause(seed('accepted'),'sme'),'ops').state,'paused') // Cedar acts next, so nothing waits for the owner.
 })
+test('V05 while the owner is paused, every role that waits for the owner waits for Operations',()=>{
+ const pause=s=>edit(s,'ops','access',{user:'sme',pause:true})
+ for(const s of [seed('offers'),seed('active'),edit(seed('review'),'cedar','request',{reason:'Who is the supplier?'})]){
+  assert.equal(see(s,'cedar').who,'The owner');const p=pause(s)
+  for(const role of ['cedar',...s.case.chosen?[]:['fund']])assert.equal(see(p,role).who,'Operations',role)
+  assert.match(see(p,'cedar').text,/restore the buyer’s access/);assert.equal(see(p,'ops').state,'paused')
+ }
+})
+test('S04 Operations sees the account of an owner who joined by invitation',()=>{
+ const s=project(edit(seed('offers'),'ops','access',{user:'sme',pause:true}),'ops')
+ assert.match(next({...s,owner:'sme'}).text,/^Ada Okoro/);assert.match(next(s).text,/^Ada Okoro/);assert.match(next({...s,owner:'pilot-one'}).text,/^Owner account pilot-one/)
+})
 test('V12 the first ticket is one that still needs a reply',()=>{
  const t=status=>({status})
  assert.equal(firstTicket([t('Resolved'),t('Answered'),t('Open')]),2)

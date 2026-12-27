@@ -1,6 +1,8 @@
 ✔ V05 every role has exactly one next action or one waiting reason in every sample state
 ✔ V05 named states route each role to the right place
 ✔ V05 Operations is told when a paused owner holds up the order
+✔ V05 while the owner is paused, every role that waits for the owner waits for Operations
+✔ S04 Operations sees the account of an owner who joined by invitation
 ✔ V12 the first ticket is one that still needs a reply
 ✔ V05 the guide names the right work after a pause, a reply and a full recovery
 ✔ V05 a paused lender is never named as the one who acts next
@@ -47,6 +49,7 @@
 ✔ only a named account can be paused
 ✔ V06 a very long statement is read quickly
 ✔ V06 an extra or repeated row is named once and the other months are still read
+✔ V06 rows in the wrong place are moved, never deleted
 ✔ V01 a typed email address or long number is refused in every free text
 ✔ V02 one lender can still reply while the other lender’s quote is on hold
 ✔ V02 saving the same figures again never tells a lender that the order changed
@@ -117,6 +120,6 @@
 ✔ V18 the new holdout has 60 fresh memos, 15 for each class, with neutral references
 ✔ V18 every method accounts for all 60 memos and all the money
 ✔ V18 the sentence on the page still fits the numbers
-ℹ tests 118
-ℹ pass 118
+ℹ tests 121
+ℹ pass 121
 ℹ fail 0

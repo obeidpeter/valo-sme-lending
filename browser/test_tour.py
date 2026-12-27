@@ -96,16 +96,47 @@ with chromium() as b:
     s.check('V17 the still picture covers its tick while payments are missed', p.locator('.tour-view').get_attribute('data-missed') is not None and p.evaluate("getComputedStyle(document.querySelector('.tour-pic'),'::before').width") != 'auto')
     s.check('V17 a match is not called proof', 'does not prove that money moved' in t, t)
     s.check('V17 the picture description names only what it shows', 'calendar' not in p.locator('#tour-alt').inner_text()); p.context.close()
+    # ---- Stepping by keyboard and by mouse at laptop, tablet and phone sizes ----
+    lost = []
+    for w, h in ((1440, 900), (1536, 730), (1366, 650), (1280, 600), (820, 1180), (390, 844)):
+        p = tour(b, width=w, height=h); p.locator('[data-act="tour:next"]').focus()
+        for i in range(3):
+            if w < 1000: p.locator('[data-act="tour:next"]').focus()
+            p.keyboard.press('Enter'); p.wait_for_timeout(120)
+            r = p.evaluate("(()=>{const r=document.activeElement.getBoundingClientRect(),v=document.querySelector('.tour-view').getBoundingClientRect();return [r.top,r.bottom,innerWidth<1000?v.bottom:0]})()")
+            if r[0] < r[2] - 1 or r[1] > h + 1: lost.append((w, h, i, r))
+        if 'Reconcile' not in said(p): lost.append((w, h, said(p)))
+        p.context.close()
+    s.check('V17 Enter on Next reaches stop 4 and focus is always on screen', not lost, lost)
+    twice = []
+    for w, h in ((1440, 900), (1536, 730), (1920, 1080)):
+        p = tour(b, width=w, height=h); p.locator('[data-act="tour:next"]').scroll_into_view_if_needed(); q = p.locator('[data-act="tour:next"]').bounding_box()
+        p.mouse.dblclick(q['x'] + 30, q['y'] + q['height'] / 2, delay=40); p.wait_for_timeout(100); twice.append(said(p)); p.context.close()
+    s.check('V17 a double click on Next moves one stop', all('Choose funding' in x for x in twice), twice)
+    cut = []
+    for w, h, calm in ((640, 360, False), (667, 375, False), (780, 360, True), (844, 390, True)):
+        p = tour(b, width=w, height=h, reduced_motion='reduce' if calm else 'no-preference'); act(p, 'next'); p.wait_for_timeout(100)
+        for state in ('still', 'full'):
+            if state == 'full': act(p, 'full'); p.wait_for_timeout(300)
+            cut += [(w, h, state, x) for x in p.evaluate("[...document.querySelectorAll('.tour-tools button')].map(e=>[e.textContent.trim(),e.getBoundingClientRect(),e.closest('.tour-stage').getBoundingClientRect()]).filter(([,r,s])=>r.right>innerWidth+1||r.left<s.left-1||r.bottom>innerHeight+1||r.top<0).map(([n,r])=>[n,Math.round(r.left),Math.round(r.right),Math.round(r.bottom)])")]
+        p.context.close()
+    s.check('V17 zoom, reset and full screen stay whole and on screen on a phone held sideways', not cut, cut)
     # ---- Close and Escape, by keyboard ----
     p = tour(b, path='')
     link = p.locator('#root a[href="#/tour"]').first; link.focus(); p.keyboard.press('Enter'); p.locator('.tour').wait_for()
     s.check('V17 focus starts at the heading', p.evaluate('document.activeElement.tagName') == 'H1')
     p.keyboard.press('Tab'); p.keyboard.press('Tab'); p.keyboard.press('Enter')
     s.check('V17 stops work by keyboard alone', 'Choose funding' in said(p) and p.evaluate('document.activeElement.dataset.act') == 'tour:stop:1', said(p))
-    p.keyboard.press('Escape'); p.locator('.tour').wait_for(state='detached'); p.wait_for_timeout(100)
+    p.keyboard.press('Escape'); p.locator('.tour').wait_for(state='detached')
+    try: p.wait_for_function("document.activeElement.getAttribute('href') === '#/tour'", timeout=3000)
+    except Exception: pass
     s.check('V17 Escape returns to the page and the link used', p.evaluate("document.activeElement.getAttribute('href')") == '#/tour', p.evaluate('document.activeElement.outerHTML.slice(0,120)'))
     p.go_back(); p.wait_for_timeout(200); s.check('V17 Back does not reopen a closed tour', p.locator('.tour').count() == 0, p.url)
     p.context.close()
+    # ---- Arrow keys in the scene on a tablet ----
+    p = tour(b, width=820, height=1180); load(p); p.locator('.tour-view').focus()
+    for _ in range(3): p.keyboard.press('ArrowRight'); rest(p)
+    s.check('V17 the arrow keys go on working in a narrow window', 'Reconcile' in said(p) and p.evaluate("document.activeElement.className") == 'tour-view', said(p)); p.context.close()
     # ---- The scene ----
     p = tour(b); load(p)
     s.check('V17 scene loads after consent from one local file', len(p.files) == 1 and not p.sent, p.files + p.sent)
