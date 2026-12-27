@@ -50,7 +50,7 @@ app.leave=()=>{store.leave();visit={role:null,slot:null};try{session.removeItem(
 app.current=()=>({...visit,profile:visit.slot&&store.has(visit.slot)?store.profile(visit.slot):null})
 const changed=()=>{const p=store.profile(visit.slot);return store.read(visit.slot).version!==seed(p?.stage||'offers').version}
 const people=[['sme','store'],['cedar','cedar'],['grove','grove'],['fund','chart'],['ops','shield']]
-export const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
+export const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example. It also lifts any access pause.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
 function controls(){
   const s=app.state,m=s.stats||{},moves=m.outstanding>0&&!app.stale
   app.popup('Demo controls',`<div class="stack controls">
@@ -76,14 +76,14 @@ app.use({
   },
   actions:{
     controls,
-    persona(role){visit.role=role;remember();app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)},
+    persona(role){visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)},
     sample(stage){
       if(!changed())return load(stage)
       app.popup('Replace this example?',`<div class="stack">${notice('You have made changes to this example. Loading <b>'+samples[stage]+'</b> replaces them. This cannot be undone.','bad')}<div class="row">${btn('controls','Keep my example')}${btn('replace:'+stage,'Replace it',{kind:'danger'})}</div></div>`)
     },
     replace:load,
     async advance(days){app.close(false);await app.act({action:'advance',days:Number(days)},{as:'ops',note:'Date moved forward'})},
-    signout(){const kept=store.remembered;app.leave();app.close(false);app.go('');app.say(kept?'Signed out. Your example is saved on this device.':'Signed out. The example in this tab is gone.')}
+    signout(){const kept=store.remembered&&app.stale!=='cleared';if(app.stale==='cleared')store.reload();app.leave();app.close(false);app.go('');app.say(kept?'Signed out. Your example is saved on this device.':'Signed out. The example in this tab is gone.')}
   }
 })
 async function load(stage){
@@ -93,11 +93,18 @@ async function load(stage){
 }
 addEventListener('storage',ev=>{
   if(ev.key!==KEY&&ev.key!==null)return
-  if(app.route?.view==='clear')return app.render() // It lists what clearing would remove.
-  if(!visit.slot)return
+  const clear=app.route?.view==='clear' // This page lists what clearing would remove.
+  if(!visit.slot){
+    // With an older copy in hand, keep it. Start fresh then still refuses to replace a decision this page never showed.
+    if(clear||!store.list().length)store.reload()
+    return clear?app.render():undefined
+  }
   const was=store.status,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
   if(store.changed(visit.slot,cleared)&&cleared)app.stale='cleared'
-  if((app.stale||store.status!==was)&&app.role&&app.route.view==='app')app.render()
+  // A lender whose access has ended loses the file at once, as on the local server.
+  const latest=app.stale&&!cleared&&app.state.case&&store.latest(visit.slot)
+  if(latest&&!project(latest,visit.role).case){store.reload();app.stale=false;app.cache={};app.state=show();app.close(false);return app.render({moved:true})}
+  if(clear||(app.stale||store.status!==was)&&app.role&&app.route.view==='app')app.render()
 })
 // A page brought back by the Back button may hold an older copy.
 addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})

@@ -228,7 +228,7 @@ def local(b):
         shot(p, 'access-local', True); p.click('[data-form="login"] button'); s.check('V04 local empty form names the first gap', focus(p) == 'account' and 'Fill in this field.' in alert(p))
         sign(p, 'sme', 'wrong-password'); p.locator('.error:visible').wait_for()
         s.check('V04 a wrong password is refused', 'Check your account and password.' in alert(p) and p.locator('.work').count() == 0, alert(p))
-        for account, word, seen in (('sme', 'merchant-27', 'Ada'), ('cedar', 'cedar-27', 'Cedar Finance'), ('grove', 'grove-27', 'Grove Credit'), ('fund', 'treasury-27', 'Treasury'), ('ops', 'desk-27', 'Operations')):
+        for account, word, seen in (('sme', 'merchant-27', 'Account sme'), ('cedar', 'cedar-27', 'Cedar Finance'), ('grove', 'grove-27', 'Grove Credit'), ('fund', 'treasury-27', 'Treasury'), ('ops', 'desk-27', 'Operations')):
             sign(p, account, word); p.locator('.work').wait_for(); who = text(p, '.who'); sign_out(p); p.locator('#f-account').wait_for()
             s.check(f'V04 local {account} signs in and out', seen in who and p.input_value('#f-account') == '' and 'Ada' not in text(p, '#root'), who)
         p.goto('about:blank'); p.goto(url + '#/app/order'); p.locator('#f-account').wait_for(); sign(p, 'sme', 'merchant-27'); p.locator('.work').wait_for(); sign_out(p)

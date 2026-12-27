@@ -1,6 +1,6 @@
 Chromium 159.0.8154.112, headless, desktop software rendering. No phone, screen reader or other browser was used.
-Valo-Demo.html: 420,884 bytes, 192,591 compressed
-Valo-Tour.js: 1,006,796 bytes, 467,101 compressed
+Valo-Demo.html: 427,405 bytes, 194,772 compressed
+Valo-Tour.js: 1,006,854 bytes, 467,125 compressed
 
 PASS V01 demo label is in the first view before any field at 320
 PASS V01 label says no money moves at 320
@@ -101,6 +101,9 @@ PASS section links work from an information page
 PASS accessibility page states limits and claims no conformance
 PASS information pages have one h1 and no errors
 PASS without JavaScript the text, pictures and links still work
+PASS V03 photograph and first action fit a phone on its side at 740 by 360
+PASS V03 photograph and first action fit a phone on its side at 844 by 390
+PASS V03 photograph and first action fit a phone on its side at 932 by 430
 PASS axe-core finds nothing at 390 #/
 PASS axe-core finds nothing at 390 #/limits
 PASS axe-core finds nothing at 390 #/data
@@ -109,7 +112,7 @@ PASS axe-core finds nothing at 1440 #/
 PASS axe-core finds nothing at 1440 #/limits
 PASS axe-core finds nothing at 1440 #/data
 PASS axe-core finds nothing at 1440 #/accessibility
-landing: 107 passed, 0 failed
+landing: 110 passed, 0 failed
 
 PASS V04 login shows the demo notice before the first field
 PASS V04 login starts on “Choose a demo profile” and lists five invented profiles
@@ -257,6 +260,7 @@ PASS V06 a shortfall has an icon as well as colour
 PASS V06 left-out receipts are listed with totals
 PASS V06 six months reconcile
 PASS V06 the statement is fixed after sharing
+PASS V01 the browser demo takes no statement from a visitor
 PASS V06 malformed rows name the row, the problem and the fix
 PASS V06 focus moves to the list and nothing is saved
 PASS V01 the browser demo has no file picker
@@ -307,7 +311,7 @@ PASS V10 no figure breaks across two lines
 PASS V10 controls are at least 44 px high
 PASS No script errors
 PASS No request left this browser
-Owner: 93 passed, 0 failed
+Owner: 94 passed, 0 failed
 
 PASS V05 one application leads the queue with one action
 PASS V05 lead shows the request and the cash-flow rule
@@ -656,6 +660,9 @@ PASS V14 Start fresh from the landing page keeps a newer decision and says so
 PASS V14 Start fresh from the login page keeps a newer decision and says so
 PASS V14 the calculator and login stay usable after another tab changed the example
 PASS V14 the clear page lists this tab and what another tab saved
+PASS V04 a login page opened earlier offers the saved example
+PASS V07 a losing lender’s other tab closes the file at once
+PASS V14 typed words stay when another tab changes the example, and after Reload
 PASS V14 an empty example still opens a page
 PASS V14 no example still opens a page
 PASS V14 a half-written example still opens a page
@@ -669,15 +676,20 @@ PASS V14 refused storage is announced
 PASS V14 the demo still works in memory when storage is refused
 PASS V14 storage that cannot be opened at all does not stop the demo
 PASS V14 the page states what a reset removes and what stays, including server receipts
-tabs: 55 passed, 0 failed
+tabs: 58 passed, 0 failed
 
 PASS V04 five authenticated workspaces open
 PASS V04 no account can switch persona
+PASS V04 the bar and the controls name the signed-in account
+PASS V04 each account can see its own ID
+PASS V14 other accounts are told when a sample replaces the case
+PASS V14 the message ends with the next page
 PASS V05 an empty case asks for an order
 PASS V01 a real-looking shop code is refused
 PASS V05 an invented shop is shown as typed
 PASS V06 a file above 4 KB is refused
 PASS V06 a synthetic CSV gives the worked figures
+PASS V06 a typed statement names the repeated month and the wrong amount, and saves nothing
 PASS an order above the limit is refused beside the field
 PASS the owner waits for Operations
 PASS lenders see nothing before the shop is checked
@@ -714,10 +726,10 @@ PASS an ended session returns to sign-in and hides the case
 PASS sign out works after the session has ended
 PASS no script errors in five workspaces
 PASS nothing leaves the local server
-local: 43 passed, 0 failed
+local: 48 passed, 0 failed
 
 PASS V17 scene file is at most 1.5 MB compressed
-     Valo-Tour.js: 1006796 bytes, 467101 gzip
+     Valo-Tour.js: 1006854 bytes, 467125 gzip
 PASS V17 heading and four named stops
 PASS V17 load button states the file size
 PASS V17 stop 1 cost, sales and margin
@@ -759,13 +771,13 @@ PASS V17 keyboard zoom and turn
 PASS V17 dragging turns within limits and keeps the stop
 PASS V17 scrolling over the scene scrolls the page, not the scene
 PASS V17 a camera move ends within about 600 ms
-     one camera move: 576 ms, including the last software-drawn frame
+     one camera move: 575 ms, including the last software-drawn frame
 PASS V17 full screen fills the window and names its exit
 PASS V17 full screen keeps the scene clear of the stops
 PASS V17 full screen can be left
 PASS V17 closing frees the scene
 PASS V17 nothing is drawn after closing
-     software rendering: worst frame 179 ms on the main thread, 63455 triangles, 44 draw calls
+     software rendering: worst frame 159 ms on the main thread, 63455 triangles, 44 draw calls
 PASS V17 small screens draw one pixel per point
 PASS V17 nothing is drawn out of sight, and it catches up on return
 PASS V17 the scene file is asked for once, beside the page
@@ -781,10 +793,10 @@ PASS V17 less motion keeps the still tour until asked
 PASS V17 less motion changes the view in one cut
 tour: 60 passed, 0 failed
 
-PASS V10 compressed first view is 192,591 bytes, limit 200,000
-PASS V10 4G phone, 9 Mbps, 170 ms round trip: p75 largest paint 405 ms over 10 cold runs, limit 2500 ms (max 436 ms, IMG Illustrative picture of a woma)
+PASS V10 compressed first view is 194,772 bytes, limit 200,000
+PASS V10 4G phone, 9 Mbps, 170 ms round trip: p75 largest paint 356 ms over 10 cold runs, limit 2500 ms (max 360 ms, IMG Illustrative picture of a woma)
 PASS V10 4G phone, 9 Mbps, 170 ms round trip: layout shift 0.000 stays under 0.1
-PASS V10 slow phone, 500 kbps, 150 ms round trip: p75 largest paint 1468 ms over 10 cold runs, limit 4000 ms (max 1488 ms, IMG Illustrative picture of a woma)
+PASS V10 slow phone, 500 kbps, 150 ms round trip: p75 largest paint 1432 ms over 10 cold runs, limit 4000 ms (max 1464 ms, IMG Illustrative picture of a woma)
 PASS V10 slow phone, 500 kbps, 150 ms round trip: layout shift 0.000 stays under 0.1
 PASS V17 the first view asks for no 3D file and nothing else
 loading: 6 passed, 0 failed

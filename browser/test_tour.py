@@ -65,7 +65,7 @@ with chromium() as b:
     s.check('V17 zoom moves in 0.25 steps and resets', one.startswith('Zoom 1.75×') and said(p).startswith('Zoom 1×'), one)
     s.check('V17 no 3D request before consent', p.files == [] and p.locator('script[src]').count() == 0, p.files)
     s.check('V17 nothing requested and no errors in the still tour', not p.problems and not p.sent, p.problems + p.sent)
-    p.locator('.tour-nav a').click(); p.locator('.tour-text').wait_for(); t = text(p, '.tour-text')
+    p.locator('.tour-nav [data-act^="tour:swap"]').click(); p.locator('.tour-text').wait_for(); t = text(p, '.tour-text')
     s.check('V17 text version carries every stop', all(x in t for x in ('₦240,000', '₦180,000', '₦210,000', '₦30,000', 'Future option. Not a current feature.', 'cannot establish', '₦1,453,333.33', '₦20,000 loss', '₦736,666.67', '₦736,666.66', '₦1,473,333.34', '₦1,473,333.33', '31 Jan 2027', '2 Mar 2027', '1 Apr 2027', 'does not prove that money moved')) and p.locator('.tour-text h2').count() == 4, t)
     shot(p, 'tour-text'); p.context.close()
     # ---- Widths ----
@@ -93,7 +93,7 @@ with chromium() as b:
     s.check('V17 after Next, a phone shows the stop, its choices and the picture', not hidden, hidden)
     p = tour(b); act(p, 'stop:3'); act(p, 'set:late:true'); t = text(p)
     s.check('V17 Two missed shows both missed payments at once', '₦1,453,333.33' in t and p.locator('[data-act="tour:set:day:90"]').get_attribute('aria-pressed') == 'true', t)
-    s.check('V17 the still picture covers its tick while payments are missed', p.locator('.tour-view').get_attribute('data-at') == 'missed' and p.evaluate("getComputedStyle(document.querySelector('.tour-pic'),'::before').width") != 'auto')
+    s.check('V17 the still picture covers its tick while payments are missed', p.locator('.tour-view').get_attribute('data-missed') is not None and p.evaluate("getComputedStyle(document.querySelector('.tour-pic'),'::before').width") != 'auto')
     s.check('V17 a match is not called proof', 'does not prove that money moved' in t, t)
     s.check('V17 the picture description names only what it shows', 'calendar' not in p.locator('#tour-alt').inner_text()); p.context.close()
     # ---- Close and Escape, by keyboard ----
@@ -155,7 +155,7 @@ with chromium() as b:
     st = far; print(f"     software rendering: worst frame {st['worst']:.0f} ms on the main thread, {st['triangles']} triangles, {st['calls']} draw calls")
     p.context.close()
     # ---- A phone: smaller picture, whole pixels, and no drawing while the scene is out of sight ----
-    p = tour(b, width=390, height=600, device_scale_factor=2); load(p); st = rest(p)
+    p = tour(b, width=390, height=480, device_scale_factor=2); load(p); st = rest(p)
     s.check('V17 small screens draw one pixel per point', st['ratio'] == 1, st['ratio'])
     p.evaluate("scrollTo(0,document.documentElement.scrollHeight)"); p.wait_for_timeout(300); n = stats(p); p.evaluate("__scene.set(1,{wide:false})"); p.wait_for_timeout(400); m = stats(p)
     p.evaluate("scrollTo(0,0)"); p.wait_for_timeout(300); z = rest(p)

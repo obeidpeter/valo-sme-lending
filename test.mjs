@@ -262,7 +262,9 @@ test('HTTP server, sessions, transactional controls and SQLite',async t=>{
      const o=await send('login',{account:'ops',pass:'desk-27'}),load=stage=>send('state',null,o.cookie).then(s=>op(o,s.json.version,{action:'reset',stage,confirm:true}))
      const start=(await load('active')).json,id=randomUUID(),d={action:'payment',amount:100000,ref:'REC-900'}
      const first=await op(a,start.version,d,id);assert.equal(first.status,200)
-     assert.equal((await op(a,start.version,d,id)).status,200) // A plain retry returns the case that holds the payment.
+     const plain=await op(a,start.version,d,id);assert.equal(plain.status,200);assert.equal(plain.json.since,false) // It returns the case that holds the payment.
+     assert.equal((await op(o,first.json.version,{action:'advance',days:1})).status,200)
+     const later=await op(a,start.version,d,id);assert.equal(later.json.since,true);assert.equal(later.json.case.receipts.length,2);assert.equal(later.json.account,'sme') // The case has moved on, and the page can say so.
      await load('active');const again=await op(a,start.version,d,id)
      assert.equal(again.status,409);assert.match(again.json.error,/^Information changed\. The case was reset/)
      assert.equal((await send('state',null,a.cookie)).json.case.receipts.length,1)
@@ -301,7 +303,7 @@ test('HTTP server, sessions, transactional controls and SQLite',async t=>{
    await t.test('invite-only registration works once on a fresh tenant',async()=>{
      const signup={account:'pilot-one',pass:'synthetic-only',invite:'GUDU-2027'}
      assert.equal((await send('register',{...signup,invite:''})).status,403)
-     assert.equal((await send('register',signup)).json.actor,'sme')
+     {const r=await send('register',signup);assert.equal(r.json.actor,'sme');assert.equal(r.json.account,signup.account)}
      assert.equal((await send('register',signup)).status,403)
    })
  }finally{await stop();rmSync(dir,{force:true,recursive:true})}

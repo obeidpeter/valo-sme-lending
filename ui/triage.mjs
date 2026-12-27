@@ -66,7 +66,7 @@ app.use({
     'memo-start'(){const h=document.getElementById('memos');h.scrollIntoView();h.focus({preventScroll:true})},
     'memo-decide'(ref){
       const r=example(ref),d=decided.get(ref)
-      const pick=(v,label)=>`<label class="check"><input type="radio" name="choice" value="${v}" required data-missing="Choose one." ${d&&d.count===(v==='count')?'checked':''}><span>${label}</span></label>`
+      const pick=(v,label)=>`<label class="check"><input type="radio" name="choice" value="${v}" required aria-invalid="false" data-missing="Choose one." ${d&&d.count===(v==='count')?'checked':''}><span>${label}</span></label>`
       app.popup('Is '+ref+' a sale?',`<div class="stack">${pairs(pair('Memo','“'+r.memo+'”'),pair('Amount',ng(r.kobo)),pair('Suggestion',kinds[r.suggestion]),pair('Words it knew',r.known_tokens.join(', ')||'None'),pair('Words it ignored',ignored(r).join(', ')||'None'))}${r.flags.length?notice('This amount is over five times the usual recent amount. Check it, even if it is a sale.'):''}
       ${form('memo-record:'+ref,`<fieldset><legend>Your decision</legend>${pick('count','Count as sales')}${pick('exclude','Exclude')}</fieldset>${select('Your reason','reason',[['','Choose a reason'],...Object.entries(reasons)],d?.reason||'',{attrs:'required data-missing="Choose a reason."'})}`,'Record my decision')}</div>`)
     },

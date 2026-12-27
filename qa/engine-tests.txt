@@ -5,6 +5,8 @@
 ✔ V05 the guide names the right work after a pause, a reply and a full recovery
 ✔ V05 a paused lender is never named as the one who acts next
 ✔ V05 every dashboard names the person who really acts next
+✔ V05 a quote on hold is mentioned while another lender can still reply
+✔ V05 a lender with no review is not told that the order changed
 ✔ V19 three invented cases differ in shop, amount, commitment and stage
 ✔ V19 totals equal the case summaries and the journals to the kobo
 ✔ V19 commitments equal available, reserved, deployed and unrecovered losses
@@ -27,7 +29,7 @@
 ✔ V06 stress test at 10% and 20% with costs and debt held fixed
 ✔ V06 malformed statements report the row and the remedy
 ✔ V06 each statement remedy fixes the row it names
-✔ V06 the limit never sits one naira under an order that passes the rule
+✔ V06 the limit is the largest order whose every payment passes the rule
 ✔ V07 every lender decision records reviewer, input version, time and reason
 ✔ V07 a new estimate marks earlier reviews as older inputs without repricing
 ✔ V08 arrears, declared default, book loss and claim stay separate
@@ -44,6 +46,11 @@
 ✔ V02 lenders paused before quoting are on hold, not about to reply
 ✔ only a named account can be paused
 ✔ V06 a very long statement is read quickly
+✔ V06 an extra or repeated row is named once and the other months are still read
+✔ V01 a typed email address or long number is refused in every free text
+✔ V02 one lender can still reply while the other lender’s quote is on hold
+✔ V02 saving the same figures again never tells a lender that the order changed
+✔ V07 a returned order keeps its figures for the owner alone
 ✔ V14 an older tab can never undo an acceptance, five times
 ✔ V14 a storage event makes the other tab read-only before it acts
 ✔ V04 a return visit keeps the role that opened the example, and never its case data
@@ -61,6 +68,8 @@
 ✔ V14 a refresh keeps the example of a tab that did not opt in
 ✔ V14 cleared examples stay cleared when another tab saves later
 ✔ V14 damaged saved examples are ignored one by one
+✔ V04 a tab opened before another tab saved an example still finds it
+✔ V14 a tab can look at the newest saved copy without opening it
 ✔ synthetic receipts are net of four excluded categories
 ✔ 10% stress and two-thirds cap match the worked example
 ✔ negative values, short statements and overcounted exclusions stop submission
@@ -108,6 +117,6 @@
 ✔ V18 the new holdout has 60 fresh memos, 15 for each class, with neutral references
 ✔ V18 every method accounts for all 60 memos and all the money
 ✔ V18 the sentence on the page still fits the numbers
-ℹ tests 109
-ℹ pass 109
+ℹ tests 118
+ℹ pass 118
 ℹ fail 0

@@ -31,6 +31,8 @@ export function check(ok,msg='Action unavailable',status=400) {
 function requireRole(ok){check(ok,'Permission denied',403)}
 function line(s,n=120){
   check(typeof s==='string'&&s.trim().length>1&&s.length<=n&&!/[<>\x00-\x1f]/.test(s),'Enter a short, plain-text description.')
+  // Everything here is invented, so an email address or a phone, bank or identity number has no place in it.
+  check(!/\S@\S|\d{10}|(\d[ -]?){11}/.test(s),'Use invented details only. Leave out email addresses and long numbers.')
   return s.trim()
 }
 function positive(i,limit,label='amount'){
@@ -49,9 +51,8 @@ export function assess(rows,shock=10) {
   let inflow=median(sales),outflow=median(rows.map(r=>r[5])),debt=Math.max(...rows.map(r=>r[6]))
   let stressed=floor(inflow*(100-shock)),stress=stressed-outflow*100-debt*100
   let cap=Math.max(0,floor(stress*2/3))
-  // The largest order whose first payment, at an illustrative 9%, stays within the ceiling. Rounding can hide the last naira.
+  // The largest order whose three payments, at an illustrative 9%, all stay within the ceiling.
   let max=floor(cap*3/109)*100
-  if(max&&Math.round((max+100)*109/300)<=cap)max+=100
   return {sales,inflow,outflow,debt,shock,stressed,stress,cap,max:Math.min(1000000000,max)}
 }
 // Reads a pasted statement and names the row, the problem and the fix. Nothing is guessed or repaired.
@@ -61,23 +62,28 @@ export function readStatement(text) {
   const say=(line,month,problem,fix)=>{errors.push({line,month,problem,fix})}
   if(lines.length>40){say(1,'Statement','Found '+lines.length+' rows.','Keep six rows, one for each month from Jul to Dec.');return {rows:null,errors}}
   const word=x=>(x?.trim().replace(/^["']/,'').match(/^[a-z]+/i)?.[0]||'').slice(0,3).toLowerCase(),is=(x,m)=>word(x)===m?.toLowerCase()
-  let at=0 // The month expected next. A heading or a stray empty line does not move it.
+  let at=0 // The month expected next. A heading, a stray empty line or an extra row does not move it.
+  const seen=new Set()
   lines.forEach((full,i)=>{
     const raw=full.trim(),n=i+1,month=months[at],after=lines.slice(i+1)
     if(!raw&&(at>5||is(after.find(x=>x.trim()),month)))return say(n,'Empty line','This line has no figures.','Delete it.')
     if(raw&&!at&&!/\d/.test(raw)&&after.some(x=>is(x,month)))return say(n,'Heading','This line has no figures.','Delete it.')
+    const mine=months.findIndex(m=>is(raw,m)),found='“'+raw.split(',')[0].trim().slice(0,12)+'”'
+    if(seen.has(mine))return say(n,months[mine],'This month is listed twice.','Keep one row for '+months[mine]+' and delete the other.')
+    if(raw&&mine<0&&at<6&&after.some(x=>is(x,month)))return say(n,'Extra',found+' is not one of the six months.','Delete this row.')
     if(at>5)return say(n,'Extra','Only six months are used.','Remove this row.')
     if(!raw){at++;return say(n,month,'This row is empty.','Add '+month+' followed by 7 amounts.')}
     // A month left out is named once. The months after it are still checked.
     const next=months.findIndex(m=>is(raw,m))
     if(next>at&&!after.some(x=>is(x,month)||is(x,months[next])))while(at<next){say(n,months[at],'This month is missing.','Add '+months[at]+' followed by 7 amounts, above row '+n+'.');at++}
     const name=months[at++],[mo,...cells]=raw.split(',').map(x=>x.trim())
+    if(is(raw,name))seen.add(mine)
     if(!is(raw,name))return say(n,name,'Expected '+name+' but found “'+mo.slice(0,12)+'”.','Keep the months in order from Jul to Dec.')
     if(/[\t;"']/.test(raw))return say(n,name,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
     if(mo!==name)return say(n,name,'Expected '+name+' but found “'+mo.slice(0,12)+'”.','Write the month as '+name+', followed by a comma.')
     if(cells.length!==7)return say(n,name,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
     const wrong=cells.findIndex(x=>!/^\d+$/.test(x))
-    if(wrong>=0)return cells[wrong]?say(n,name,names[wrong]+' is not a whole naira amount.','Remove signs, letters, spaces and decimals.'):say(n,name,names[wrong]+' has no amount.','Enter 0 if there is nothing to record.')
+    if(wrong>=0)return cells[wrong]?say(n,name,names[wrong]+' is not a whole naira amount.',/[a-z]/i.test(cells[wrong])?'Write the full amount in figures, such as 5700000.':'Remove signs, spaces and decimals.'):say(n,name,names[wrong]+' has no amount.','Enter 0 if there is nothing to record.')
     const row=cells.map(Number),big=row.findIndex(v=>v>1e9)
     if(big>=0)return say(n,name,names[big]+' is above 1 billion.','Enter naira, not kobo.')
     if(row[1]+row[2]+row[3]+row[4]>row[0])return say(n,name,'Excluded receipts are larger than gross credits.','Check that no receipt is excluded twice.')
@@ -144,11 +150,15 @@ export function choices(view) {
   const declined=Object.keys(a.declines),waiting=asked.filter(k=>!off.includes(k)&&!a.offers[k]&&!a.declines[k])
   const stopped=asked.filter(k=>off.includes(k)&&!a.declines[k]) // paused before or after quoting
   const [x,y]=live
-  const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':waiting.length&&!held.length?'waiting':stopped.length?'paused':'declined'
+  const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':waiting.length?'waiting':stopped.length?'paused':'declined'
   return {state,live,held,stopped,waiting,declined,lowest:state==='two'?x[0]:null,saving:state==='two'?y[1].total-x[1].total:0}
 }
 // Who must move the case next, as a role word only. Accounts that cannot see the file still learn who they wait for.
 function turn(s,actor) {
+  const who=mover(s,actor)
+  return who==='sme'&&s.paused.includes('sme')?'ops':who // Only Operations can restore a paused owner.
+}
+function mover(s,actor) {
   const a=s.case,off=k=>s.paused.includes(k)
   if(!a||banks.includes(actor)&&!s.selected.includes(actor))return 'sme'
   if(a.status==='Verification')return 'ops'
@@ -248,7 +258,8 @@ export function change(previous,actor,d,at=null) {
     case 'estimate':
       // Changes the owner's own profit estimate. Quotes and limits stay as they are.
       requireRole(sme&&a&&!a.funded)
-      a.order=order(d);a.inputs++;event='Order estimate updated';break
+      {const o=order(d);check(Object.keys(o).some(k=>o[k]!==a.order?.[k]),'These figures are already saved.');a.order=o}
+      a.inputs++;event='Order estimate updated';break
     case 'withdraw':
       requireRole(sme&&a&&!a.chosen)
       s.selected=[];s.case=null;event='Application withdrawn and sharing stopped';break
@@ -258,7 +269,7 @@ export function change(previous,actor,d,at=null) {
       a.status='Review';event='Business verified for demo';break
     case 'return':
       requireRole(op&&a?.status==='Verification')
-      {const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';note(t,'Returned with a reason')}
+      {const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';t.file={amount:a.amount,purpose:a.purpose,...a.order,selected:s.selected};note(t,'Returned with a reason')}
       s.case=null;event='Application returned for correction';break
     case 'request':
       requireRole(review&&!a.declines[actor]&&!a.offers[actor])
@@ -423,7 +434,8 @@ export function project(s,actor) {
     if(!s.case?.chosen)v.stats.status='Undeployed'
     return {...v,turn:turn(s,actor)}
   }
-  if(actor==='ops')return {...structuredClone(s),...v}
+  // Only the owner gets back the figures of a returned order.
+  if(actor==='ops')return {...structuredClone(s),...v,tickets:s.tickets.map(({file,...t})=>structuredClone(t))}
   // The treasury envelope stays with treasury and operations.
   for(const k of ['commitment','available','reserved'])delete v.stats[k]
   if(actor==='sme') {

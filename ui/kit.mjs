@@ -9,6 +9,11 @@ export const kobo=x=>Math.round(Number(String(x).replace(/[₦,\s]/g,''))*100)
 export const art=name=>globalThis.VALO_ART?.[name]||'assets/'+name+'.avif'
 export const pct=(x,n=2)=>(x*100).toFixed(n)+'%'
 export const date=calendar
+// Naira as people type it: digits, commas, spaces and at most two decimals.
+export const naira=/^\s*₦?[\d,\s]*\d(\.\d{1,2})?\s*$/
+// Text someone typed. It may wrap anywhere, so it never widens a page. Figures and labels stay whole.
+export const typed=x=>`<span class="typed">${esc(x)}</span>`
+export const oneLine=x=>String(x??'').replace(/\s+/g,' ').trim()
 export const ticketNo=t=>'Ticket '+String(t.no).padStart(3,'0')
 export const simulation='Simulation only · No money moves'
 const icons={

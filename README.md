@@ -46,7 +46,7 @@ In PowerShell
 
 Use invitation **GUDU-2027**, a lower-case ID of at least four characters and a throwaway password of at least ten. The invitation works once, on a database with no owner account. `.env.example` lists the storage and port settings.
 
-A reset replaces the case, journal and audit trail for every account. Accounts, open sessions and the server's request receipts stay. The receipts stop an old request from posting twice after a reset, and they hold the request text. Delete `valo.sqlite` to remove everything.
+A reset replaces the case, journal and audit trail for every account, and lifts any access pause. The other accounts are told when it happens. Accounts, open sessions and the server's request receipts stay. The receipts stop an old request from posting twice after a reset, and they hold the request text. Delete `valo.sqlite` to remove everything.
 
 ## Reference figures
 
@@ -101,7 +101,7 @@ Requires Node.js 24. The browser checks also need Python 3.10+, Playwright for P
 - No first-time user has been observed. The kit is ready in `docs/First-user-study.md`. No results are claimed.
 - No manual screen reader session and no real phone has been used. Automated checks do not replace them.
 - Loading and frame times come from a throttled desktop browser, not from devices on a Nigerian network.
-- Only Chromium was tested. Enlarging text alone to 200%, without zooming the page, still crowds some tables on wide screens.
+- Only Chromium was tested. Enlarging text alone to 200%, without zooming the page, still crowds some tables on wide screens and on phones.
 - Every decision in `docs/Decision-register.md` is open. A live pilot needs fresh approval and professional legal and regulatory review.
 
 ## Limits of the sandbox

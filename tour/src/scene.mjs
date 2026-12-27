@@ -232,7 +232,7 @@ export async function mount(el,{stop=-1,state={},still=false,label='',onPick=()=
   }
   const turn=(dx,dy)=>{spin=clamp(spin+dx,-42,42);lift=clamp(lift+dy,-16,24);move=null;apply(goal());ask()}
   const on=(t,n,f,o)=>{t.addEventListener(n,f,o);off.push(()=>t.removeEventListener(n,f,o))},off=[]
-  on(canvas,'pointerdown',ev=>{if(ev.button)return;hold={x:ev.clientX,y:ev.clientY,far:0};canvas.setPointerCapture?.(ev.pointerId)})
+  on(canvas,'pointerdown',ev=>{if(ev.button)return;if(!ev.isPrimary){hold=null;return}hold={x:ev.clientX,y:ev.clientY,far:0};canvas.setPointerCapture?.(ev.pointerId)})
   on(canvas,'pointermove',ev=>{
     if(!hold){canvas.style.cursor=under(ev)?'pointer':'grab';return}
     const dx=ev.clientX-hold.x,dy=ev.clientY-hold.y;hold.far+=Math.abs(dx)+Math.abs(dy);hold.x=ev.clientX;hold.y=ev.clientY

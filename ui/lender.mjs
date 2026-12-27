@@ -1,7 +1,7 @@
 // Lender screens for Cedar and Grove. The projection holds one lender's own work only.
 import {users,months,assess,terms,economics,maxBps} from '../engine.mjs'
 import {app,nextCard} from './app.mjs'
-import {esc,ng,pct,date,card,table,facts,pairs,pair,link,goto,btn,notice,details,tag,form,field,area,select,tick,bars} from './kit.mjs'
+import {esc,ng,pct,date,card,table,facts,pairs,pair,link,goto,btn,notice,details,tag,form,field,area,select,tick,bars,typed} from './kit.mjs'
 export const small=html=>`<span class="lend-note">${html}</span>`
 export const panel=(title,html,kind='')=>card(`<h2>${title}</h2>${html}`,kind)
 // A card with one table. The heading is also the caption.
@@ -24,8 +24,10 @@ const words=(text,name,lead='')=>{
   const t=text.replace(/\s+/g,' ').trim()
   return t.length<2||/[<>]/.test(t)?refuse('Use plain text, without < or >.',name):lead+t
 }
-const reason=(label,name,hint='',value='',max=120)=>area(label,name,value,{rows:2,hint,attrs:`maxlength="${max}"`})
+const reason=(label,name,hint='Use invented details.',value='',max=120)=>area(label,name,value,{rows:2,hint,attrs:`maxlength="${max}"`})
 const rate=x=>/^\d+(\.\d\d?)?$/.test(x.trim())?Math.round(x*100):0
+// Rounding can put the last kobo on the third payment.
+const most=t=>Math.max(...t.instalments.map(i=>i.amount))
 const price=bps=>{try{return terms(file().amount,bps)}catch(e){return e}}
 const seen=()=>Math.max(0,...file().reviews.map(r=>r.inputs))
 const changed=()=>seen()&&seen()<file().inputs
@@ -44,7 +46,7 @@ function queue(){
   const t=o||terms(a.amount,usual[app.role]),e=profit(t.bps),at=`at ${o?'your':'an illustrative'} ${flat(t.bps)}`,due=m.plan.find(p=>p.open)
   const [label,big,text]=!a.funded?a.chosen?[['Accepted','Not released'],ng(a.amount)]
       :o?[['Your offer',flat(o.bps)+' flat','90 days'],ng(o.total)+' to repay']
-      :[['Requested','90 days'],ng(a.amount),n.state==='review'?`The sample ${t.instalments[0].amount>c.cap?'does not meet':'meets'} the cash-flow rule ${at}. Evidence still needs your review.`:null]
+      :[['Requested','90 days'],ng(a.amount),n.state==='review'?`The sample ${most(t)>c.cap?'does not meet':'meets'} the cash-flow rule ${at}. Evidence still needs your review.`:null]
     :!due?[['Repaid'],ng(m.paid)+' received']
     :a.defaulted?[[m.loss?'Written off':'Default recorded','Claim open'],ng(m.claim)+' owed']
     :m.lateDays?[['Overdue',m.lateDays+' days'],ng(m.overdue.total)]:[['Next collection',date(due.day)],ng(due.open)]
@@ -57,7 +59,9 @@ function queue(){
       +(pricing()&&!o?link('#/app/evidence','Request clarification'):link('#/app/offers','See your decision record')),'mint')))
 }
 function evidence(){
-  const a=file(),{rows}=app.state,c=assess(rows),o=own(),t=o||terms(a.amount,usual[app.role]),e=profit(t.bps),n=x=>ng(x*100)
+  const a=file(),{rows}=app.state,c=assess(rows),o=own(),t=o||terms(a.amount,usual[app.role]),e=profit(t.bps)
+  // Figures above ₦100 million may break after a comma, so six columns still fit a small laptop.
+  const long=rows.flat().some(v=>v>=1e8),n=x=>long?ng(x*100).replaceAll(',',',<wbr>'):ng(x*100)
   const falls=[10,20].map(x=>assess(rows,x)),each=f=>falls.map(f),asked=a.requests[app.role],open=pricing()
   const talk=a.reviews.filter(r=>r.action==='request').map((r,i)=>`<p><b>You asked: ${esc(r.reason)}</b></p><p>${a.notes[i]?'The buyer answered: '+esc(a.notes[i].text):'No answer yet.'}</p>`).join('')
   return view('Check the evidence',about(),versions(),
@@ -67,7 +71,7 @@ function evidence(){
     panel('What is not proven',`<p>The receipts are unverified. The sales and costs are the buyer’s estimate.</p><p class="small">This is input version ${a.inputs}.</p>${open&&!asked?goto('#/app/offers',o?'Review your offer':'Set your terms',{wide:true}):link('#/app/offers','See your decision record')}`,'mint')),
     sheet('Six months of receipts',['Month','Gross','Excluded','Adjusted','Costs','Debt'],rows.map((r,i)=>[months[i],n(r[0]),n(r[0]-c.sales[i]),n(c.sales[i]),n(r[5]),n(r[6])]),
       details('What was excluded',table('Excluded receipts',['Month','Transfers','Duplicates','Reversals','Loan proceeds'],rows.map((r,i)=>[months[i],...r.slice(1,5).map(n)]))),
-      {top:two('<p>Adjusted receipts leave out money that is not from sales. The bars show millions of naira.</p>',bars(rows),'even'),foot:['Used in the test','','',n(c.inflow)+small('Middle value'),n(c.outflow)+small('Middle value'),n(c.debt)+small('Highest value')]},rows.flat().some(v=>v>=1e8)?'lend-long':'lend-wide'),
+      {top:two('<p>Adjusted receipts leave out money that is not from sales. The bars show millions of naira.</p>',bars(rows),'even'),foot:['Used in the test','','',n(c.inflow)+small('Middle value'),n(c.outflow)+small('Middle value'),n(c.debt)+small('Highest value')]},long?'lend-long':'lend-wide'),
     two(sheet('If receipts fall',['Each month','10% fall','20% fall'],[['Receipts',...each(f=>ng(f.stressed))],['After costs and debt',...each(f=>ng(f.stress))],['Payment ceiling',...each(f=>ng(f.cap))]],
       '',{foot:['First payment',...each(f=>{const gap=f.cap-t.instalments[0].amount;return gap<0?`<span class="loss">${ng(-gap)}</span>`+small('short'):ng(gap)+small('inside')})]}),
     panel('The cash-flow rule',`<p>The ceiling is two thirds of what is left after a 10% fall. The first payment is ${ng(t.instalments[0].amount)}.</p><p>The rule is a guide. You decide.</p>`,'mint')),
@@ -78,7 +82,7 @@ function evidence(){
 function preview(bps){
   const t=price(bps),{cap}=assess(app.state.rows)
   if(!t.total)return `<p>${t.message}</p>`
-  const gap=cap-t.instalments[0].amount,e=profit(bps)
+  const gap=cap-most(t),e=profit(bps)
   return `<div><p class="figure">${ng(t.total)}</p><p>to repay, with a ${ng(t.charge)} charge</p></div>${pairs(dates(t),pair('Effective annual cost',pct(t.annual)))}${facts(
     ['Payment ceiling of '+ng(cap),gap<0?'Fails by '+ng(-gap):`Passes with ${ng(gap)} to spare`,gap<0?'bad':''],
     ['Buyer’s result on this order',outcome(e),loses(e)],['Your platform fee',ng(t.fee)+small('You pay this. The buyer does not.')])}`
@@ -87,7 +91,7 @@ const dates=t=>t.instalments.map(p=>pair(date(p.day),ng(p.amount,true)))
 const verbs={request:'Question',offer:'Offer',revise:'Revised offer',decline:'Decline',release:'Release',default:'Default'}
 const stamp=r=>date(r.day)+small(r.at?'Recorded '+new Date(r.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'Part of the sample')
 // Never print r.no. It counts both lenders' decisions.
-const record=()=>sheet('Decision record',['Decision','Reviewer','Input version','Date','Terms','Reason'],file().reviews.map(r=>[verbs[r.action],r.reviewer,r.inputs,stamp(r),r.bps?flat(r.bps)+' flat, '+ng(r.total):'No new terms',esc(r.reason)]),`<p class="small">${file().reviews.length?'':'No decision yet. '}The other lender’s quote is never shown here. Yours is never shown to them.</p>`,{right:[]})
+const record=()=>sheet('Decision record',['Decision','Reviewer','Input version','Date','Terms','Reason'],file().reviews.map(r=>[verbs[r.action],r.reviewer,r.inputs,stamp(r),r.bps?flat(r.bps)+' flat, '+ng(r.total):'No new terms',typed(r.reason)]),`<p class="small">${file().reviews.length?'':'No decision yet. '}The other lender’s quote is never shown here. Yours is never shown to them.</p>`,{right:[]})
 const leave=(name,summary,label)=>details(summary,form(name,reason('Reason','why','The buyer sees this. You cannot quote again on this case.'),label,{kind:'danger'}))
 const decline=summary=>leave('lenddecline',summary,'Decline and share the reason')
 function offers(){
@@ -140,7 +144,7 @@ app.use({
     lendoffer(d){
       const bps=rate(d.rate),t=price(bps)
       if(!t.total)refuse(t.message,'rate')
-      if(t.instalments[0].amount>assess(app.state.rows).cap)refuse('This rate fails the payment ceiling. Lower it or decline.','rate')
+      if(most(t)>assess(app.state.rows).cap)refuse('This rate fails the payment ceiling. Lower it or decline.','rate')
       return app.act({action:'offer',bps,reason:words(d.reason,'reason')},{note:'Offer sent'})
     },
     lenddecline:d=>app.act({action:'decline',reason:words(d.why,'why')},{note:'Order declined'}),

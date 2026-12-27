@@ -21,7 +21,6 @@
 .own-total .ico{margin-top:.2em}
 #own-verdict .notice.good{background:#fff}
 #own-out1,#own-left{margin-top:12px}
-.own-ref{overflow-wrap:anywhere}
 #own-rows:not([hidden]){display:grid;font-weight:400}
 #own-receipt{gap:20px}
 #own-receipt[hidden]{display:none}

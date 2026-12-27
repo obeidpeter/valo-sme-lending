@@ -2,7 +2,7 @@
 import {users} from '../engine.mjs'
 import {samples} from './guide.mjs'
 import {app,start,menus} from './app.mjs'
-import {btn,date,notice,form,link,ico} from './kit.mjs'
+import {esc,btn,date,notice,form,link,ico} from './kit.mjs'
 import './signin.mjs'
 import './owner.mjs'
 import './lender.mjs'
@@ -19,10 +19,15 @@ async function call(path,body){
   if(!r.ok)throw Object.assign(Error(result.error),{status:r.status,code:r.status===409&&/^Information changed/.test(result.error)?'conflict':undefined})
   return result
 }
+const taken='Another account signed in to this browser. Anything you had not sent was not recorded.'
+const replaced='Operations loaded a new sample. The earlier case is gone for every account.'
+// What a newer copy means for the person at this page. Both messages stay until another page opens.
+const news=s=>s.actor&&s.actor!==app.role?taken:s.actor&&s.reset!==app.state.reset?replaced:''
+const same=(a,b)=>JSON.stringify({...a,version:0,since:0})===JSON.stringify({...b,version:0,since:0})
 const set=s=>{app.state=s.actor?s:{actor:null,enrol:s.enrol};app.cache={};app.stale=false;return app.state}
 // Another account can change the case at any time. Pages load the latest copy when they open, on focus and every 15 seconds.
 const changed=s=>s.actor!==app.state.actor||s.version!==app.state.version||!!s.denied!==!!app.state.denied
-const typed=()=>[...document.querySelectorAll('form :is(input,textarea)')].some(x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.value!==x.defaultValue)
+const typed=()=>[...document.querySelectorAll(':is(#root,#modal[open]) form :is(input,textarea)')].some(x=>x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.value!==x.defaultValue)
 let busy=0
 async function check(){
   if(!app.role||document.hidden||busy)return
@@ -30,23 +35,37 @@ async function check(){
   try{s=await call('state')}catch{return app.stale?app.render():undefined} // offline: the page stays as it is
   if(busy||app.state!==was)return // This tab's own decision finished first.
   if(!changed(s))return app.stale?app.render():undefined
+  // Another account's decision that this one cannot see never interrupts it.
+  if(same(s,app.state)){const was=app.stale;app.stale=false;app.state=s;return was?app.render({keep:true}):undefined}
   if(!s.actor){set(s);app.close(false);history.replaceState(null,'','#/');return app.go('')}
   // Losing the file takes effect at once. Otherwise unfinished typing stays on screen, in a read-only page.
-  const other=s.actor!==app.role,lost=other||s.denied||app.state.case&&!s.case
+  const open=document.getElementById('modal').open,other=s.actor!==app.role,lost=other||s.denied||app.state.case&&!s.case
+  app.told=news(s)||app.told
   if(!lost&&(app.stale||typed()))app.stale=true
   else{set(s);app.close(false)}
   await app.render()
-  if(other)app.say('Another account signed in to this browser. Anything you had not sent was not recorded.')
+  if(open&&!app.stale)app.say('The case changed, so that window closed. This page shows the latest.')
 }
 const host={
   check,
   async latest(){
+    app.told=''
     if(!app.role)return
-    try{const s=await call('state');if(changed(s))set(s)}catch{}
+    try{const s=await call('state');app.told=news(s);if(changed(s))set(s)}catch{}
   },
   async act(data,{id,version}){
+    const send=v=>call('action',{data,id,version:v,role:app.role})
     busy++
-    try{const s=await call('action',{data,id,version,role:app.role});app.forget();return s}finally{busy--}
+    try{
+      const s=await send(version).catch(async e=>{
+        if(e.code!=='conflict')throw e
+        // A change this account cannot see is no reason to stop it. Send the same decision once more.
+        const now=await call('state');if(!same(now,app.state))throw e
+        app.state=now // If this reply is lost too, the next try is checked against this version.
+        return send(now.version)
+      })
+      app.forget();return s
+    }finally{busy--}
   },
   reload:()=>call('state').then(set),
   // Another tab may have signed in as someone else, or Operations may have paused this account. Show what is true now.
@@ -57,10 +76,10 @@ const host={
   })
 }
 app.login=async(path,data)=>{set(await call(path,data));app.go('app/'+menus[app.role].home)}
-export const survives='<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
+export const survives='<p><b>Loading a sample removes</b> the order, quotes, payments, queries, journal and audit trail for every account. It also lifts any access pause.</p><p><b>What stays</b> is the list of accounts, open sessions and the server’s request receipts. The receipts stop an old request from posting twice after a reset. They hold the request text. Delete valo.sqlite to remove everything.</p>'
 function controls(){
   const s=app.state,m=s.stats||{},ops=app.role==='ops',moves=ops&&m.outstanding>0
-  app.popup('Demo controls',`<div class="stack controls"><p class="small">You are signed in as ${users[app.role].name}. Sign out to use another account. Each account needs its own password.</p>
+  app.popup('Demo controls',`<div class="stack controls"><p class="small">You are signed in as ${users[app.role].name} with the account ID <b>${esc(s.account)}</b>. Sign out to use another account. Each account needs its own password.</p>
   ${ops?`<section><h3>Load a sample</h3><p class="small">This replaces the case for all five accounts.</p><div class="chips">${Object.entries(samples).map(([k,l])=>`<button type="button" class="chip" data-act="sample:${k}">${l}</button>`).join('')}</div></section>
   <section><h3>Move the date</h3><p class="small">Today is ${date(s.day)} in this case.</p><div class="chips">${[1,30,91].map(n=>`<button type="button" class="chip" data-act="advance:${n}" ${moves?'':'disabled'}>+ ${n} day${n>1?'s':''}</button>`).join('')}</div></section>`:notice('Only Operations can load a sample or move the date.')}
   <section><details><summary>What survives a reset?${ico('plus',16)}</summary><div class="inner">${survives}</div></details></section>

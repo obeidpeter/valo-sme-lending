@@ -143,6 +143,7 @@ precision highp float;
 uniform float uGlow;uniform vec3 uColor;uniform float uDash;
 varying vec3 vS;varying float vW;varying float vPix;
 void main(){
+  if(uGlow<.01)discard;
   vec3 c;
   if(vS.z<0.){float d=length(vS.xy);if(d>1.)discard;float k=1.-d;c=uColor*(pow(k,3.)*.75)+vec3(1.,1.,.88)*smoothstep(.24,.14,d)*1.1;c*=.35+.75*min(uGlow,1.3);}
   else{

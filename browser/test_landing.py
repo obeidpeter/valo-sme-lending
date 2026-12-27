@@ -135,6 +135,10 @@ with chromium() as b:
     p = nojs(b); p.locator('.land-do a[href="#costs"]').click()
     s.check('without JavaScript the text, pictures and links still work', p.locator('#costs h2').is_visible() and p.url.endswith('#costs') and p.locator('.land-top nav a').first.is_visible() and p.locator('[role=tabpanel]:visible').count() == 4 and p.locator('#costs noscript p').is_visible()); shot(p, 'landing-nojs', True); p.context.close()
 
+    # A phone on its side shows the photograph, uncovered, and the first action on the first screen.
+    for w, h in ((740, 360), (844, 390), (932, 430)):
+        p = open_demo(b, w, h); x = p.evaluate("[document.querySelector('.land-photo img').getBoundingClientRect().bottom,document.querySelector('.land-do .btn').getBoundingClientRect().bottom,document.querySelector('.land-photo .card').checkVisibility(),document.documentElement.scrollWidth]")
+        s.check(f'V03 photograph and first action fit a phone on its side at {w} by {h}', x[0] <= h and x[1] <= h and not x[2] and x[3] <= w, x); p.context.close()
     if getenv('AXE_JS'):
         for w in (390, 1440):
             p = open_demo(b, w, 900)

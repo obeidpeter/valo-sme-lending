@@ -56,6 +56,7 @@ const again=x=>{
   return row(x,`<div class="row">${b('resume','Resume',{icon:'arrow'})}${b('fresh','Start fresh',{kind:'light'})}</div>`)
 }
 function login(){
+  if(!app.role&&!app.store.list().length)app.store.reload() // Another tab may have saved an example since this one opened.
   const [first,...more]=back()
   return screen('Log in to the demo','Choose a fictional profile. Use the sample code provided here. Never enter your own password or bank details.',
     (first?card(`<h2>Open your saved example</h2>${again(first)}${more.length?details('Other saved examples ('+more.length+')',more.map(again).join('')):''}${link('#/clear','Clear saved examples','')}`,'mint')+'<h3>Or choose a demo profile</h3>':'')

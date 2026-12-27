@@ -24,7 +24,7 @@ export function next(view) {
       if(asked.length)return act('question','You',name(asked[0])+' needs more detail','Answer the question so the lender can finish the review.','loan','Answer the question')
       if(c.state==='declined')return act('declined','You','No offers this time',(c.declined.length>1?'Both reasons are on file. Check them':'The reason is on file. Check it')+', then change the order or withdraw it.','loan','Review the reasons')
       if(c.state==='paused')return wait('paused-offer','Operations',c.held.length?'Your quotes are on hold':'Your request is on hold',names(c.stopped)+' cannot act while access is paused. Operations can restore it.')
-      if(c.state==='waiting')return wait('waiting',names(c.waiting),'Waiting for a quote',names(c.waiting)+(c.waiting.length>1?' have':' has')+' your file and can reply with terms, a question or a decline.')
+      if(c.state==='waiting')return wait('waiting',names(c.waiting),'Waiting for a quote',names(c.waiting)+(c.waiting.length>1?' have':' has')+' your file and can reply with terms, a question or a decline.'+(c.held.length?' '+names(c.held)+' is paused, so that quote is on hold.':''))
       if(c.state==='two')return act('offers','You','Which offer suits this order?','Two illustrative quotes are ready. Check the order’s profit before you choose.','loan','Review both offers')
       if(c.state==='tie')return act('offers','You','Two quotes cost the same','The totals match. Compare the dates and the lenders’ terms.','loan','Review both offers')
       return act('offers','You','One quote to consider','Check whether this order pays for it. You can also wait or withdraw.','loan','Review the offer')
@@ -52,7 +52,7 @@ export function next(view) {
     if(a.requests[r])return wait('question','The owner','Waiting for the buyer’s answer','You asked: '+a.requests[r])
     if(a.offers[r]){
       const seen=Math.max(0,...a.reviews.map(x=>x.inputs))
-      if(seen<a.inputs)return act('changed','You','The buyer changed the order','Your quote used earlier inputs. Check the new figures and revise if needed.','evidence','Review the change')
+      if(seen&&seen<a.inputs)return act('changed','You','The buyer changed the order','Your quote used earlier inputs. Check the new figures and revise if needed.','evidence','Review the change')
       return wait('offers','The owner','Waiting for the buyer','Your quote is live. You can still revise or withdraw it under My offers.')
     }
     return act('review','You','One application needs review','The cash-flow rule is a guide. Check the evidence before you set terms.','evidence','Review evidence')
@@ -90,10 +90,11 @@ function desk(view){
   if(!a.funded&&!a.chosen&&!due.length)return wait('declined','The owner','Nothing needs attention','Every lender declined. The owner decides what happens next.')
   if(a.chosen&&!a.funded)return wait('release',name(a.chosen),quiet,'The chosen lender has not released the sample funds yet.')
   if(!a.funded){
+    const held=due.filter(k=>view.paused.includes(k)),hold=held.length?' '+names(held)+' is paused, so its reply is on hold.':''
     const on=due.filter(k=>!view.paused.includes(k)),asks=on.filter(k=>a.requests[k]),quoted=on.filter(k=>a.offers[k])
-    return asks.length?wait('offers','The owner',quiet,names(asks)+' asked the owner a question.')
-      :quoted.length?wait('offers','The owner',quiet,'The owner has '+(quoted.length>1?'two quotes':'a quote')+' to consider.')
-      :wait('offers',names(on),quiet,names(on)+(on.length>1?' have':' has')+' the file and can quote, ask or decline.')
+    return asks.length?wait('offers','The owner',quiet,names(asks)+' asked the owner a question.'+hold)
+      :quoted.length?wait('offers','The owner',quiet,'The owner has '+(quoted.length>1?'two quotes':'a quote')+' to consider.'+hold)
+      :wait('offers',names(on),quiet,names(on)+(on.length>1?' have':' has')+' the file and can quote, ask or decline.'+hold)
   }
   if(!m.outstanding)return wait('settled','No one','Nothing needs attention','The loan is repaid and the journal balances.')
   if(a.written)return wait('written','The owner',quiet,'The loss is booked. The claim stays open until the buyer pays.')

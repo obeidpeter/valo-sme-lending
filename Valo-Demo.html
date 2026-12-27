@@ -78,9 +78,9 @@ h1:focus,h2:focus,main:focus,.error:focus{outline:none}
 .card.pine h2,.card.pine h3,.card.pine .figure{color:#fff}
 .card.pine .eyebrow,.lead .eyebrow{color:var(--leaf)}
 .card.pine .small{color:var(--pale)}
-.pairs .entry{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-bottom:1px solid var(--line)}
+.pairs .entry{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;padding:11px 0;border-bottom:1px solid var(--line)}
 .pairs .entry:last-child{border-bottom:0}
-.pairs dd{font-weight:600;color:var(--pine);text-align:right;overflow-wrap:anywhere}
+.pairs dd{margin-left:auto;font-weight:600;color:var(--pine);text-align:right;overflow-wrap:anywhere}
 .pairs .bad dd{color:var(--loss)}
 .card.pine .pairs .entry{border-color:#2f6359}
 .card.pine .pairs dd{color:#fff}
@@ -112,19 +112,19 @@ details[open]>summary .ico{transform:rotate(45deg)}
 .table th:first-child,.table td:first-child{padding-left:0}
 .table thead th{font-size:14px;font-weight:600;color:var(--soft)}
 .table .num{text-align:right;white-space:nowrap}
+.table thead .num{white-space:normal}
 .table td{color:var(--pine)}
 .table tfoot th,.table tfoot td{font-weight:600;border-bottom:0}
 .table tbody:last-child tr:last-child>*{border-bottom:0}
 @media(max-width:639px){
 .table,.table tbody,.table tfoot,.table tr,.table th[scope=row],.table td{display:block}
 .table caption{display:block}
-.table td::before{flex:none}
 .table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .table tr{padding:12px 0;border-bottom:1px solid var(--line)}
 .table tr:last-child{border-bottom:0}
 .table th[scope=row]{padding:0 0 4px;border:0;font-weight:600;color:var(--pine)}
-.table td,.table td.num{display:flex;justify-content:space-between;gap:16px;padding:4px 0;border:0;white-space:normal;text-align:right;overflow-wrap:anywhere}
-.table td::before{content:attr(data-label);color:var(--soft);text-align:left;font-weight:400}
+.table td,.table td.num{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:4px 0;border:0;text-align:right}
+.table td::before{content:attr(data-label);color:var(--soft);text-align:left;font-weight:400;margin-right:auto}
 }
 .field{display:grid;gap:7px;min-width:0}
 .field label,fieldset legend{font-weight:600;color:var(--pine);font-size:15px}
@@ -182,7 +182,7 @@ dialog>.error{margin-bottom:16px}
 .phone>a{margin-right:auto;display:flex;align-items:center;min-height:44px}.phone .link{font-size:15px}
 .phone .brand svg{width:97px;height:27px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:18px 0 0}
-@media(max-width:1023px) and (min-height:480px){
+@media(max-width:1023px) and (min-height:480px),(min-width:640px) and (max-width:1023px) and (min-height:340px){
 .bar{position:sticky;top:0;z-index:3;margin:0 -20px;padding:10px 20px;background:var(--ivory)}
 html:has(.bar){scroll-padding-top:110px}
 }
@@ -192,8 +192,9 @@ html:has(.bar){scroll-padding-top:110px}
 .head{padding:26px 0 24px;display:grid;gap:10px}
 .sub{font-size:17px;color:var(--soft);max-width:70ch}
 #workspace>.stack{gap:var(--gap)}
-:where(#workspace,#modal) :where(p,dt,dd,li,td,th[scope=row],h1,h2,h3){overflow-wrap:anywhere}
-:where(#workspace,#modal) :is(.num,.tag,.figure,.waiting){overflow-wrap:normal}
+:where(#workspace,#modal) :where(p,dt,dd,li,h1,h2,h3),.typed,.notice>div{overflow-wrap:anywhere}
+.notice>div{min-width:0}
+:where(#workspace,#modal) :is(.num,.tag,.figure,.waiting,.btn){overflow-wrap:normal}
 .legal{margin-top:32px;font-size:14px;color:var(--soft)}
 .lead{background:var(--pine);color:#e6efe8;border-radius:var(--big);padding:26px 24px;display:grid;gap:22px}
 .lead>div:first-child{display:grid;gap:8px}
@@ -231,7 +232,7 @@ html:has(.bar){scroll-padding-top:110px}
 }
 @media(max-width:380px){.page{padding-inline:16px}.work .bar{margin-inline:-16px;padding-inline:16px}.card{padding:22px 18px}.phone{gap:4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-@media(forced-colors:active){.tag::before,.bars i{forced-color-adjust:none}.btn{border:2px solid}[aria-pressed=true],[aria-selected=true],[aria-current]{forced-color-adjust:none}}
+@media(forced-colors:active){.tag::before,.bars i{forced-color-adjust:none}.btn{border:2px solid}[aria-pressed=true],[aria-selected=true],.side [aria-current],.shelf [aria-current]{forced-color-adjust:none}}
 @media print{.side,.phone,.toast,.do,.btn{display:none!important}body{background:#fff}.dark,.lead,.pine,.pill,.chip,.bars i,.fund-bar i{print-color-adjust:exact}}
 .land-in{max-width:1440px;margin:auto;padding-inline:clamp(20px,4.86vw,70px)}
 .land h2{font-size:clamp(33px,3.5vw,50px);line-height:1.14}
@@ -256,7 +257,7 @@ html:has(.bar){scroll-padding-top:110px}
 .land-strip,.land-steps{list-style:none;padding:0;margin:0;font-size:18px}
 .land-strip{border-top:1px solid var(--line);padding-top:12px;font-weight:600;color:var(--pine)}
 .land-strip li,.land-steps li{display:flex;gap:24px;align-items:baseline;padding:14px 0}
-.land-strip span,.land-steps span{font:400 14px var(--mono);color:var(--emerald)}
+.land-strip span,.land-steps span{flex:none;font:400 14px var(--mono);color:var(--emerald)}
 .land-part{padding-top:clamp(64px,6.7vw,96px)}
 #costs>h2{margin:-10px 0 8px}
 .land-calc .stack{gap:8px}
@@ -320,6 +321,11 @@ html:has(.bar){scroll-padding-top:110px}
 .land-top .home{margin-right:32px}
 }
 @media(scripting:none){.land-top{flex-wrap:wrap}.land-top nav{display:flex;flex-wrap:wrap;gap:0 20px;order:9}.land-top .icon,.land-tabs{display:none}.land-view[hidden]{display:grid}}
+@media(min-width:700px) and (max-width:959px) and (max-height:499px){
+.land-top{min-height:60px}.land-hero{grid-template-columns:3fr 2fr;gap:28px;padding-top:12px;align-items:start}
+.land-hero h1{font-size:36px;margin:10px 0 8px;max-width:none}.land-hero .land-lead{font-size:16px}.land-do{margin:14px 0 8px}
+.land-hero .eyebrow,.land-photo .card{display:none}
+}
 .access [hidden],.access-wide,.access-art,.access-steps{display:none}
 .access-side{padding:0 20px 40px;max-width:620px;margin:0 auto}
 .access-side header{display:flex;align-items:center;justify-content:space-between;min-height:68px;border-bottom:1px solid var(--line);margin-bottom:28px}
@@ -395,7 +401,6 @@ html:has(.bar){scroll-padding-top:110px}
 .own-total .ico{margin-top:.2em}
 #own-verdict .notice.good{background:#fff}
 #own-out1,#own-left{margin-top:12px}
-.own-ref{overflow-wrap:anywhere}
 #own-rows:not([hidden]){display:grid;font-weight:400}
 #own-receipt{gap:20px}
 #own-receipt[hidden]{display:none}
@@ -408,8 +413,7 @@ html:has(.bar){scroll-padding-top:110px}
 .lend-list{padding-block:18px}
 .lend-owed .facts{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .lend-wide .num{padding-left:10px}
-.lend-wide td:last-child:not(.num){overflow-wrap:anywhere}
-.lend-long .table .num{white-space:normal;overflow-wrap:anywhere}
+.lend-long .table .num{white-space:normal}
 @media(min-width:640px){.lend-list p:last-child{margin-left:auto}}
 @media(max-width:639px){
 .table td:empty{display:none}
@@ -426,7 +430,7 @@ html:has(.bar){scroll-padding-top:110px}
 .fund-bar .held{background:var(--edge)}
 @media(forced-colors:active){.fund-bar i{forced-color-adjust:none}}
 .ops-check td{font-weight:600}
-.ops-wide :is(td,p){overflow-wrap:anywhere}
+.ops-wide p{overflow-wrap:anywhere}
 .ops-wide .num{white-space:nowrap}
 .ops-mid .table :is(th,td){vertical-align:middle;align-items:center}
 .ops-mid td::before{flex:none}
@@ -444,7 +448,7 @@ html:has(.bar){scroll-padding-top:110px}
 .ops-check .table th{font-weight:400;padding:0}
 .ops-check .table td::before{content:none}
 }
-.ops-check td.num{overflow-wrap:anywhere;white-space:normal}
+.ops-check td.num{white-space:normal}
 .reading{max-width:1180px;margin:auto;padding:0 20px 56px}
 .reader{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
 .reader .btn{margin-left:auto}
@@ -489,7 +493,7 @@ html:has(.bar){scroll-padding-top:110px}
 .routes-back,.routes-claim{font-weight:600;color:var(--pine)}
 .routes-claim{font-size:20px}
 .routes-prose .table{table-layout:fixed}
-.routes-prose .table th:first-child{width:14%;font-weight:600}
+.routes-prose .table th:first-child{width:18%;font-weight:600}
 .routes-prose td p+p,.routes-flow p{margin-top:8px}
 .routes-prose .tag{margin-right:4px}
 @media(max-width:639px){
@@ -531,13 +535,13 @@ html:has(.bar){scroll-padding-top:110px}
 .tour .btn[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--deep)}
 .tour-pick,.tour-tools,.tour-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .tour-nav{gap:12px 20px;margin-top:20px}
-.tour-view{--h:min(100vw,42dvh);position:relative;height:var(--h);overflow:hidden;touch-action:pan-y pinch-zoom;background:#00130d}
-.tour-view:focus-visible{outline-offset:-4px}
+.tour-view{--h:min(100vw,42dvh);position:relative;height:var(--h);overflow:hidden;background:#00130d}
+.tour-view:focus-visible canvas{outline:3px solid var(--leaf);outline-offset:-4px}
 .tour-pic{position:absolute;left:50%;top:50%;width:min(100%,var(--h));transform:translate(-50%,-50%) scale(var(--z,1));transform-origin:var(--x,50%) var(--y,50%);transition:transform .4s}
 .tour-pic::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),#0000 calc(var(--s)*.75),#00130dbd calc(var(--s)*1.5))}
 [data-at=all] .tour-pic::after{display:none}
-[data-at=missed] .tour-pic::before{content:'';position:absolute;z-index:1;left:76.5%;top:71%;width:10%;aspect-ratio:1;border-radius:50%;background:linear-gradient(45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/54% 54% no-repeat,linear-gradient(-45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/54% 54% no-repeat,#c4452c}
-[data-at="0"]{--x:25%;--y:16%;--s:17%}[data-at="1"]{--x:80%;--y:28%;--s:19%}[data-at="2"]{--x:39%;--y:50%;--s:31%}[data-at="3"],[data-at=missed]{--x:78%;--y:74%;--s:20%}
+[data-missed] .tour-pic::before{content:'';position:absolute;left:76.5%;top:71%;width:10%;aspect-ratio:1;border-radius:50%;background:linear-gradient(45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/54% 54% no-repeat,linear-gradient(-45deg,#0000 44%,#fff 44% 56%,#0000 56%) 50%/54% 54% no-repeat,#c4452c}
+[data-at="0"]{--x:25%;--y:16%;--s:17%}[data-at="1"]{--x:80%;--y:28%;--s:19%}[data-at="2"]{--x:39%;--y:50%;--s:31%}[data-at="3"]{--x:78%;--y:74%;--s:20%}
 .tour-view canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;touch-action:pan-y pinch-zoom}
 [data-mode=live] canvas{opacity:1}[data-mode=live] .tour-pic{display:none}
 .tour-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;padding:16px 0 26px}
@@ -550,12 +554,15 @@ html:has(.tour){scroll-padding-top:44dvh}
 .tour-view{order:1;margin:22px -20px 0;z-index:1;flex:none}.tour-bar{order:2}#tour-steps{order:3}
 .tour-stops{margin:0}
 }
-@media(max-width:999px) and (min-height:640px){.tour-view{position:sticky;top:0}}
+@media(max-width:999px) and (min-height:501px){.tour-view{position:sticky;top:0}}
+@media(max-width:999px){.full{scroll-padding-top:60dvh}}
 @media(max-width:999px) and (max-height:500px) and (min-width:600px){
+html:has(.tour),.full{scroll-padding-top:12px}
 .tour main{display:grid;grid-template:auto 1fr/1fr 1fr;gap:0 20px;align-items:start}
-.tour-stage{display:block;grid-area:1/2/3/3;position:sticky;top:0}.tour-side,#tour-steps{grid-column:1}
+.tour-stage{display:block;grid-area:1/2/3/3;position:sticky;top:0;max-height:100dvh;overflow:auto}.tour-side,#tour-steps{grid-column:1}
 .tour-view,.full .tour-view{--h:calc(100dvh - 126px);margin:0}
-.tour-tools .btn{padding-inline:8px}
+.tour-tools{flex-wrap:nowrap;gap:4px}.tour-tools .btn{padding-inline:8px;white-space:nowrap}
+#tour-keys{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 @media(min-width:1000px){
 .tour{padding-inline:clamp(32px,4.2vw,70px)}
@@ -617,7 +624,7 @@ html:has(.tour){scroll-padding-top:44dvh}
   <p class="land-lead">Check six sample months of receipts. See what was excluded and ask the owner about the cost of the order before setting terms.</p>
   <div class="row"><button type="button" class="btn " data-act="lenderexample" ><span>View lender example</span><svg class="ico" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button><a class="link" href="#/library/lab">Evidence guide<svg class="ico" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div></div>
   <section class="card "><p class="eyebrow"><span>Sample figures</span><i aria-hidden="true">/</i><span>Unverified</span></p><p class="figure">₦5,150,000</p><p>Median adjusted monthly receipts</p><div class="bars" role="img" aria-label="Adjusted receipts by month. Jul ₦4,800,000, Aug ₦5,100,000, Sep ₦5,000,000, Oct ₦5,300,000, Nov ₦5,200,000, Dec ₦5,600,000."><div><i style="height:101px"><b>4.8m</b></i><span>Jul</span></div><div><i style="height:107px"><b>5.1m</b></i><span>Aug</span></div><div><i style="height:105px"><b>5.0m</b></i><span>Sep</span></div><div><i style="height:112px"><b>5.3m</b></i><span>Oct</span></div><div><i style="height:110px"><b>5.2m</b></i><span>Nov</span></div><div><i style="height:118px"><b>5.6m</b></i><span>Dec</span></div></div><details ><summary>See what was excluded<svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></summary><div class="inner"><p>Transfers, duplicates, reversals and loan proceeds are excluded.</p><table class="table"><caption class="sr">Sample receipts by month</caption><thead><tr><th scope="col">Month</th><th scope="col" class="num">All receipts</th><th scope="col" class="num">Excluded</th><th scope="col" class="num">Adjusted</th></tr></thead><tbody><tr><th scope="row">Jul</th><td class="num" data-label="All receipts">₦5,300,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦4,800,000</td></tr><tr><th scope="row">Aug</th><td class="num" data-label="All receipts">₦5,600,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,100,000</td></tr><tr><th scope="row">Sep</th><td class="num" data-label="All receipts">₦5,500,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,000,000</td></tr><tr><th scope="row">Oct</th><td class="num" data-label="All receipts">₦5,800,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,300,000</td></tr><tr><th scope="row">Nov</th><td class="num" data-label="All receipts">₦5,700,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,200,000</td></tr><tr><th scope="row">Dec</th><td class="num" data-label="All receipts">₦6,100,000</td><td class="num" data-label="Excluded">₦500,000</td><td class="num" data-label="Adjusted">₦5,600,000</td></tr></tbody></table></div></details></section></section>
-<section id="faqs" class="stack land-part"><h2>Before you try Valo</h2><dl class="land-faqs"><div><dt>Can I borrow here?</dt><dd>No. These loans are fictional. No money moves.</dd></div><div><dt>Who decides?</dt><dd>A sample lender reviews the order. AI cannot approve an application.</dd></div><div><dt>Do I need a wallet?</dt><dd>No. You can check a sample receipt separately, without connecting a wallet.</dd></div><div><dt>What will you ask me for?</dt><dd>Nothing personal. You pick a sample shop and can change its sample figures.</dd></div><div><dt>Is anything saved?</dt><dd>Only in this tab, unless you ask the demo to remember it. <a href="#/data">See what is stored</a>.</dd></div></dl></section></div></main>
+<section id="faqs" class="stack land-part"><h2>Before you try Valo</h2><dl class="land-faqs"><div><dt>Can I borrow here?</dt><dd>No. These loans are fictional. No money moves.</dd></div><div><dt>Who decides?</dt><dd>A sample lender reviews the order. AI cannot approve an application.</dd></div><div><dt>Do I need a wallet?</dt><dd>No. You can check a sample receipt separately, without connecting a wallet.</dd></div><div><dt>What will you ask me for?</dt><dd>Nothing personal. You pick a sample shop and a sample statement, then try invented figures for the order.</dd></div><div><dt>Is anything saved?</dt><dd>Only in this tab, unless you ask the demo to remember it. <a href="#/data">See what is stored</a>.</dd></div></dl></section></div></main>
 <footer class="land-foot"><div class="land-in"><a class="home" href="#/" aria-label="Valo home"><span class="brand"><svg viewBox="0 0 122 34" width="122" height="34" role="img" aria-label="Valo"><path class="v1" d="M0 3h9l13 27h-9Z"/><path class="v2" d="M25 3h10L22 30h-9Z"/><path class="v3" d="m13 30 4.55-9.48L22 30Z"/><path class="vw" transform="translate(42 5) scale(.0365)" d="M274 700 17 0H146L347 577L551 0H678L420 700ZM890 712Q828 712 787 691Q746 670 726 635Q706 600 706 559Q706 511 730 476Q755 441 803 422Q851 402 921 402H1048Q1048 362 1037 336Q1026 309 1003 296Q980 283 944 283Q903 283 874 302Q845 320 838 358H720Q726 304 756 266Q786 227 836 206Q885 184 944 184Q1015 184 1065 208Q1115 233 1142 278Q1168 324 1168 388V700H1066L1054 619Q1044 639 1028 656Q1013 673 993 686Q973 698 948 705Q922 712 890 712ZM917 617Q946 617 968 606Q991 596 1008 576Q1024 557 1033 533Q1042 509 1045 482V480H934Q899 480 876 488Q853 497 843 513Q833 529 833 550Q833 571 843 586Q853 601 872 609Q891 617 917 617ZM1288 700V-20H1408V700ZM1769 712Q1697 712 1640 678Q1582 645 1550 586Q1517 526 1517 449Q1517 370 1550 310Q1583 251 1640 218Q1698 184 1770 184Q1842 184 1900 218Q1957 251 1990 310Q2022 369 2022 448Q2022 527 1989 586Q1956 645 1898 678Q1841 712 1769 712ZM1769 609Q1805 609 1834 591Q1864 573 1882 537Q1900 501 1900 448Q1900 395 1882 360Q1865 324 1836 306Q1806 288 1770 288Q1735 288 1705 306Q1675 324 1657 360Q1639 395 1639 448Q1639 501 1657 537Q1675 573 1704 591Q1734 609 1769 609Z"/></svg></span></a><nav aria-label="About this demo"><a href="#/limits">Demo limits</a><a href="#/data">Local data</a><a href="#/accessibility">Accessibility</a><a href="#/clear">Clear demo</a><a href="https://github.com/obeidpeter/valo-sme-lending" target="_blank" rel="noopener">Source<svg class="ico" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="sr"> on GitHub, opens in a new tab</span></a><button type="button" class="link" data-act="try">Try the demo<svg class="ico" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button></nav></div></footer></div></div>
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div class="toast" id="message" role="status" aria-live="polite"></div>
@@ -654,6 +661,7 @@ if(!ok) throw Object.assign(new Error(msg),{status})
 function requireRole(ok){check(ok,'Permission denied',403)}
 function line(s,n=120){
 check(typeof s==='string'&&s.trim().length>1&&s.length<=n&&!/[<>\x00-\x1f]/.test(s),'Enter a short, plain-text description.')
+check(!/\S@\S|\d{10}|(\d[ -]?){11}/.test(s),'Use invented details only. Leave out email addresses and long numbers.')
 return s.trim()
 }
 function positive(i,limit,label='amount'){
@@ -672,7 +680,6 @@ let inflow=median(sales),outflow=median(rows.map(r=>r[5])),debt=Math.max(...rows
 let stressed=floor(inflow*(100-shock)),stress=stressed-outflow*100-debt*100
 let cap=Math.max(0,floor(stress*2/3))
 let max=floor(cap*3/109)*100
-if(max&&Math.round((max+100)*109/300)<=cap)max+=100
 return {sales,inflow,outflow,debt,shock,stressed,stress,cap,max:Math.min(1000000000,max)}
 }
 function readStatement(text) {
@@ -681,22 +688,27 @@ const names=['Gross credits','Transfers','Duplicates','Reversals','Loan proceeds
 const say=(line,month,problem,fix)=>{errors.push({line,month,problem,fix})}
 if(lines.length>40){say(1,'Statement','Found '+lines.length+' rows.','Keep six rows, one for each month from Jul to Dec.');return {rows:null,errors}}
 const word=x=>(x?.trim().replace(/^["']/,'').match(/^[a-z]+/i)?.[0]||'').slice(0,3).toLowerCase(),is=(x,m)=>word(x)===m?.toLowerCase()
-let at=0 // The month expected next. A heading or a stray empty line does not move it.
+let at=0 // The month expected next. A heading, a stray empty line or an extra row does not move it.
+const seen=new Set()
 lines.forEach((full,i)=>{
 const raw=full.trim(),n=i+1,month=months[at],after=lines.slice(i+1)
 if(!raw&&(at>5||is(after.find(x=>x.trim()),month)))return say(n,'Empty line','This line has no figures.','Delete it.')
 if(raw&&!at&&!/\d/.test(raw)&&after.some(x=>is(x,month)))return say(n,'Heading','This line has no figures.','Delete it.')
+const mine=months.findIndex(m=>is(raw,m)),found='“'+raw.split(',')[0].trim().slice(0,12)+'”'
+if(seen.has(mine))return say(n,months[mine],'This month is listed twice.','Keep one row for '+months[mine]+' and delete the other.')
+if(raw&&mine<0&&at<6&&after.some(x=>is(x,month)))return say(n,'Extra',found+' is not one of the six months.','Delete this row.')
 if(at>5)return say(n,'Extra','Only six months are used.','Remove this row.')
 if(!raw){at++;return say(n,month,'This row is empty.','Add '+month+' followed by 7 amounts.')}
 const next=months.findIndex(m=>is(raw,m))
 if(next>at&&!after.some(x=>is(x,month)||is(x,months[next])))while(at<next){say(n,months[at],'This month is missing.','Add '+months[at]+' followed by 7 amounts, above row '+n+'.');at++}
 const name=months[at++],[mo,...cells]=raw.split(',').map(x=>x.trim())
+if(is(raw,name))seen.add(mine)
 if(!is(raw,name))return say(n,name,'Expected '+name+' but found “'+mo.slice(0,12)+'”.','Keep the months in order from Jul to Dec.')
 if(/[\t;"']/.test(raw))return say(n,name,'The amounts are not separated by commas alone.','Put one comma between amounts and remove any tabs, semicolons or quote marks.')
 if(mo!==name)return say(n,name,'Expected '+name+' but found “'+mo.slice(0,12)+'”.','Write the month as '+name+', followed by a comma.')
 if(cells.length!==7)return say(n,name,'Found '+cells.length+' amounts. Each month needs 7 amounts.',cells.length>7?'Remove extra amounts, commas inside a figure and any comma at the end.':'Use 0 where there is nothing to record.')
 const wrong=cells.findIndex(x=>!/^\d+$/.test(x))
-if(wrong>=0)return cells[wrong]?say(n,name,names[wrong]+' is not a whole naira amount.','Remove signs, letters, spaces and decimals.'):say(n,name,names[wrong]+' has no amount.','Enter 0 if there is nothing to record.')
+if(wrong>=0)return cells[wrong]?say(n,name,names[wrong]+' is not a whole naira amount.',/[a-z]/i.test(cells[wrong])?'Write the full amount in figures, such as 5700000.':'Remove signs, spaces and decimals.'):say(n,name,names[wrong]+' has no amount.','Enter 0 if there is nothing to record.')
 const row=cells.map(Number),big=row.findIndex(v=>v>1e9)
 if(big>=0)return say(n,name,names[big]+' is above 1 billion.','Enter naira, not kobo.')
 if(row[1]+row[2]+row[3]+row[4]>row[0])return say(n,name,'Excluded receipts are larger than gross credits.','Check that no receipt is excluded twice.')
@@ -758,10 +770,14 @@ const held=Object.keys(a.offers).filter(k=>off.includes(k))
 const declined=Object.keys(a.declines),waiting=asked.filter(k=>!off.includes(k)&&!a.offers[k]&&!a.declines[k])
 const stopped=asked.filter(k=>off.includes(k)&&!a.declines[k]) // paused before or after quoting
 const [x,y]=live
-const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':waiting.length&&!held.length?'waiting':stopped.length?'paused':'declined'
+const state=a.chosen?'chosen':a.status==='Verification'?'verification':live.length>1?(x[1].total===y[1].total?'tie':'two'):live.length?'one':waiting.length?'waiting':stopped.length?'paused':'declined'
 return {state,live,held,stopped,waiting,declined,lowest:state==='two'?x[0]:null,saving:state==='two'?y[1].total-x[1].total:0}
 }
 function turn(s,actor) {
+const who=mover(s,actor)
+return who==='sme'&&s.paused.includes('sme')?'ops':who // Only Operations can restore a paused owner.
+}
+function mover(s,actor) {
 const a=s.case,off=k=>s.paused.includes(k)
 if(!a||banks.includes(actor)&&!s.selected.includes(actor))return 'sme'
 if(a.status==='Verification')return 'ops'
@@ -853,7 +869,8 @@ s.case={amount:d.amount,purpose:line(d.purpose),status:'Verification',order:d.sa
 event='Application submitted';break
 case 'estimate':
 requireRole(sme&&a&&!a.funded)
-a.order=order(d);a.inputs++;event='Order estimate updated';break
+{const o=order(d);check(Object.keys(o).some(k=>o[k]!==a.order?.[k]),'These figures are already saved.');a.order=o}
+a.inputs++;event='Order estimate updated';break
 case 'withdraw':
 requireRole(sme&&a&&!a.chosen)
 s.selected=[];s.case=null;event='Application withdrawn and sharing stopped';break
@@ -863,7 +880,7 @@ check(d.verified===true,'Review the simulated business file first.')
 a.status='Review';event='Business verified for demo';break
 case 'return':
 requireRole(op&&a?.status==='Verification')
-{const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';note(t,'Returned with a reason')}
+{const t=open('return','Verification review');t.answer=line(d.reason);t.status='Resolved';t.outcome='returned';t.file={amount:a.amount,purpose:a.purpose,...a.order,selected:s.selected};note(t,'Returned with a reason')}
 s.case=null;event='Application returned for correction';break
 case 'request':
 requireRole(review&&!a.declines[actor]&&!a.offers[actor])
@@ -1025,7 +1042,7 @@ if(actor==='fund') {
 if(!s.case?.chosen)v.stats.status='Undeployed'
 return {...v,turn:turn(s,actor)}
 }
-if(actor==='ops')return {...structuredClone(s),...v}
+if(actor==='ops')return {...structuredClone(s),...v,tickets:s.tickets.map(({file,...t})=>structuredClone(t))}
 for(const k of ['commitment','available','reserved'])delete v.stats[k]
 if(actor==='sme') {
 let copy=structuredClone(s)
@@ -1064,7 +1081,7 @@ const c=choices(view),asked=Object.keys(a.requests).filter(k=>!view.unavailable.
 if(asked.length)return act('question','You',name(asked[0])+' needs more detail','Answer the question so the lender can finish the review.','loan','Answer the question')
 if(c.state==='declined')return act('declined','You','No offers this time',(c.declined.length>1?'Both reasons are on file. Check them':'The reason is on file. Check it')+', then change the order or withdraw it.','loan','Review the reasons')
 if(c.state==='paused')return wait('paused-offer','Operations',c.held.length?'Your quotes are on hold':'Your request is on hold',names(c.stopped)+' cannot act while access is paused. Operations can restore it.')
-if(c.state==='waiting')return wait('waiting',names(c.waiting),'Waiting for a quote',names(c.waiting)+(c.waiting.length>1?' have':' has')+' your file and can reply with terms, a question or a decline.')
+if(c.state==='waiting')return wait('waiting',names(c.waiting),'Waiting for a quote',names(c.waiting)+(c.waiting.length>1?' have':' has')+' your file and can reply with terms, a question or a decline.'+(c.held.length?' '+names(c.held)+' is paused, so that quote is on hold.':''))
 if(c.state==='two')return act('offers','You','Which offer suits this order?','Two illustrative quotes are ready. Check the order’s profit before you choose.','loan','Review both offers')
 if(c.state==='tie')return act('offers','You','Two quotes cost the same','The totals match. Compare the dates and the lenders’ terms.','loan','Review both offers')
 return act('offers','You','One quote to consider','Check whether this order pays for it. You can also wait or withdraw.','loan','Review the offer')
@@ -1092,7 +1109,7 @@ if(a.declines[r])return wait('declined','No one','You declined this order','The 
 if(a.requests[r])return wait('question','The owner','Waiting for the buyer’s answer','You asked: '+a.requests[r])
 if(a.offers[r]){
 const seen=Math.max(0,...a.reviews.map(x=>x.inputs))
-if(seen<a.inputs)return act('changed','You','The buyer changed the order','Your quote used earlier inputs. Check the new figures and revise if needed.','evidence','Review the change')
+if(seen&&seen<a.inputs)return act('changed','You','The buyer changed the order','Your quote used earlier inputs. Check the new figures and revise if needed.','evidence','Review the change')
 return wait('offers','The owner','Waiting for the buyer','Your quote is live. You can still revise or withdraw it under My offers.')
 }
 return act('review','You','One application needs review','The cash-flow rule is a guide. Check the evidence before you set terms.','evidence','Review evidence')
@@ -1127,10 +1144,11 @@ const quiet='Nothing needs attention'
 if(!a.funded&&!a.chosen&&!due.length)return wait('declined','The owner','Nothing needs attention','Every lender declined. The owner decides what happens next.')
 if(a.chosen&&!a.funded)return wait('release',name(a.chosen),quiet,'The chosen lender has not released the sample funds yet.')
 if(!a.funded){
+const held=due.filter(k=>view.paused.includes(k)),hold=held.length?' '+names(held)+' is paused, so its reply is on hold.':''
 const on=due.filter(k=>!view.paused.includes(k)),asks=on.filter(k=>a.requests[k]),quoted=on.filter(k=>a.offers[k])
-return asks.length?wait('offers','The owner',quiet,names(asks)+' asked the owner a question.')
-:quoted.length?wait('offers','The owner',quiet,'The owner has '+(quoted.length>1?'two quotes':'a quote')+' to consider.')
-:wait('offers',names(on),quiet,names(on)+(on.length>1?' have':' has')+' the file and can quote, ask or decline.')
+return asks.length?wait('offers','The owner',quiet,names(asks)+' asked the owner a question.'+hold)
+:quoted.length?wait('offers','The owner',quiet,'The owner has '+(quoted.length>1?'two quotes':'a quote')+' to consider.'+hold)
+:wait('offers',names(on),quiet,names(on)+(on.length>1?' have':' has')+' the file and can quote, ask or decline.'+hold)
 }
 if(!m.outstanding)return wait('settled','No one','Nothing needs attention','The loan is repaid and the journal balances.')
 if(a.written)return wait('written','The owner',quiet,'The loss is booked. The claim stays open until the buyer pays.')
@@ -1151,7 +1169,10 @@ const stop=(message,code)=>Object.assign(Error(message),{code})
 const blank=()=>({format:3,slots:{}})
 const usable=s=>{
 try{
-if(!s.rev||!['paused','tickets','audit','journal','rows'].every(k=>Array.isArray(s.full[k])))return false
+const f=s.full,a=f.case,whole=(...x)=>x.every(Number.isSafeInteger)
+if(!s.rev||!whole(f.day,f.version)||!['paused','tickets','audit','journal','rows','selected'].every(k=>Array.isArray(f[k]))||!f.audit.every(x=>Object.hasOwn(users,x.actor)))return false
+if(/[<>]/.test(JSON.stringify(s)))return false // No form accepts these signs.
+if(a&&!(whole(a.amount,a.inputs,a.paid)&&(!a.order||whole(a.order.sales,a.order.costs,a.order.saleDay))&&Object.values(a.offers).every(o=>whole(o.amount,o.bps,o.total,o.day))&&(!a.chosen||a.offers[a.chosen])))return false
 summary(s.full);for(const role of Object.keys(users))next(project(s.full,role))
 return true
 }catch{return false}
@@ -1188,7 +1209,11 @@ get status(){return blocked?'blocked':keep?'saved':'tab'},
 get stale(){return stale},
 get remembered(){return keep},
 list:()=>rows(doc),
-all(){const own=rows(doc);return [...own,...rows(load(local)||blank()).filter(x=>!own.some(o=>o.id===x.id&&o.rev===x.rev)).map(x=>({...x,device:true}))]},
+all(){
+const own=rows(doc),mine=x=>own.some(o=>o.id===x.id&&o.rev===x.rev),saved=rows(load(local)||blank()).map(x=>mine(x)?x:{...x,device:true})
+return keep?saved:[...own,...saved.filter(x=>x.device)]
+},
+latest:id=>load(local)?.slots[id]?.full,
 has:id=>Object.hasOwn(doc.slots,id),
 read:id=>slot(id).full,
 profile:id=>slot(id).profile,
@@ -1225,7 +1250,7 @@ return stale
 },
 reload(){
 stale=false
-if(keep){const disk=load(local);doc=disk||blank();keep=!!disk}
+if(keep||!Object.keys(doc.slots).length){const disk=load(local);doc=disk||blank();keep=!!disk}
 return doc
 },
 remember(on){
@@ -1270,6 +1295,9 @@ const kobo=x=>Math.round(Number(String(x).replace(/[₦,\s]/g,''))*100)
 const art=name=>globalThis.VALO_ART?.[name]||'assets/'+name+'.avif'
 const pct=(x,n=2)=>(x*100).toFixed(n)+'%'
 const date=calendar
+const naira=/^\s*₦?[\d,\s]*\d(\.\d{1,2})?\s*$/
+const typed=x=>`<span class="typed">${esc(x)}</span>`
+const oneLine=x=>String(x??'').replace(/\s+/g,' ').trim()
 const ticketNo=t=>'Ticket '+String(t.no).padStart(3,'0')
 const simulation='Simulation only · No money moves'
 const icons={
@@ -1313,7 +1341,7 @@ const c=assess(rows),max=Math.max(...c.sales,1)
 return `<div class="bars" role="img" aria-label="Adjusted receipts by month. ${c.sales.map((v,i)=>months[i]+' '+ng(v*100)).join(', ')}.">${c.sales.map((v,i)=>`<div><i style="height:${Math.max(26,Math.round(118*v/max))}px"><b>${(v/1e6).toFixed(1)}m</b></i><span>${months[i]}</span></div>`).join('')}</div>`
 }
 const crumbs=(...parts)=>`<p class="crumbs">${parts.filter(Boolean).map(p=>`<span>${p}</span>`).join('<i aria-hidden="true">·</i>')}</p>`
-return {esc,ng,kobo,art,pct,date,ticketNo,simulation,ico,logo,btn,goto,link,act,eyebrow,tag,card,pair,pairs,facts,notice,details,table,field,money,area,select,tick,form,lender,bars,crumbs}
+return {esc,ng,kobo,art,pct,date,naira,typed,oneLine,ticketNo,simulation,ico,logo,btn,goto,link,act,eyebrow,tag,card,pair,pairs,facts,notice,details,table,field,money,area,select,tick,form,lender,bars,crumbs}
 })();
 const $ui_app_mjs=(()=>{
 const {users}=$engine_mjs;
@@ -1330,7 +1358,7 @@ const pages={sme:{},cedar:{},grove:{},fund:{},ops:{},common:{}},views={},actions
 const $=s=>document.querySelector(s)
 let busy=false,timer,opener=null,shown='',pending=null,seen=null,press={},drawn={}
 const app={
-edition:'demo',host:null,state:{actor:null},route:{view:'home',page:'',arg:''},cache:{},stale:false,saving:'',
+edition:'demo',host:null,state:{actor:null},route:{view:'home',page:'',arg:''},cache:{},stale:false,saving:'',told:'',
 use(m){
 const add=(to,from,kind)=>{for(const [k,v] of Object.entries(from||{})){if(to[k])throw Error('Duplicate '+kind+' '+k);to[k]=v}}
 for(const [r,set] of Object.entries(m.pages||{}))for(const role of r==='lender'?['cedar','grove']:[r])add(pages[role],set,'page '+role)
@@ -1351,7 +1379,8 @@ if(app.stale)throw Object.assign(Error('This example changed. Reload to see the 
 const body=JSON.stringify([data,app.state.version,as])
 if(pending?.body!==body)pending={body,id:newId()}
 app.state=await app.host.act(data,{as,id:pending.id,version:app.state.version})
-pending=null;app.close(false);app.say(note)
+pending=null;app.close(false);app.say(app.state.since?'Your request was already recorded. The case has changed since.':note)
+drawn={at:performance.now(),x:press.x,y:press.y,all:true}
 if(go)app.go('app/'+go);else await app.render()
 },
 async need(names){for(const n of names||[])if(!app.cache[n]){const file=await app.host.data(n);app.cache[n]=file}},
@@ -1361,8 +1390,13 @@ const box=$('#message');clearTimeout(timer);box.textContent=text;box.classList.a
 timer=setTimeout(()=>{box.classList.remove('on');box.textContent=''},5000)
 },
 fail(e,form=null){
-if(e.code==='conflict'&&app.route.view!=='app'){app.store?.reload();app.stale=false;app.close(false);app.render();return app.say('This example changed in another tab. Nothing was replaced. Open it again to see the latest decision.')}
-if(e.code==='conflict'){app.stale=true;app.close(false);(app.host.check||app.render)();return}
+if(e.code==='conflict'&&app.route.view!=='app'){app.store?.reload();app.close(false);app.render();return app.say('This example changed in another tab. Nothing was replaced. Open it again to see the latest decision.')}
+if(e.code==='conflict'){
+app.stale=true
+const box=form?.closest('dialog[open]')&&[...form.querySelectorAll('textarea')].some(x=>x.value!==x.defaultValue)&&$('#modal .error')
+if(!box){app.close(false);(app.host.check||app.render)();return}
+app.render();e=Error('The case changed, so this was not sent. Copy your words, close this window and reload the page.')
+}
 const scope=form?.isConnected&&!form.closest('dialog:not([open])')?form:$('#modal').open?$('#modal'):$('#root')
 for(const x of scope.querySelectorAll('[aria-invalid=true]'))settle(x)
 const input=e.field&&scope.querySelector(`[name="${e.field}"]`)
@@ -1385,7 +1419,7 @@ if(!d.open)d.showModal()
 d.querySelector('h2').focus()
 },
 close(back=true){const d=$('#modal');if(d.open){d.close();if(back&&!$('#root').contains(document.activeElement))find(opener)?.focus()}},
-async render({moved=false}={}){
+async render({moved=false,keep=false}={}){
 if(app.role!==seen){seen=app.role;for(const f of leave)f()}
 const root=$('#root'),r=app.route
 let html,title
@@ -1400,8 +1434,10 @@ await app.need(fn.needs);const v=fn(r.arg);html=v.html;title=v.title
 if(r!==app.route)return // The visitor opened another page while the data was loading.
 const from=mark(document.activeElement),here=r.view+'/'+r.page+'/'+r.arg
 moved=moved||(shown&&shown!==here);shown=here
+const kept=(app.stale||keep)&&!moved?typed(root):null
 root.innerHTML=html;document.title=(title?title.replace(/<[^>]+>/g,'')+' · ':'')+'Valo demo'
 document.documentElement.classList.remove('booting')
+if(kept)retype(root,kept)
 if(app.stale&&r.view==='app')for(const x of root.querySelectorAll('main form :is(button,input,select,textarea)'))x.disabled=true
 for(const f of after)f(r)
 if(r.anchor)return anchor(r)
@@ -1409,6 +1445,8 @@ if(moved){window.scrollTo(0,0);heading()?.focus({preventScroll:true})}
 else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus()}
 }
 }
+const typed=root=>[...root.querySelectorAll('main form [name]')].map(x=>({form:x.form.dataset.form,name:x.name,value:x.value,checked:x.checked,words:x.matches('textarea')&&x.value!==x.defaultValue}))
+const retype=(root,list)=>{for(const k of list){const x=root.querySelector(`main form[data-form="${CSS.escape(k.form||'')}"] [name="${CSS.escape(k.name)}"]`);if(x){if(x.type!=='radio'&&x.type!=='checkbox')x.value=k.value;else if(x.value===k.value)x.checked=k.checked}}}
 function settle(x){
 x.setAttribute('aria-invalid','false')
 const p=x.closest('.field,fieldset,.check')?.querySelector('.wrong');if(!p)return
@@ -1431,10 +1469,10 @@ return {key,fn:own[key]||pages.common[key]}
 }
 const who=()=>{
 const r=app.role,shop=app.state.org?.name
-return r==='sme'?['Owner','Ada'+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
+return r==='sme'?['Owner',(app.state.account?'Account '+esc(app.state.account):'Ada')+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
 }
 function banners(){
-return (app.stale?notice(`<b>${app.stale==='cleared'?'This example was cleared in another tab.':app.edition==='demo'?'This example changed in another tab.':'This case changed after you opened it.'}</b> This tab is read-only. ${app.stale==='cleared'?'Reload to start again.':'Reload to see the latest decision.'} ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
+return (app.told?notice(`<b>${app.told}</b>`,'bad','role="alert"'):'')+(app.stale?notice(`<b>${app.stale==='cleared'?'This example was cleared in another tab.':app.edition==='demo'?'This example changed in another tab.':'This case changed after you opened it.'}</b> This tab is read-only. ${app.stale==='cleared'?'Reload to start again.':'Reload to see the latest decision.'} ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
 +(app.saving==='blocked'?notice('<b>This browser blocked saving.</b> Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.','bad'):'')
 }
 function frame(page){
@@ -1474,7 +1512,7 @@ app.use({
 actions:{
 close:()=>app.close(),
 skip:()=>{const m=$('#root main');if(m){m.tabIndex=-1;m.focus();m.scrollIntoView()}},
-reload:async()=>{app.stale=false;app.state=await app.host.reload();app.cache={};app.say(app.role?'Showing the latest saved example':'This example is no longer saved on this device');await app.render({moved:true})},
+reload:async()=>{const words=typed($('#root')).filter(x=>x.words);app.stale=false;app.state=await app.host.reload();app.cache={};app.say(app.role?'Showing the latest saved example':'This example is no longer saved on this device');await app.render({moved:true});retype($('#root'),words)},
 menu:()=>app.popup('Menu',`<nav class="drawer" aria-label="Workspace">${menus[app.role].items.map(([k,l])=>`<a href="#/app/${k}" ${k===app.route.page?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button></div>`),
 help:()=>{
 const r=app.role==='grove'?'cedar':app.role,k=app.route.page
@@ -1491,7 +1529,7 @@ return view==='app'?{view,page,arg}:{view:view||'home',page:'',arg:page}
 async function start({edition,host,prerendered=false}){
 app.edition=edition;app.host=host
 document.addEventListener('click',ev=>{
-if(ev.clientX&&performance.now()-drawn.at<500&&Math.hypot(ev.clientX-drawn.x,ev.clientY-drawn.y)<12&&$('#modal').contains(ev.target)){ev.preventDefault();ev.stopImmediatePropagation();return}
+if(ev.clientX&&performance.now()-drawn.at<500&&Math.hypot(ev.clientX-drawn.x,ev.clientY-drawn.y)<12&&(drawn.all||$('#modal').contains(ev.target))){ev.preventDefault();ev.stopImmediatePropagation();return}
 press={x:ev.clientX,y:ev.clientY}
 },true)
 document.addEventListener('click',ev=>{
@@ -1513,15 +1551,18 @@ await forms[name](Object.fromEntries(new FormData(f)),rest.join(':'),f)
 },f)
 })
 for(const type of ['input','change'])document.addEventListener(type,ev=>{
-if(ev.target.matches('[aria-invalid=true]')&&ev.target.checkValidity())settle(ev.target)
+const bad=ev.target.matches('[aria-invalid=true]')?ev.target:ev.target.closest('fieldset')?.querySelector('[aria-invalid=true]')
+if(bad&&ev.target.checkValidity())settle(bad)
 const el=ev.target.closest('[data-input]');if(el)inputs[el.dataset.input]?.(el,ev)
 })
+const clear=()=>{const b=$('.bar');document.documentElement.style.scrollPaddingTop=b&&getComputedStyle(b).position==='sticky'?b.offsetHeight+12+'px':''}
+after.push(clear);addEventListener('resize',clear)
 $('#modal').addEventListener('cancel',ev=>{ev.preventDefault();app.close()})
 const route=async moved=>{
 await app.host.latest?.()
 app.route=read()
 if(app.route.view==='app'&&!app.role)app.route={view:edition==='demo'?'login':'home',page:'',arg:''}
-try{await app.render({moved})}catch(e){console.error(e);$('#root').innerHTML=`<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1><p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`}
+try{await app.render({moved})}catch(e){console.error(e);document.documentElement.classList.remove('booting');$('#root').innerHTML=`<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1><p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`}
 }
 addEventListener('hashchange',()=>{
 app.close(false)
@@ -1673,7 +1714,7 @@ actions:{
 'memo-start'(){const h=document.getElementById('memos');h.scrollIntoView();h.focus({preventScroll:true})},
 'memo-decide'(ref){
 const r=example(ref),d=decided.get(ref)
-const pick=(v,label)=>`<label class="check"><input type="radio" name="choice" value="${v}" required data-missing="Choose one." ${d&&d.count===(v==='count')?'checked':''}><span>${label}</span></label>`
+const pick=(v,label)=>`<label class="check"><input type="radio" name="choice" value="${v}" required aria-invalid="false" data-missing="Choose one." ${d&&d.count===(v==='count')?'checked':''}><span>${label}</span></label>`
 app.popup('Is '+ref+' a sale?',`<div class="stack">${pairs(pair('Memo','“'+r.memo+'”'),pair('Amount',ng(r.kobo)),pair('Suggestion',kinds[r.suggestion]),pair('Words it knew',r.known_tokens.join(', ')||'None'),pair('Words it ignored',ignored(r).join(', ')||'None'))}${r.flags.length?notice('This amount is over five times the usual recent amount. Check it, even if it is a sale.'):''}
 ${form('memo-record:'+ref,`<fieldset><legend>Your decision</legend>${pick('count','Count as sales')}${pick('exclude','Exclude')}</fieldset>${select('Your reason','reason',[['','Choose a reason'],...Object.entries(reasons)],d?.reason||'',{attrs:'required data-missing="Choose a reason."'})}`,'Record my decision')}</div>`)
 },
@@ -1964,7 +2005,7 @@ ${card(`${eyebrow('Sample figures','Unverified')}<p class="figure">${ng(receipts
 ['Can I borrow here?','No. These loans are fictional. No money moves.'],
 ['Who decides?','A sample lender reviews the order. AI cannot approve an application.'],
 ['Do I need a wallet?','No. You can check a sample receipt separately, without connecting a wallet.'],
-['What will you ask me for?','Nothing personal. You pick a sample shop and can change its sample figures.'],
+['What will you ask me for?','Nothing personal. You pick a sample shop and a sample statement, then try invented figures for the order.'],
 ['Is anything saved?','Only in this tab, unless you ask the demo to remember it. <a href="#/data">See what is stored</a>.']
 ])}</section></div>`)}
 function tab(k){
@@ -2059,6 +2100,7 @@ const b=(name,label,o)=>btn('access-'+name+':'+x.id,label,{...o,attrs:`aria-labe
 return row(x,`<div class="row">${b('resume','Resume',{icon:'arrow'})}${b('fresh','Start fresh',{kind:'light'})}</div>`)
 }
 function login(){
+if(!app.role&&!app.store.list().length)app.store.reload() // Another tab may have saved an example since this one opened.
 const [first,...more]=back()
 return screen('Log in to the demo','Choose a fictional profile. Use the sample code provided here. Never enter your own password or bank details.',
 (first?card(`<h2>Open your saved example</h2>${again(first)}${more.length?details('Other saved examples ('+more.length+')',more.map(again).join('')):''}${link('#/clear','Clear saved examples','')}`,'mint')+'<h3>Or choose a demo profile</h3>':'')
@@ -2206,7 +2248,7 @@ return {}
 const $ui_owner_mjs=(()=>{
 const {users,banks,months,sample,businesses,minAmount,assess,readStatement,receiptFor,terms,economics,timing,strain,allocate,choices}=$engine_mjs;
 const {app,nextCard}=$ui_app_mjs;
-const {esc,ng,kobo,pct,date,ticketNo,ico,card,table,facts,link,goto,btn,notice,pairs,pair,tag,details,field,money,area,select,tick,form,lender,bars}=$ui_kit_mjs;
+const {esc,ng,kobo,pct,date,ticketNo,ico,card,table,facts,link,goto,btn,notice,pairs,pair,tag,details,field,money,area,select,tick,form,lender,bars,naira,oneLine,typed:written}=$ui_kit_mjs;
 const $=s=>document.querySelector('#'+s)
 const set=(id,html)=>{$('own-'+id).innerHTML=html}
 const stack=(...x)=>`<div class="stack">${x.join('')}</div>`
@@ -2225,12 +2267,12 @@ const short=k=>users[k].name.split(' ')[0]
 const shortDay=d=>date(d).slice(0,-5)
 const late=n=>n+' day'+(n===1?'':'s')+' late'
 const exact=(...x)=>x.map(k=>ng(k,true))
-const typed=k=>ng(k).slice(1)
+const typed=k=>ng(k).slice(1) // An amount as it stands in a field
 const result=p=>p<0?ng(-p)+' loss':p?ng(p)+' profit':'Breaks even'
 const tone=p=>p<0?'loss':''
 const wrong=(message,at)=>{throw Object.assign(Error(message),{field:at})}
 const amount=(d,name)=>{
-if(!/^\s*₦?[\d,\s]*\d(\.\d{1,2})?\s*$/.test(d[name]))wrong('Enter an amount in naira, using numbers only.',name)
+if(!naira.test(d[name]))wrong('Enter an amount in naira, using numbers only.',name)
 const v=kobo(d[name]);if(!(v<=1e11))wrong('Enter ₦1,000,000,000 or less.',name)
 return v
 }
@@ -2276,9 +2318,9 @@ return c.lowest?[[users[x].name,'Lower total'],repay(t),`${ng(c.saving)} less th
 :[y?['Two quotes','Same total']:[users[x].name,'One quote'],repay(t)]
 }
 function news(){
-const t=app.state.tickets.at(-1)
-if(t?.kind==='return')return app.state.case?'':tell('Operations returned your last order.',esc(t.answer)+' Correct it, then share it again.','bad')
-return t&&/Answered|Resolved/.test(t.status)?tell(`${ticketNo(t)} is ${t.status.toLowerCase()}.`,`${outcomes[t.outcome||'answered']} <a href="#/app/support">Read the reply</a>`):''
+const t=app.state.tickets.findLast(t=>/Answered|Resolved/.test(t.status)&&(t.kind!=='return'||!app.state.case))
+if(t?.kind==='return')return tell('Operations returned your last order.',esc(t.answer)+' Correct it, then share it again.','bad')
+return t?tell(`${ticketNo(t)} is ${t.status.toLowerCase()}.`,`${outcomes[t.outcome||'answered']} <a href="#/app/support">Read the reply</a>`):''
 }
 function order(){
 const s=app.state,a=s.case,title=app.next.title,o=s.org
@@ -2313,7 +2355,7 @@ const [{day,gap}]=strain(app.state.rows,tested()[0],shock)
 return gap<0?tell(`${ng(-gap)} short on ${date(day)}`,'<br>The first payment is above the ceiling.','bad'):tell(ng(gap)+' inside the ceiling',`<br>The first payment on ${date(day)} fits.`,'good')
 }
 function blocked(){
-const c=assess(app.state.rows),need=minAmount*.545
+const c=assess(app.state.rows),need=minAmount*.545+1
 if(c.max>=minAmount)return ''
 const [what,size]=c.outflow>=c.debt?['Monthly costs',c.outflow]:['Existing debt payments',c.debt]
 return tell(`Your limit is ${ng(c.max)}. The smallest request is ${ng(minAmount)}.`,c.stressed<need?`Receipts matter most here. A typical month shows ${ng(c.inflow*100)}. Check gross credits and the amounts left out.`
@@ -2326,11 +2368,12 @@ return {title:'Business cash flow',sub:'Six months of invented figures. Nobody h
 stack(card(`<div class="between"><h2>Adjusted receipts by month</h2>${tag('Unverified','wait')}</div><div><p class="figure">${ng(assess(s.rows).inflow*100)}</p><p>Median adjusted receipts</p></div>${bars(s.rows)}`),
 box('What we left out',table('Receipts left out',['Left out','Why','Six months'],out.map((r,i)=>[...r,ng(total[i])]),{right:[2],foot:['Total','Not counted as sales',ng(total.reduce((a,b)=>a+b))]})+btn('ownMonths','See every month',{kind:'light small'}),'own-why')),
 stack(box('What if sales fall?',`<div class="chips" role="group" aria-label="Fall in sales">${[10,20].map(x=>chip('ownShock:'+x,x+'% fall',`aria-pressed="${x===shock}"`)).join('')}</div><div id="own-figures">${figures()}</div><div id="own-verdict" aria-live="polite">${verdict()}</div><p class="small">Only sales change in this test. Costs and existing debt stay the same.</p>`,'mint'),
-box('Is a figure wrong?',s.case?`<p>The statement is fixed once you share an order.</p>${to('support','Ask about a figure')}`:`<p>You can change the figures until you share an order.</p>${btn('ownEdit','Edit the statement',{kind:stop?'':'light'})}`))))}
+box('Is a figure wrong?',s.case?`<p>The statement is fixed once you share an order.</p>${to('support','Ask about a figure')}`:`<p>You can ${app.edition==='demo'?'use another sample statement':'change the figures'} until you share an order.</p>${btn('ownEdit',app.edition==='demo'?'Choose another sample':'Edit the statement',{kind:stop?'':'light'})}`))))}
 }
 const fixtures={
 slow:[()=>csv(sample.map(([g,...r])=>[g-900000,...r])),'A slower season is loaded. Save to use it.'],
-broken:[()=>csv(sample).replace('Sep,','Oct,').replace('5700000','5.7m'),'This copy has two mistakes. Press Save to see how to fix them.']
+tight:[()=>csv(sample.map(r=>[...r.slice(0,5),5100000,r[6]])),'These months leave nothing to repay with. Save to see what Valo says.'],
+broken:[()=>csv(sample).replace('Sep,','Oct,').replace('5700000','5.7m'),'This copy has two mistakes. Press Save to see what Valo reports.']
 }
 const csv=rows=>rows.map((r,i)=>[months[i],...r].join()).join('\n')
 function problems(list){
@@ -2345,9 +2388,9 @@ const s=app.state,c=assess(s.rows),stop=blocked()
 if(s.case)return blank('Your order is already open','Withdraw it first if you want to change it.','loan','See my order')
 if(!s.org)return blank('Add a sample shop first','An order needs a fictional shop.','profile','Add a sample shop')
 if(stop)return {title:'This statement cannot support a request',sub:'This is a rule applied to sample figures. It is not a lender’s decision.',body:stack(stop,box('How the limit was reached',sums(pair('Median adjusted receipts',ng(c.inflow*100)),steps(c),pair('Your limit',ng(c.max),'bad'))+open('cash','Check the statement')))}
-const o=last?.reg===s.org.reg&&last,sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
+const back=s.tickets.at(-1),o=last?.reg===s.org.reg&&last||back?.kind==='return'&&back.file&&{...noOrder,...back.file},sum=Math.min(o.amount||200000000,c.max),part=x=>Math.floor(sum*x/100)*100
 return {title:'Start your stock order',sub:esc(s.org.name)+' · Use invented figures only.',body:wide(card(form('ownApply',money('Order value','amount',typed(sum),{hint:`From ${ng(minAmount)} to ${ng(c.max)}. You borrow this amount.`})
-+field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{attrs:limit(120)})
++field('What will you buy?','purpose',o.purpose||businesses.find(b=>b.name===s.org.name)?.purpose||'Restock goods for retail orders',{hint:'Use invented details.',attrs:limit(120)})
 +orderFields(o||{sales:part(1.12),costs:part(.04),saleDay:45})
 +`<fieldset><legend>Who may see this order?</legend>${banks.map(k=>tick(users[k].name,k,{checked:!o||o.selected.includes(k),required:false})).join('')}</fieldset>`
 +tick('Share my sample shop, statement and order with the lenders I ticked. Operations checks them first.','consent'),'Share this order')),
@@ -2397,7 +2440,7 @@ function payments(){
 const s=app.state,a=s.case,m=s.stats,o=m.overdue,n=o.count
 if(!a?.funded)return blank('Payments','Payments appear here after a lender releases the sample funds.','order','Back to my order')
 const p=m.plan.find(p=>p.open),got=a.receipts||[],bank=users[a.chosen].name
-const receipts=got.length?sheet('Receipts',['Reference','Received','Amount','Interest','Principal'],got.map(r=>[`<span class="own-ref">${esc(r.ref)}</span>`,date(r.day),...exact(r.amount,r.interest,r.principal)])):''
+const receipts=got.length?sheet('Receipts',['Reference','Received','Amount','Interest','Principal'],got.map(r=>[written(r.ref),date(r.day),...exact(r.amount,r.interest,r.principal)])):''
 if(!p)return {title:app.next.title,sub:`You repaid ${ng(m.paid)} to ${bank}.`,body:stack(tell('Settled.','The balance is ₦0. Nothing more is due.','good'),receipts)}
 const [rows,words]=split(typed(p.open))
 return {title:n?app.next.title:'Payments',sub:`${bank} · Today is ${date(s.day)}. ${n?'The oldest payment is settled first.':'Nothing is overdue.'}`,body:stack(past(),m.disputes?tell('You have an open payment query.','The balance stays the same until Operations matches the payment. <a href="#/app/support">See the query</a>'):'',
@@ -2408,7 +2451,7 @@ const kinds={payment:'Payment query',decision:'Decision query',other:'General qu
 const outcomes={matched:'Your payment was found. Your balance already includes it.',unmatched:'Your payment was not matched as you reported it. The reply explains why.',answered:'Operations answered your question.',returned:'Operations returned your order.'}
 function ticket(t,i){
 const done=t.status==='Resolved',mine=t.kind!=='return',slow=t.due<app.state.day
-return card(`<div class="between"><h2>${ticketNo(t)} · ${kinds[t.kind]}</h2>${tag(t.status,/pen/.test(t.status)?'wait':'')}</div>${done?tell(outcomes[t.outcome],'<br>'+esc(t.answer),/un|ret/.test(t.outcome)?'':'good'):''}${mine?say('You asked:',esc(t.q)):''}${!done&&t.answer?say('Reply from Operations:',esc(t.answer)):''}${t.again?say('Why you reopened it:',esc(t.again)):''}
+return card(`<div class="between"><h2>${ticketNo(t)} · ${kinds[t.kind]}</h2>${tag(t.status,/pen/.test(t.status)?'wait':'')}</div>${done?tell(outcomes[t.outcome],'<br>'+esc(t.answer),/un|ret/.test(t.outcome)?'':'good'):''}${mine?say('You asked:',esc(t.q)):''}${[!done&&t.answer?say('Reply from Operations:',esc(t.answer)):'',t.again?say('Why you reopened it:',esc(t.again)):''][t.status==='Answered'?'reverse':'slice']().join('')}
 ${pairs(t.receipt&&pair('Receipt',esc(t.receipt.ref)+' · '+ng(t.receipt.amount)),mine&&pair('Case handler',t.owner||'Not assigned yet'),pair('Opened',date(t.day)),!/Answered|Resolved/.test(t.status)&&pair('Reply due',date(t.due)+(slow?' · late':''),slow?'bad':''))}
 ${details('Case history',`<ol class="own-log">${t.log.map(x=>`<li><span>${date(x.day)}</span> ${esc(x.event)}</li>`).join('')}</ol>`)}${done&&mine?btn('ownReopen:'+i,'Reopen this query',{kind:'light'}):''}`)
 }
@@ -2438,7 +2481,7 @@ ownMonths(){
 const {rows}=app.state,c=assess(rows),n=v=>v.toLocaleString('en-GB')
 app.popup('Every month',stack(table('Amounts in naira',['Month','Gross credits',...out.map(r=>r[0]),'Adjusted receipts'],rows.map((r,i)=>[months[i],...r.slice(0,5).map(n),n(c.sales[i])]),{show:true}),`<p class="small">The test uses the median month for costs, ${ng(c.outflow*100)}, and the highest month for debt, ${ng(c.debt*100)}.</p>`),{wide:true})
 },
-ownEdit:()=>app.popup('Edit the statement',stack('<p>These figures are invented and unverified. Do not paste a real statement.</p>',form('ownStatement',`<div id="own-rows" class="error" tabindex="-1" role="group" aria-label="Rows to fix" hidden></div>${area('Six months, July to December','csv',csv(app.state.rows),{rows:8,hint:'Month, gross credits, transfers, duplicates, reversals, loan proceeds, expenses, debt. Whole naira.'})}${app.edition==='demo'?`<div class="row">${btn('ownFixture:slow','Load a slower season',{kind:'light small'})}${btn('ownFixture:broken','Load one with mistakes',{kind:'light small'})}</div><p id="own-file" role="status"></p>`:'<div class="field"><label for="f-file">Or open a sample .csv file, up to 4 KB</label><input id="f-file" type="file" accept=".csv" data-input="ownFile"><p id="own-file" role="status"></p></div>'}`,'Save the statement',{extra:btn('ownSample','Restore the sample',{kind:'light'})})),{wide:true}),
+ownEdit:()=>app.popup(app.edition==='demo'?'Choose a sample statement':'Edit the statement',stack(`<p>These figures are invented and unverified. ${app.edition==='demo'?'The demo does not take your own.':'Do not paste a real statement.'}</p>`,form('ownStatement',`<div id="own-rows" class="error" tabindex="-1" role="group" aria-label="Rows to fix" hidden></div>${area('Six months, July to December','csv',csv(app.state.rows),{rows:8,attrs:app.edition==='demo'?'readonly':'',hint:'Month, gross credits, transfers, duplicates, reversals, loan proceeds, expenses, debt. Whole naira.'})}${app.edition==='demo'?`<div class="row">${btn('ownFixture:slow','Load a slower season',{kind:'light small'})}${btn('ownFixture:tight','Load months with nothing left',{kind:'light small'})}${btn('ownFixture:broken','Load one with mistakes',{kind:'light small'})}</div><p id="own-file" role="status"></p>`:'<div class="field"><label for="f-file">Or open a sample .csv file, up to 4 KB</label><input id="f-file" type="file" accept=".csv" data-input="ownFile"><p id="own-file" role="status"></p></div>'}`,'Save the statement',{extra:btn('ownSample','Restore the sample',{kind:'light'})})),{wide:true}),
 ownFixture(k){$('f-csv').value=fixtures[k][0]();problems([]);set('file',fixtures[k][1])},
 ownSample(){$('f-csv').value=csv(sample);problems([]);set('file','The sample is back. Save to use it.')},
 ownAmount(k){preview($('f-amount').value=typed(Number(k)))},
@@ -2448,7 +2491,7 @@ app.popup(`Review ${name}’s offer`,stack(revised(k,t),fullTerms(t),`<p class="
 form(`ownAccept:${k}:${t.revision}`,tick(`I have read the total, the charge and the three dates${lost?', and I understand the expected loss':''}.`),`Accept ${name}’s offer`)))
 },
 ownSure(k){const [title,text,label]=sure[k];app.popup(title,stack(`<p>${text}</p>`,form('ownSure:'+k,'',label,{kind:'danger',extra:btn('close','Keep it',{kind:'light'})})))},
-ownReopen:i=>app.popup('Reopen this query',form('ownReopen:'+i,area('Why is this not settled?','text','',{attrs:limit(240)}),'Reopen this query'))
+ownReopen:i=>app.popup('Reopen this query',form('ownReopen:'+i,area('Why is this not settled?','why','',{hint:'Up to 240 characters. Use invented details.',attrs:limit(240)}),'Reopen this query'))
 },
 forms:{
 ownShop:saveShop,
@@ -2460,10 +2503,13 @@ async ownApply(d){
 const {max}=assess(app.state.rows),sum=amount(d,'amount'),selected=banks.filter(k=>d[k])
 if(sum<minAmount||sum>max||sum%100)wrong(`Enter whole naira from ${ng(minAmount)} to ${ng(max)}.`,'amount')
 if(!selected.length)wrong('Tick at least one lender.','grove')
-await app.act({action:'apply',amount:sum,purpose:d.purpose,...estimate(d),selected,consent:!!d.consent},{note:'Order shared with Operations',go:'order'});last=null
+await app.act({action:'apply',amount:sum,purpose:oneLine(d.purpose),...estimate(d),selected,consent:!!d.consent},{note:'Order shared with Operations',go:'order'});last=null
 },
-ownEstimate:d=>app.act({action:'estimate',...estimate(d)},{note:'Your figures are saved'}),
-ownReply:(d,bank)=>app.act({action:'reply',bank,text:d['text-'+bank]},{note:'Answer sent to '+short(bank)}),
+ownEstimate(d){
+const x=estimate(d),old=app.state.case.order
+return old&&Object.keys(x).every(k=>x[k]===old[k])?app.say('These figures are already saved'):app.act({action:'estimate',...x},{note:'Your figures are saved'})
+},
+ownReply:(d,bank)=>app.act({action:'reply',bank,text:oneLine(d['text-'+bank])},{note:'Answer sent to '+short(bank)}),
 ownAccept(d,arg){const [bank,revision]=arg.split(':');return app.act({action:'accept',bank,revision:Number(revision),confirm:!!d.confirm},{note:short(bank)+'’s offer accepted',go:'loan'})},
 ownSure(_,k){
 const {org,case:a,selected}=app.state
@@ -2479,8 +2525,8 @@ if(!k||k>owed)wrong(k?`You owe ${ng(owed)}. Enter that amount or less.`:'Enter a
 try{await app.act({action:'payment',amount:k,ref:d.ref},{note:`Sample payment of ${ng(k)} recorded`})}
 catch(e){if(/already been applied/.test(e.message))e.field='ref';throw e}
 },
-ownTicket:({kind,text,ref,...d})=>app.act({action:'ticket',kind,text,...kind==='payment'?{ref,amount:amount(d,'amount')}:{}},{note:'Your query is open',go:'support'}),
-ownReopen:(d,i)=>app.act({action:'reopen',id:Number(i),text:d.text},{note:'Query reopened'})
+ownTicket:({kind,text,ref,...d})=>app.act({action:'ticket',kind,text:oneLine(text),...kind==='payment'?{ref,amount:amount(d,'amount')}:{}},{note:'Your query is open',go:'support'}),
+ownReopen:(d,i)=>app.act({action:'reopen',id:Number(i),text:oneLine(d.why)},{note:'Query reopened'})
 },
 inputs:{
 ownEstimate(el){
@@ -2511,7 +2557,7 @@ return {compareTable}
 const $ui_lender_mjs=(()=>{
 const {users,months,assess,terms,economics,maxBps}=$engine_mjs;
 const {app,nextCard}=$ui_app_mjs;
-const {esc,ng,pct,date,card,table,facts,pairs,pair,link,goto,btn,notice,details,tag,form,field,area,select,tick,bars}=$ui_kit_mjs;
+const {esc,ng,pct,date,card,table,facts,pairs,pair,link,goto,btn,notice,details,tag,form,field,area,select,tick,bars,typed}=$ui_kit_mjs;
 const small=html=>`<span class="lend-note">${html}</span>`
 const panel=(title,html,kind='')=>card(`<h2>${title}</h2>${html}`,kind)
 const sheet=(title,heads,rows,after='',opt={},kind=heads[2]?'lend-wide':'lend-pair')=>panel(title,(opt.top||'')+table(title,heads,rows,opt)+after,kind)
@@ -2532,8 +2578,9 @@ const words=(text,name,lead='')=>{
 const t=text.replace(/\s+/g,' ').trim()
 return t.length<2||/[<>]/.test(t)?refuse('Use plain text, without < or >.',name):lead+t
 }
-const reason=(label,name,hint='',value='',max=120)=>area(label,name,value,{rows:2,hint,attrs:`maxlength="${max}"`})
+const reason=(label,name,hint='Use invented details.',value='',max=120)=>area(label,name,value,{rows:2,hint,attrs:`maxlength="${max}"`})
 const rate=x=>/^\d+(\.\d\d?)?$/.test(x.trim())?Math.round(x*100):0
+const most=t=>Math.max(...t.instalments.map(i=>i.amount))
 const price=bps=>{try{return terms(file().amount,bps)}catch(e){return e}}
 const seen=()=>Math.max(0,...file().reviews.map(r=>r.inputs))
 const changed=()=>seen()&&seen()<file().inputs
@@ -2551,7 +2598,7 @@ const {rows,org,stats:m}=app.state,a=file(),n=app.next,o=own(),c=assess(rows)
 const t=o||terms(a.amount,usual[app.role]),e=profit(t.bps),at=`at ${o?'your':'an illustrative'} ${flat(t.bps)}`,due=m.plan.find(p=>p.open)
 const [label,big,text]=!a.funded?a.chosen?[['Accepted','Not released'],ng(a.amount)]
 :o?[['Your offer',flat(o.bps)+' flat','90 days'],ng(o.total)+' to repay']
-:[['Requested','90 days'],ng(a.amount),n.state==='review'?`The sample ${t.instalments[0].amount>c.cap?'does not meet':'meets'} the cash-flow rule ${at}. Evidence still needs your review.`:null]
+:[['Requested','90 days'],ng(a.amount),n.state==='review'?`The sample ${most(t)>c.cap?'does not meet':'meets'} the cash-flow rule ${at}. Evidence still needs your review.`:null]
 :!due?[['Repaid'],ng(m.paid)+' received']
 :a.defaulted?[[m.loss?'Written off':'Default recorded','Claim open'],ng(m.claim)+' owed']
 :m.lateDays?[['Overdue',m.lateDays+' days'],ng(m.overdue.total)]:[['Next collection',date(due.day)],ng(due.open)]
@@ -2564,7 +2611,8 @@ panel('Review checks',facts(['Sample statement','Unverified'],['Order margin',(l
 +(pricing()&&!o?link('#/app/evidence','Request clarification'):link('#/app/offers','See your decision record')),'mint')))
 }
 function evidence(){
-const a=file(),{rows}=app.state,c=assess(rows),o=own(),t=o||terms(a.amount,usual[app.role]),e=profit(t.bps),n=x=>ng(x*100)
+const a=file(),{rows}=app.state,c=assess(rows),o=own(),t=o||terms(a.amount,usual[app.role]),e=profit(t.bps)
+const long=rows.flat().some(v=>v>=1e8),n=x=>long?ng(x*100).replaceAll(',',',<wbr>'):ng(x*100)
 const falls=[10,20].map(x=>assess(rows,x)),each=f=>falls.map(f),asked=a.requests[app.role],open=pricing()
 const talk=a.reviews.filter(r=>r.action==='request').map((r,i)=>`<p><b>You asked: ${esc(r.reason)}</b></p><p>${a.notes[i]?'The buyer answered: '+esc(a.notes[i].text):'No answer yet.'}</p>`).join('')
 return view('Check the evidence',about(),versions(),
@@ -2574,7 +2622,7 @@ pair(`Buyer’s result at ${o?'your':'an illustrative'} ${flat(t.bps)}`,outcome(
 panel('What is not proven',`<p>The receipts are unverified. The sales and costs are the buyer’s estimate.</p><p class="small">This is input version ${a.inputs}.</p>${open&&!asked?goto('#/app/offers',o?'Review your offer':'Set your terms',{wide:true}):link('#/app/offers','See your decision record')}`,'mint')),
 sheet('Six months of receipts',['Month','Gross','Excluded','Adjusted','Costs','Debt'],rows.map((r,i)=>[months[i],n(r[0]),n(r[0]-c.sales[i]),n(c.sales[i]),n(r[5]),n(r[6])]),
 details('What was excluded',table('Excluded receipts',['Month','Transfers','Duplicates','Reversals','Loan proceeds'],rows.map((r,i)=>[months[i],...r.slice(1,5).map(n)]))),
-{top:two('<p>Adjusted receipts leave out money that is not from sales. The bars show millions of naira.</p>',bars(rows),'even'),foot:['Used in the test','','',n(c.inflow)+small('Middle value'),n(c.outflow)+small('Middle value'),n(c.debt)+small('Highest value')]},rows.flat().some(v=>v>=1e8)?'lend-long':'lend-wide'),
+{top:two('<p>Adjusted receipts leave out money that is not from sales. The bars show millions of naira.</p>',bars(rows),'even'),foot:['Used in the test','','',n(c.inflow)+small('Middle value'),n(c.outflow)+small('Middle value'),n(c.debt)+small('Highest value')]},long?'lend-long':'lend-wide'),
 two(sheet('If receipts fall',['Each month','10% fall','20% fall'],[['Receipts',...each(f=>ng(f.stressed))],['After costs and debt',...each(f=>ng(f.stress))],['Payment ceiling',...each(f=>ng(f.cap))]],
 '',{foot:['First payment',...each(f=>{const gap=f.cap-t.instalments[0].amount;return gap<0?`<span class="loss">${ng(-gap)}</span>`+small('short'):ng(gap)+small('inside')})]}),
 panel('The cash-flow rule',`<p>The ceiling is two thirds of what is left after a 10% fall. The first payment is ${ng(t.instalments[0].amount)}.</p><p>The rule is a guide. You decide.</p>`,'mint')),
@@ -2585,7 +2633,7 @@ panel('Request evidence',open&&!asked&&!o?form('lendask',select('What is missing
 function preview(bps){
 const t=price(bps),{cap}=assess(app.state.rows)
 if(!t.total)return `<p>${t.message}</p>`
-const gap=cap-t.instalments[0].amount,e=profit(bps)
+const gap=cap-most(t),e=profit(bps)
 return `<div><p class="figure">${ng(t.total)}</p><p>to repay, with a ${ng(t.charge)} charge</p></div>${pairs(dates(t),pair('Effective annual cost',pct(t.annual)))}${facts(
 ['Payment ceiling of '+ng(cap),gap<0?'Fails by '+ng(-gap):`Passes with ${ng(gap)} to spare`,gap<0?'bad':''],
 ['Buyer’s result on this order',outcome(e),loses(e)],['Your platform fee',ng(t.fee)+small('You pay this. The buyer does not.')])}`
@@ -2593,7 +2641,7 @@ return `<div><p class="figure">${ng(t.total)}</p><p>to repay, with a ${ng(t.char
 const dates=t=>t.instalments.map(p=>pair(date(p.day),ng(p.amount,true)))
 const verbs={request:'Question',offer:'Offer',revise:'Revised offer',decline:'Decline',release:'Release',default:'Default'}
 const stamp=r=>date(r.day)+small(r.at?'Recorded '+new Date(r.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'Part of the sample')
-const record=()=>sheet('Decision record',['Decision','Reviewer','Input version','Date','Terms','Reason'],file().reviews.map(r=>[verbs[r.action],r.reviewer,r.inputs,stamp(r),r.bps?flat(r.bps)+' flat, '+ng(r.total):'No new terms',esc(r.reason)]),`<p class="small">${file().reviews.length?'':'No decision yet. '}The other lender’s quote is never shown here. Yours is never shown to them.</p>`,{right:[]})
+const record=()=>sheet('Decision record',['Decision','Reviewer','Input version','Date','Terms','Reason'],file().reviews.map(r=>[verbs[r.action],r.reviewer,r.inputs,stamp(r),r.bps?flat(r.bps)+' flat, '+ng(r.total):'No new terms',typed(r.reason)]),`<p class="small">${file().reviews.length?'':'No decision yet. '}The other lender’s quote is never shown here. Yours is never shown to them.</p>`,{right:[]})
 const leave=(name,summary,label)=>details(summary,form(name,reason('Reason','why','The buyer sees this. You cannot quote again on this case.'),label,{kind:'danger'}))
 const decline=summary=>leave('lenddecline',summary,'Decline and share the reason')
 function offers(){
@@ -2645,7 +2693,7 @@ lendask:d=>app.act({action:'request',reason:words(d.note,'note',d.item+': ')},{n
 lendoffer(d){
 const bps=rate(d.rate),t=price(bps)
 if(!t.total)refuse(t.message,'rate')
-if(t.instalments[0].amount>assess(app.state.rows).cap)refuse('This rate fails the payment ceiling. Lower it or decline.','rate')
+if(most(t)>assess(app.state.rows).cap)refuse('This rate fails the payment ceiling. Lower it or decline.','rate')
 return app.act({action:'offer',bps,reason:words(d.reason,'reason')},{note:'Offer sent'})
 },
 lenddecline:d=>app.act({action:'decline',reason:words(d.why,'why')},{note:'Order declined'}),
@@ -2678,7 +2726,7 @@ const o=x.overdue,due=x.plan.find(p=>p.open),behind=`${missed(o.count)} total${o
 const [label,big,text]=!x.principal?x.reserved?[['Reserved','Not released'],x.reserved]:[['Available','Nothing deployed'],x.available]
 :x.loss?[['Principal written off',x.claim?'Claim open':'Fully recovered'],x.loss,`The book value is ₦0. ${x.claim?ng(x.claim)+' is still owed.':'Nothing is owed now.'} ${ng(x.recovered)} of principal has been recovered.`]
 :!due?[['Principal repaid','Nothing owed'],x.principal]
-:x.defaulted?[['Defaulted principal','No loss booked'],x.defaulted,o.count?behind:'The unpaid balance is still owed.']
+:x.defaulted?[['Defaulted principal','No loss booked'],x.defaulted,(o.count?behind:'The unpaid balance is still owed.')+' Operations decides on a write-off.']
 :o.count?[['Overdue principal','No default recorded'],o.principal,behind]
 :[['Principal out','On schedule'],x.deployed,`The next payment is ${ng(due.open)} on ${date(due.day)}.`]
 return view(app.next.title,facility(x),nextCard({label,big:ng(big),text}),two(
@@ -2725,16 +2773,16 @@ const $ui_operations_mjs=(()=>{
 const {users,businesses,desk,allocate,receiptFor,matchReceipt}=$engine_mjs;
 const {app,nextCard,lead}=$ui_app_mjs;
 const {firstTicket}=$ui_guide_mjs;
-const {esc,ng,kobo,date,ticketNo,card,table,facts,link,act,btn,tag,notice,pairs,pair,details,field,money,area,tick,form,eyebrow}=$ui_kit_mjs;
+const {esc,ng,kobo,date,ticketNo,card,table,facts,link,act,btn,tag,notice,pairs,pair,details,field,money,area,tick,form,eyebrow,naira,oneLine,typed}=$ui_kit_mjs;
 const kinds={payment:'Payment query',decision:'Decision query',other:'Support query',return:'Returned file'}
 const outcomes={matched:'Matched to an entry',unmatched:'Not matched',answered:'Answered',returned:'Returned with a reason'}
 const live=t=>t.status!=='Resolved',many=(n,word)=>(n||'No')+' '+word+(n===1?'':'s')
 const stop=(text,field)=>{throw Object.assign(Error(text),{field})}
 const due=t=>{const n=t.due-app.state.day;return t.status==='Answered'?'Reply sent':n<0?many(-n,'day')+' late':n>1?'Due in '+n+' days':n?'Due tomorrow':'Due today'}
-const trail=(title,rows)=>table(title,['Event','By','Case date','Recorded at'],rows.map(x=>[esc(x.event),users[x.actor].name,date(x.day),x.at?new Date(x.at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Part of the sample']),{right:[]})
+const trail=(title,rows)=>table(title,['Event','By','Case date','Recorded at'],rows.map(x=>[typed(x.event),users[x.actor].name,date(x.day),x.at?new Date(x.at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Part of the sample']),{right:[]})
 const entry=t=>t.receipt&&receiptFor(app.state.case?.receipts,t.receipt.ref)
 const plain=(text,name)=>{
-const x=text.replace(/\s+/g,' ').trim()
+const x=oneLine(text)
 return x.length<2||/[<>]/.test(x)?stop('Use a few plain words, without < or >.',name):x
 }
 function steps(t){
@@ -2762,15 +2810,15 @@ const history=t=>trail('History of '+ticketNo(t),t.log)
 function queue(){
 const s=app.state,a=s.case,m=s.stats,n=app.next,id=firstTicket(s.tickets),t=s.tickets[id],late=m.overdue.total
 const rows=s.tickets.filter(live).map(x=>[ticketNo(x),kinds[x.kind]+' · '+x.status,due(x),link('#/app/complaints/'+x.no,'Open the ticket')])
-if(a?.status==='Verification')rows.push(['Shop file',esc(s.org.name),'Before any quote',link('#/app/verification','Check the shop')])
+if(a?.status==='Verification')rows.push(['Shop file',typed(s.org.name),'Before any quote',link('#/app/verification','Check the shop')])
 if(m.defaulted)rows.push(['Default',ng(m.book)+' on the books','Needs a decision',link('#/app/reconciliation','Review the write-off')])
 let sub='',top,detail=''
 if(t){
 const r=t.receipt,c=t.checks,none=c.journal&&c.journal!=='Entry found'
 sub=['Case 024 / '+ticketNo(t),kinds[t.kind],t.owner||'No handler yet',due(t).replace(/^(Due|\d)/,x=>'Reply '+x.toLowerCase())].join(' · ')
 top=nextCard(r?{label:['Disputed payment','Reported by the buyer'],big:ng(r.amount),text:entry(t)?esc(r.ref)+' is in the journal. Check the amount before you reply.':`No matching posting yet. Keep the ${late?'overdue ':''}balance unchanged.`}:{label:[ticketNo(t),kinds[t.kind]],big:due(t),text:esc(t.again||t.q)})
-detail=`<div class="two">${card(r?`<h2>Reconciliation checklist</h2>${table('Reconciliation checklist',['Evidence','Status'],[['Sample reference',esc(r.ref)],['Case journal',none?`<span class="loss">${c.journal}</span>`:c.journal||'Not checked yet'],['Independent receipt',c.receipt||'Not requested'],['Second review',c.second||'Pending'],posted(t).slice(0,2)])}${link('#/app/reconciliation','Open the balanced journal')}`:`<h2>What the buyer asked</h2>${about(t)}`,'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status',t.status],['Assigned to',t.owner||'No one yet'],['Next step',steps(t).now[1]])}${steps(t).now[0]==='reply'?act(`ops-write:${id}:reply`,'Preview reply'):link('#/app/complaints/'+t.no,'Open the ticket')}`,'mint')}</div>`
-}else top=nextCard({label:['Case 024'],big:n.state==='verification'?esc(s.org.name):n.state==='default'?ng(m.book)+' on the books':late?ng(late)+' overdue':'No open work'})
+detail=`<div class="two">${card(r?`<h2>Reconciliation checklist</h2>${table('Reconciliation checklist',['Evidence','Status'],[['Sample reference',typed(r.ref)],['Case journal',none?`<span class="loss">${c.journal}</span>`:c.journal||'Not checked yet'],['Independent receipt',c.receipt||'Not requested'],['Second review',c.second||'Pending'],posted(t).slice(0,2)])}${link('#/app/reconciliation','Open the balanced journal')}`:`<h2>What the buyer asked</h2>${about(t)}`,'ops-check')}${card(`<h2>Reply to the buyer</h2>${facts(['Ticket status',t.status],['Assigned to',t.owner||'No one yet'],['Next step',steps(t).now[1]])}${steps(t).now[0]==='reply'?act(`ops-write:${id}:reply`,'Preview reply'):link('#/app/complaints/'+t.no,'Open the ticket')}`,'mint')}</div>`
+}else top=nextCard({label:['Case 024'],big:n.state==='verification'?esc(s.org.name):n.state==='default'?ng(m.book)+' on the books':n.state==='paused'?'Access is paused':late?ng(late)+' overdue':'No open work'})
 return {title:n.title,sub,body:`<div class="stack">${top}${detail}${card(`<h2>Everything open</h2>${rows.length?table('Everything open',['Item','Details','Due','Action'],rows,{right:[3]}):'<p>Nothing is open. Shop files, tickets and write-off decisions appear here.</p>'}`,'ops-mid')}</div>`}
 }
 const match=o=>businesses.find(x=>x.reg===o.reg)
@@ -2782,7 +2830,7 @@ const back=s.tickets.findLast(t=>t.kind==='return')
 return {title:'No shop file to check',sub,body:card(`<h2>${back?'You returned the last file':'Waiting for the buyer'}</h2>${back?said(back):''}<p>A file appears here when the buyer submits an order.</p>`)}
 }
 const b=match(o),bad=fault(o),open=a.status==='Verification'
-return {title:open?'Check the shop file':'This shop was checked',sub,body:`<div class="two">${card(`<h2>Submitted shop file</h2>${table('Shop file and simulated registry',['Detail','Shop file','Registry','Result'],[['Demo code','reg'],['Shop name','name'],['Market','market']].map(([l,k])=>[l,esc(o[k]),b?.[k]||'Not found',b?.[k]===o[k]?'Matches':'<span class="loss">Different</span>']),{right:[3]})}${notice(bad?`<b>${esc(bad)}</b> Return the file unless you can explain this.`:`<b>${o.reg} matches ${esc(o.name)}</b> in the fictional registry.`,bad?'bad':'good')}${pairs(pair('Order',ng(a.amount)+' for 90 days'),pair('Purpose',esc(a.purpose)),pair('Shared with',s.selected.map(k=>users[k].name).join(' and ')))}`,'ops-wide')}
+return {title:open?'Check the shop file':'This shop was checked',sub,body:`<div class="two">${card(`<h2>Submitted shop file</h2>${table('Shop file and simulated registry',['Detail','Shop file','Registry','Result'],[['Demo code','reg'],['Shop name','name'],['Market','market']].map(([l,k])=>[l,typed(o[k]),b?.[k]||'Not found',b?.[k]===o[k]?'Matches':'<span class="loss">Different</span>']),{right:[3]})}${notice(bad?`<b>${esc(bad)}</b> Return the file unless you can explain this.`:`<b>${o.reg} matches ${esc(o.name)}</b> in the fictional registry.`,bad?'bad':'good')}${pairs(pair('Order',ng(a.amount)+' for 90 days'),pair('Purpose',esc(a.purpose)),pair('Shared with',s.selected.map(k=>users[k].name).join(' and ')))}`,'ops-wide')}
 ${card(open?`<h2>Your decision</h2><p>Lenders cannot see this file until you verify it.</p>${form('ops-verify',tick('I have compared this file with the simulated registry.','verified'),'Verify this shop')}${act('ops-return','Return it with a reason')}`:`<h2>Nothing to decide</h2><p>${app.next.text}</p>`,'mint')}</div>`}
 }
 function ticket(t,id,first){
@@ -2797,7 +2845,7 @@ return {title:many(open.length,'open ticket'),sub:'Closing a query never posts m
 function write(arg){
 const [id,kind]=arg.split(':'),t=app.state.tickets[id],key=[arg,t.no,app.state.version].join(),ref=t.receipt?.ref,seen=t.checks.journal&&matchReceipt(app.state.case?.receipts,t.receipt)
 if(draft.key!==key)draft={key,answer:!ref?'':!seen?`We are checking ${ref}. Your balance stays the same until we find a match.`:seen==='Entry found'?`We found ${ref} in your case. Your balance already includes it.`:entry(t)?`We found ${ref} for ${ng(entry(t).amount)}, not ${ng(t.receipt.amount)}. Your balance includes the amount we found.`:`We found no entry for ${ref}, so your balance has not changed. Reopen this ticket if you have new details.`,outcome:!ref?'answered':seen==='Entry found'?'matched':'unmatched'}
-app.popup((kind==='reply'?'Reply on ':'Resolve ')+ticketNo(t),form('ops-draft:'+arg,(kind==='reply'?'':pairs(pair('Outcome',outcomes[draft.outcome])))+area('Answer to the buyer','answer',draft.answer,{hint:'Up to 240 characters.',attrs:'maxlength="240"'}),'Preview the reply'))
+app.popup((kind==='reply'?'Reply on ':'Resolve ')+ticketNo(t),form('ops-draft:'+arg,(kind==='reply'?'':pairs(pair('Outcome',outcomes[draft.outcome])))+area('Answer to the buyer','answer',draft.answer,{hint:'Up to 240 characters. Use invented details.',attrs:'maxlength="240"'}),'Preview the reply'))
 }
 function preview(d,arg){
 const [id,kind]=arg.split(':'),t=app.state.tickets[id]
@@ -2811,7 +2859,7 @@ const sum=(side,name='')=>s.journal.reduce((n,x)=>n+(x[side].includes(name)?x.am
 return {title:same&&sum('dr')===sum('cr')?'The sample books balance':'The sample books do not balance',sub:`Case 024 · ${esc(s.org.name)} · ${users[a.chosen].name}. Invented records. They do not show that money was paid.`,body:`<div class="stack">${m.defaulted?lead({label:['Default recorded','Your decision'],big:ng(m.book)+' on the books',text:`A write-off books this as a loss. The buyer still owes ${ng(m.claim)} either way.`,action:btn('ops-loss','Review the write-off',{kind:'leaf',icon:'arrow'})}):''}
 <div class="two">${card(`<h2>Balanced journal</h2>${table('Balanced journal',['Entry','Debit','Credit'],s.journal.map(x=>[x.kind+`<br><span class="small">${date(x.day)}</span>`,side('dr')(x),side('cr')(x)]),{foot:['Total',ng(sum('dr')),ng(sum('cr'))]})}${notice(`Principal in the journal is ${ng(held)}. It ${same?'agrees with':'differs from'} the book value.`,same?'good':'bad')}`,'ops-wide')}${card(`<h2>Balances today</h2>${facts([late.count?many(late.count,'overdue payment')+', oldest '+m.lateDays+' days late':'Overdue',ng(late.total),late.count?'bad':''],['Still owed by the buyer',ng(m.claim)],['Book value, the principal still counted as an asset',ng(m.book)],m.loss&&['Loss booked',ng(m.loss),'bad'])}`,'mint')}</div>
 ${card(m.claim?`<h2>Record a sample ${word}</h2><p>${m.loss?'The book value is zero, so principal posts as recovery income.':'The oldest payment is covered first, interest before principal.'}</p>${form('ops-post',`<div class="pairform">${field('New sample reference','ref','',{attrs:'maxlength="45" autocomplete="off"'})+money('Amount','amount','',{attrs:'data-input="ops-split"'})}</div><div id="ops-split" aria-live="polite">${split(0)}</div>`,'Record this sample '+word,{kind:m.defaulted?'light':''})}`:'<h2>Nothing is owed</h2><p>There is nothing left to record.</p>','ops-post')}
-${card(`<h2>Receipts recorded</h2>${a.receipts?table('Receipts recorded',['Reference','Interest','Principal','Amount'],a.receipts.map(r=>[esc(r.ref)+`<br><span class="small">${date(r.day)}</span>`,ng(r.interest),ng(r.principal),ng(r.amount)])):'<p>None yet.</p>'}<h3>If a reference is repeated</h3><p>Valo refuses the second entry and keeps the first, so one receipt cannot reduce the balance twice.</p>`)}</div>`}
+${card(`<h2>Receipts recorded</h2>${a.receipts?table('Receipts recorded',['Reference','Interest','Principal','Amount'],a.receipts.map(r=>[typed(r.ref)+`<br><span class="small">${date(r.day)}</span>`,ng(r.interest),ng(r.principal),ng(r.amount)])):'<p>None yet.</p>'}<h3>If a reference is repeated</h3><p>Valo refuses the second entry and keeps the first, so one receipt cannot reduce the balance twice.</p>`)}</div>`}
 }
 const wrong=x=>x>0?x>app.state.stats.claim&&`The buyer owes ${ng(app.state.stats.claim)}. Enter that or less.`:'Enter an amount in naira to see how it would split.'
 function split(amount){
@@ -2828,7 +2876,7 @@ const s=app.state,demo=app.edition==='demo',log=[...s.audit].reverse()
 return {title:'Access and audit',sub:'Pause or restore a workspace, and see who decided what.',body:`<div class="stack">
 ${card(`<h2>Access directory</h2>${table('Access directory',['Workspace','Role','Access','Change'],Object.keys(users).slice(0,4).map(k=>{const off=s.paused.includes(k);return [users[k].name,users[k].label,off?tag('Paused','bad'):tag('Active'),btn('ops-access:'+k,(off?'Restore':'Pause')+`<span class="sr"> ${users[k].name}</span>`,{kind:'light small'})]}),{right:[3]})}`,'ops-mid')}
 ${card(`<h2>Audit trail</h2>${trail('Latest decisions, newest first',log.slice(0,8))}${log[8]?details('Earlier decisions',trail('Earlier decisions',log.slice(8))):''}`)}
-${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo?'this example':'the case for all five accounts'}, with its tickets, journal and audit trail. ${demo?'Nothing from it is kept.':'Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`,'mint')}</div>`}
+${card(`<h2>What survives a reset?</h2><p>Loading a sample replaces ${demo?'this example':'the case for all five accounts'}, with its tickets, journal and audit trail. ${demo?'Nothing from it is kept.':'Any access pause is lifted. Accounts, open sessions and request receipts stay. The receipts mean an old request cannot post twice.'}</p>`,'mint')}</div>`}
 }
 app.use({
 pages:{ops:{queue,verification,complaints,reconciliation,access}},
@@ -2842,7 +2890,7 @@ return step(id,k==='ack'?{action:'acknowledge'}:k==='assign'?{action:k,owner:des
 const [id,kind]=arg.split(':'),{answer,outcome}=draft
 return step(id,kind==='reply'?{action:'respond',answer}:{action:kind,answer,outcome},kind==='reply'?'Reply sent':'Ticket resolved. No money was posted')
 },
-'ops-return':()=>app.popup('Return this file?',form('ops-return','<p>This closes the request. The buyer sees your reason and can send a corrected file.</p>'+area('Reason','reason',fault(app.state.org),{hint:'Up to 120 characters.',attrs:'maxlength="120"'}),'Return the file',{kind:'danger'})),
+'ops-return':()=>app.popup('Return this file?',form('ops-return','<p>This closes the request. The buyer sees your reason and can send a corrected file.</p>'+area('Reason','reason',fault(app.state.org),{hint:'Up to 120 characters. Use invented details.',attrs:'maxlength="120"'}),'Return the file',{kind:'danger'})),
 'ops-loss'(){
 const m=app.state.stats
 app.popup('Write off this loan?',form('ops-writeoff',pairs(pair('Loss to book',ng(m.book),'bad'),pair('Book value after','₦0'),pair('Still owed by the buyer',ng(m.claim)))+'<p>The claim stays open and recoveries can still be recorded. This cannot be undone.</p>'+(m.disputes?notice('A payment query is open. Check it first.','bad'):'')+tick('I have checked the default and the balance.'),'Write off '+ng(m.book),{kind:'danger',extra:btn('close','Keep it on the books',{kind:'light'})}))
@@ -2861,6 +2909,7 @@ forms:{
 'ops-return':d=>app.act({action:'return',reason:plain(d.reason,'reason')},{note:'File returned to the buyer'}),
 'ops-draft':preview,
 'ops-post'(d){
+if(!naira.test(d.amount))stop('Enter an amount in naira, using numbers only.','amount')
 const ref=plain(d.ref,'ref'),amount=kobo(d.amount),old=app.state.case.receipts?.find(r=>r.ref===ref),no=wrong(amount)
 if(old)stop(`${ref} is already recorded for ${ng(old.amount)} on ${date(old.day)}. Nothing was posted.`,'ref')
 if(no)stop(no,'amount')
@@ -2904,14 +2953,14 @@ const proofs=[
 q=>`<p>The supplier asks for ${ng(q.amount)}. The owner expects to sell the stock for more.</p>${facts(['Stock cost on the invoice',ng(q.amount)],['Sales the owner expects',ng(q.sales)],['Margin before expenses',ng(q.margin)])}`,
 q=>`${pick('Lender','bank',['cedar','Cedar Finance'],['grove','Grove Credit'])}${facts([short(t.bank)+'’s charge',ng(q.charge)],['Total to repay',ng(q.total)])}${fee(q)}${pick('Offer','accepted',['','Not accepted yet'],['true','Offer accepted'])}<p>${t.accepted?`One proposed naira payment of ${ng(q.amount)} would go from ${users[t.bank].name} to the supplier. ${future}`:'No payment to the supplier is proposed before the owner accepts.'}</p>`,
 ()=>`${pick('Delivery','missing',['','All cartons arrived'],['true','One is missing'])}${facts(['Cartons on the invoice',cartons],['Cartons on the sample delivery note',cartons-t.missing,t.missing?'bad':''])}<p>${t.missing?tag('Reconciliation paused','bad')+'Ask the supplier about the missing carton first.':tag('Counts agree')+'The two records can be compared.'}</p>${records}`,
-q=>{const s=upTo(q,t.day,t.late);return `${pick('Day','day',['30','Day 30'],['60','Day 60'],['90','Day 90'])}${pick('Payments','late',['','Paid on time'],['true','Two missed'])}${facts([`Due ${date(s.last.day)}`,ng(s.last.amount)+' '+(t.late&&t.day>30?tag('Missed','bad'):tag('Received'))],['Received so far',ng(s.paid)],['Missed so far',ng(s.missed),s.missed?'bad':''])}<p><b>${result(t.bank)}</b></p>${matched}`}
+q=>{const s=upTo(q,t.day,t.late);return `${pick('Day','day',['30','Day 30'],['60','Day 60'],['90','Day 90'])}${pick('Payments','late',['','Paid on time'],['true','Two missed'])}${t.accepted?'':'<p>This example assumes that the owner accepts the offer.</p>'}${t.missing?'<p>One carton is still missing, so the delivery check stays open.</p>':''}${facts([`Due ${date(s.last.day)}`,ng(s.last.amount)+' '+(t.late&&t.day>30?tag('Missed','bad'):tag('Received'))],['Received so far',ng(s.paid)],['Missed so far',ng(s.missed),s.missed?'bad':''])}<p><b>${result(t.bank)}</b></p>${matched}`}
 ]
 const line=()=>{
 const q=quote(t.bank),s=upTo(q,t.day,t.late)
-return [`The invoice is ${ng(q.amount)}. Expected sales are ${ng(q.sales)}.`,`${users[t.bank].name}. The charge is ${ng(q.charge)}.${t.accepted?' One proposed payment to the supplier is shown. Future option, not a current feature.':''}`,t.missing?'One carton is missing. Reconciliation is paused.':`Both records show ${cartons} cartons.`,`Day ${t.day}. ${ng(s.paid)} received, ${ng(s.missed)} missed.`][t.stop]
+return [`The invoice is ${ng(q.amount)}. Expected sales are ${ng(q.sales)}.`,`${users[t.bank].name}. The charge is ${ng(q.charge)}.${t.accepted?' One proposed payment would go to the supplier. Future option, not a current feature.':''}`,t.missing?'One carton is missing. Reconciliation is paused.':`Both records show ${cartons} cartons.`,`Day ${t.day}. ${ng(s.paid)} received, ${ng(s.missed)} missed.`][t.stop]
 }
 const describe=()=>`A small shop on a glass plinth, joined by a ring of light to the supplier’s boxes, a lender${t.mode==='live'?', a calendar':''} and a receipt. ${names[t.stop]}. ${line()}`
-const steps=()=>`<ol class="tour-stops">${names.map((n,i)=>`<li${i===t.stop?' class="on"':''}><button type="button" data-act="tour:stop:${i}" ${i===t.stop?'aria-current="step"':''}><span>0${i+1}</span>${n}</button>${i===t.stop?`<div class="tour-proof">${proofs[i](quote(t.bank))}</div>`:''}</li>`).join('')}</ol><div class="tour-nav">${t.stop?key('back','Back'):''}${t.stop<3?btn('tour:next','Next: '+names[t.stop+1].toLowerCase(),{icon:'arrow',kind:t.mode==='live'?'small leaf':'small'}):''}${link('#/tour/text','Read as text')}</div>`
+const steps=()=>`<ol class="tour-stops">${names.map((n,i)=>`<li${i===t.stop?' class="on"':''}><button type="button" data-act="tour:stop:${i}" ${i===t.stop?'aria-current="step"':''}><span>0${i+1}</span>${n}</button>${i===t.stop?`<div class="tour-proof">${proofs[i](quote(t.bank))}</div>`:''}</li>`).join('')}</ol><div class="tour-nav">${t.stop?key('back','Back'):''}${t.stop<3?btn('tour:next','Next: '+names[t.stop+1].toLowerCase(),{icon:'arrow',kind:t.mode==='live'?'small leaf':'small'}):''}${act('tour:swap:/text','Read as text')}</div>`
 const full=()=>$('.tour.full')
 const sound=' The still tour has every fact and control.'
 const bar=()=>{
@@ -2922,13 +2971,16 @@ loading:`<p>Loading the 3D scene. The still tour works while you wait.</p>${key(
 live:`<p id="tour-keys">Drag to turn. Select an object or use the left and right arrow keys to change stop.</p>${key('still','Use the still picture')}`
 }[t.mode]}</div><div class="tour-tools" role="group" aria-label="View">${key('out','−','aria-label="Zoom out"')}<output>${t.zoom}×</output>${key('in','+','aria-label="Zoom in"')}${key('reset','Reset')}${key('full',full()?'Exit full screen':'Full screen')}</div>`
 }
-const shell=()=>`<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close','Close tour','x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Interactive concept','Demo only')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p></div>${(x=>matchMedia('(max-width:999px)').matches?x.reverse():x)(['<div id="tour-steps"></div>',`<div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic"><img src="${art('scene')}" width="900" height="900" alt=""></div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div>`]).join('')}<p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
+const narrow=matchMedia('(max-width:999px)')
+const arrange=()=>{const s=$('#tour-steps'),v=$('.tour-stage');if(s&&v)narrow.matches?s.before(v):v.before(s)}
+narrow.addEventListener('change',arrange)
+const shell=()=>`<div class="tour dark"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo(true)}</a>${act('tour:close','Close tour','x')}</header><main id="workspace"><div class="tour-side">${eyebrow('Simulation only','No money moves')}<h1 tabindex="-1">From invoice to repayment.</h1><p class="tour-sub">Trace one fictional ₦2 million order through a small shop, a supplier and a lender.</p></div><div id="tour-steps"></div><div class="tour-stage"><div class="tour-view" role="group" aria-label="Order scene" aria-describedby="tour-alt tour-keys"><div class="tour-pic"><img src="${art('scene')}" width="900" height="900" alt=""></div><p class="sr" id="tour-alt"></p></div><div class="tour-bar"></div></div><p class="sr" id="tour-say" role="status" aria-live="polite"></p></main></div>`
 const say=x=>{const p=$('#tour-say');if(p)p.textContent=x}
 const shown=()=>({...t,cost:ng(quote(t.bank).amount)})
 function draw(){
 const root=$('.tour'),view=$('.tour-view'),was=document.activeElement.dataset.act;if(!root)return
 root.dataset.mode=t.mode;$('#tour-steps').innerHTML=steps();$('.tour-bar').innerHTML=bar()
-view.dataset.at=t.wide?'all':t.stop===3&&t.late&&t.day>30?'missed':t.stop;view.style.setProperty('--z',t.zoom);$('#tour-alt').textContent=describe()
+view.dataset.at=t.wide?'all':t.stop;view.toggleAttribute('data-missed',t.late&&t.day>30);view.style.setProperty('--z',t.zoom);$('#tour-alt').textContent=describe()
 view.tabIndex=t.mode==='live'?0:-1
 if(was&&!root.contains(document.activeElement)){
 (root.querySelector(`[data-act="${was}"]`)||(/next|back/.test(was)?$('.tour-nav button'):view)).focus({preventScroll:true})
@@ -2941,6 +2993,8 @@ if(!names[i])return
 t.stop=i;t.wide=false;tell(`Stop ${i+1} of 4. ${names[i]}. ${line()}`)
 const on=$('.tour-stops .on'),view=$('.tour-view'),lid=getComputedStyle(view).position==='sticky'?view.getBoundingClientRect().bottom:0
 if(on.getBoundingClientRect().top<lid)on.scrollIntoView({block:'start'})
+const at=document.activeElement.getBoundingClientRect()
+if(at.top<lid||at.bottom>innerHeight)on.querySelector('button').focus({preventScroll:true})
 }
 function zoom(d){t.zoom=Math.min(2,Math.max(1,t.zoom+d));scene?.zoom(t.zoom);tell(`Zoom ${t.zoom}×${t.zoom===2?'. Closest view.':t.zoom===1?'. Widest view.':''}`)}
 function still(note=''){run++;file?.remove();file=null;scene?.dispose();scene=null;t.mode='still';t.note=note}
@@ -2968,7 +3022,7 @@ stop:i=>choose(+i),next:()=>choose(t.stop+1),back:()=>choose(t.stop-1),
 set(x){const [k,v]=x.split(':');t[k]=k==='bank'?v:k==='day'?+v:!!v;if(k==='bank')t.accepted=false;if(k==='late'&&v)t.day=90;t.wide=false;tell()},
 load,still(){still();tell('Still picture shown.')},
 in:()=>zoom(.25),out:()=>zoom(-.25),reset(){t.wide=true;t.zoom=1;scene?.reset();tell('Zoom 1×. Widest view.')},
-full:screen,close:leave
+full:screen,close:leave,swap:to=>location.replace('#/tour'+to) // One entry in the history for both versions
 }
 function keys(ev){
 if(app.route.view!=='tour'||$('#modal').open||ev.ctrlKey||ev.metaKey||ev.altKey)return
@@ -2982,8 +3036,8 @@ const c=quote('cedar'),g=quote('grove'),row=(l,k)=>[l,ng(c[k]),ng(g[k])]
 const parts=[proofs[0](c),
 table('What each lender charges',['Amount','Cedar','Grove'],[row('Charge','charge'),row('Total to repay','total')])+fee(c)+`<p>If the owner accepts, one proposed naira payment of ${ng(c.amount)} would go from the lender to the supplier. ${future}</p>`,
 `<p>The invoice lists ${cartons} cartons. If the sample delivery note shows ${cartons-1}, pause and ask the supplier about the missing carton first.</p>${records}`,
-[['Cedar',c],['Grove',g]].map(([k,q])=>table(k+' payments by day',['Day','Due','Received if paid on time','Received if two are missed','Missed'],q.instalments.map(i=>{const late=upTo(q,i.day,true);return [`Day ${i.day}, ${date(i.day)}`,ng(i.amount),ng(upTo(q,i.day).paid),ng(late.paid),ng(late.missed)]}))).join('')+`<p><b>${result('cedar')}</b></p><p>${result('grove')}</p>${matched}`]
-return `<div class="tour-text"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo()}</a>${link('#/tour','Open the picture tour')}</header><main id="workspace"><h1 tabindex="-1">From invoice to repayment.</h1><p>One fictional ₦2 million order, in four steps. No money moves.</p>${parts.map((p,i)=>`<section><h2>${names[i]}</h2>${p}</section>`).join('')}${act('tour:close','Close the tour','x')}</main></div>`
+[['Cedar',c],['Grove',g]].map(([k,q])=>table(k+' payments by day',['Day','Due','Received if paid on time','Received if two are missed','Missed'],q.instalments.map(i=>{const late=upTo(q,i.day,true);return [`Day ${i.day}, ${date(i.day)}`,ng(i.amount),ng(upTo(q,i.day).paid),ng(late.paid),ng(late.missed)]}),{show:true})).join('')+`<p><b>${result('cedar')}</b></p><p>${result('grove')}</p>${matched}`]
+return `<div class="tour-text"><header class="tour-top"><a href="#/" aria-label="Valo home">${logo()}</a>${act('tour:swap:','Open the picture tour')}</header><main id="workspace"><h1 tabindex="-1">From invoice to repayment.</h1><p>One fictional ₦2 million order, in four steps. No money moves.</p>${parts.map((p,i)=>`<section><h2>${names[i]}</h2>${p}</section>`).join('')}${act('tour:close','Close the tour','x')}</main></div>`
 }
 app.use({
 views:{tour:arg=>arg==='text'?{title:'Order tour as text',html:article()}:{title:'Order tour',html:shell()}},
@@ -2999,7 +3053,7 @@ t=fresh();back=null
 if(b)setTimeout(()=>{const el=[...document.querySelectorAll('#root a,#root button')].find(x=>x.outerHTML===b.is);if(el){scrollTo(0,b.y);el.focus({preventScroll:true})}})
 }else if(!r.arg){
 if(able===null)try{const c=document.createElement('canvas').getContext('webgl2');able=!!c;c?.getExtension('WEBGL_lose_context')?.loseContext()}catch{able=false}
-draw();if(live)load()
+arrange();draw();if(live)load()
 }
 }
 })
@@ -3046,7 +3100,7 @@ app.leave=()=>{store.leave();visit={role:null,slot:null};try{session.removeItem(
 app.current=()=>({...visit,profile:visit.slot&&store.has(visit.slot)?store.profile(visit.slot):null})
 const changed=()=>{const p=store.profile(visit.slot);return store.read(visit.slot).version!==seed(p?.stage||'offers').version}
 const people=[['sme','store'],['cedar','cedar'],['grove','grove'],['fund','chart'],['ops','shield']]
-const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
+const survives='<p><b>Loading a sample or clearing the demo removes</b> the order, quotes, payments, queries and history of that example. It also lifts any access pause.</p><p><b>What stays</b> is the code in this file. So do your other saved examples when you load a sample.</p><p><b>Other open tabs</b> that show the remembered copy become read-only. A tab with its own copy keeps it until you clear or close that tab.</p><p>The authenticated local edition is separate and is never touched. Its own reset keeps past request receipts, so a repeated request cannot post twice.</p>'
 function controls(){
 const s=app.state,m=s.stats||{},moves=m.outstanding>0&&!app.stale
 app.popup('Demo controls',`<div class="stack controls">
@@ -3072,14 +3126,14 @@ el.closest('section').querySelector('.small').textContent=store.remembered?'Save
 },
 actions:{
 controls,
-persona(role){visit.role=role;remember();app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)},
+persona(role){visit.role=role;remember();if(store.has(visit.slot))store.opened(visit.slot,role);app.cache={};app.state=show();app.close(false);app.say('Now viewing as '+(role==='sme'?'Ada, business owner':users[role].name));app.go('app/'+menus[role].home)},
 sample(stage){
 if(!changed())return load(stage)
 app.popup('Replace this example?',`<div class="stack">${notice('You have made changes to this example. Loading <b>'+samples[stage]+'</b> replaces them. This cannot be undone.','bad')}<div class="row">${btn('controls','Keep my example')}${btn('replace:'+stage,'Replace it',{kind:'danger'})}</div></div>`)
 },
 replace:load,
 async advance(days){app.close(false);await app.act({action:'advance',days:Number(days)},{as:'ops',note:'Date moved forward'})},
-signout(){const kept=store.remembered;app.leave();app.close(false);app.go('');app.say(kept?'Signed out. Your example is saved on this device.':'Signed out. The example in this tab is gone.')}
+signout(){const kept=store.remembered&&app.stale!=='cleared';if(app.stale==='cleared')store.reload();app.leave();app.close(false);app.go('');app.say(kept?'Signed out. Your example is saved on this device.':'Signed out. The example in this tab is gone.')}
 }
 })
 async function load(stage){
@@ -3089,11 +3143,16 @@ app.cache={};app.state=show();app.close(false);app.say('Loaded: '+samples[stage]
 }
 addEventListener('storage',ev=>{
 if(ev.key!==KEY&&ev.key!==null)return
-if(app.route?.view==='clear')return app.render() // It lists what clearing would remove.
-if(!visit.slot)return
+const clear=app.route?.view==='clear' // This page lists what clearing would remove.
+if(!visit.slot){
+if(clear||!store.list().length)store.reload()
+return clear?app.render():undefined
+}
 const was=store.status,cleared=ev.key===null||ev.newValue===CLEARED||ev.oldValue===CLEARED
 if(store.changed(visit.slot,cleared)&&cleared)app.stale='cleared'
-if((app.stale||store.status!==was)&&app.role&&app.route.view==='app')app.render()
+const latest=app.stale&&!cleared&&app.state.case&&store.latest(visit.slot)
+if(latest&&!project(latest,visit.role).case){store.reload();app.stale=false;app.cache={};app.state=show();app.close(false);return app.render({moved:true})}
+if(clear||(app.stale||store.status!==was)&&app.role&&app.route.view==='app')app.render()
 })
 addEventListener('pageshow',ev=>{if(ev.persisted)location.reload()})
 globalThis.VALO_ART??={}

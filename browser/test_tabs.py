@@ -42,8 +42,8 @@ with chromium() as b:
         said = page.locator('#modal').inner_text(); ticked = box.is_checked(); page.keyboard.press('Escape'); return said, ticked
     def pair():
         first = open_demo(b); return first, open_demo(b, context=first.context)
-    first, second = pair(); enter(first); keep(first); accept(first, 'cedar')
-    enter(second); s.check('V14 a tab opened earlier keeps its own example', 'Nothing was replaced' not in second.locator('main').inner_text())
+    first, second = pair(); enter(second); enter(first); keep(first); accept(first, 'cedar')
+    s.check('V14 a tab opened earlier keeps its own example', 'Nothing was replaced' not in second.locator('main').inner_text())
     said, ticked = keep(second)
     s.check('V14 Remember refuses to replace what another tab saved, and says so', 'Nothing was replaced' in said and not ticked and case(first)['chosen'] == 'cedar', (said[-300:], ticked))
     first.context.close()
@@ -72,11 +72,25 @@ with chromium() as b:
         s.check(f'V14 Start fresh from the {door} page keeps a newer decision and says so', case(first).get('funded') is True and 'Nothing was replaced' in second.locator('#message').inner_text() and not second.problems, (case(first).get('funded'), second.locator('#message').inner_text()))
         first.context.close()
     # Pages outside the workspace stay usable in the older tab, and the clear page lists what other tabs saved.
-    first, second = pair(); enter(first); keep(first); third = open_demo(b, context=first.context); enter(third); third.evaluate("location.hash = ''"); third.locator('.land').wait_for()
+    first, second = pair(); enter(second); enter(first); keep(first); third = open_demo(b, context=first.context); enter(third); third.evaluate("location.hash = ''"); third.locator('.land').wait_for()
     accept(first, 'cedar'); go(first, 'order'); off = third.locator('.land-calc :is(input,select):disabled').count(); third.evaluate("location.hash = '#/login'"); third.locator('#f-profile').wait_for()
     s.check('V14 the calculator and login stay usable after another tab changed the example', off == 0 and third.locator('main form :is(input,select,button):disabled').count() == 0, off)
-    enter(second); go(second, 'order'); second.evaluate("location.hash = '#/clear'"); second.locator('[data-act="access-clear"]').wait_for(); text = second.locator('main').inner_text()
+    second.evaluate("location.hash = '#/clear'"); second.locator('[data-act="access-clear"]').wait_for(); text = second.locator('main').inner_text()
     s.check('V14 the clear page lists this tab and what another tab saved', text.count('Ada · Wuse Stockroom') == 2 and 'Saved on this device by another tab.' in text and 'Accepted' in text, text)
+    first.context.close()
+    # A tab that was open first, with nothing in it, offers the example another tab saved.
+    first, second = pair(); second.evaluate("location.hash = '#/login'"); second.locator('#f-profile').wait_for(); enter(first); keep(first); accept(first, 'cedar'); second.evaluate("location.hash = '#/code'"); second.wait_for_timeout(100); second.evaluate("location.hash = '#/login'"); second.wait_for_timeout(200)
+    s.check('V04 a login page opened earlier offers the saved example', second.locator('[data-act="access-resume:tour"]').count() == 1, second.locator('main').inner_text()[:300])
+    first.context.close()
+    # A lender whose rival is chosen in another tab loses the file at once.
+    first, second = pair(); enter(first); keep(first); third = open_demo(b, context=first.context); enter(third); role(third, 'grove'); go(third, 'offers'); before = '₦2,210,000' in third.locator('main').inner_text()
+    accept(first, 'cedar'); third.wait_for_timeout(200); text = third.locator('main').inner_text()
+    s.check('V07 a losing lender’s other tab closes the file at once', before and '₦2,210,000' not in text and 'Wuse' not in text and 'No application to review' in text and not third.problems, (text[:300], third.problems))
+    first.context.close()
+    # Unsent words survive the read-only notice and the reload.
+    first, second = pair(); enter(first); keep(first); third = open_demo(b, context=first.context); enter(third); go(third, 'support'); third.select_option('#f-kind', 'other'); third.fill('#f-text', 'When is the first payment due?')
+    accept(first, 'cedar'); third.wait_for_timeout(200); held = third.input_value('#f-text'); shut = third.locator('main form button[type=submit]').is_disabled(); third.locator('[data-act="reload"]:visible').first.click(); third.wait_for_timeout(200)
+    s.check('V14 typed words stay when another tab changes the example, and after Reload', shut and held == third.input_value('#f-text') == 'When is the first payment due?', (shut, held, third.input_value('#f-text')))
     first.context.close()
     # Damaged data or a broken address must never leave a blank page.
     for label, slot, address in (('an empty example', {}, ''), ('no example', None, ''), ('a half-written example', {'rev': 1, 'full': {}}, '#/app/order'), ('an example without a case', {'rev': '5-abc', 'full': {'paused': [], 'tickets': []}}, '#/clear'), ('a damaged example and login', {'rev': '5-abc', 'full': {'paused': [], 'tickets': [None], 'audit': [], 'journal': [], 'rows': []}}, '#/login'), ('a broken address', None, '#/app/%'), ('a broken library address', None, '#/library/50%'), ('an unknown address', None, '#/constructor')):

@@ -162,7 +162,9 @@ def statement(s, b):
     sample(p, 'draft'); go(p, 'cash'); press(p, 'ownEdit')
     good = p.input_value('#f-csv')
     lines = good.split('\n'); lines[2] = lines[2].replace('Sep', 'Oct'); lines[4] = 'Nov,1,2'; lines[5] = lines[5].replace('6100000', '-5<b>')
-    p.fill('#f-csv', '\n'.join(lines)); submit(p, 'ownStatement'); e = text(p, '#own-rows')
+    s.check('V01 the browser demo takes no statement from a visitor', p.get_attribute('#f-csv', 'readonly') is not None)
+    # The local edition can type here. This form is the same one.
+    p.evaluate("x => { document.querySelector('#f-csv').value = x }", '\n'.join(lines)); submit(p, 'ownStatement'); e = text(p, '#own-rows')
     s.check('V06 malformed rows name the row, the problem and the fix', 'Row 3 · Sep: Expected Sep but found “Oct”. Keep the months in order from Jul to Dec.' in e and 'Row 5 · Nov: Found 2 amounts.' in e and 'Row 6 · Dec: Gross credits is not a whole naira amount.' in e, e)
     s.check('V06 focus moves to the list and nothing is saved', focus(p).endswith('#own-rows') and saved(p)['rows'][2][0] == 5500000, focus(p))
     s.check('V01 the browser demo has no file picker', p.locator('input[type=file]').count() == 0)
@@ -172,14 +174,14 @@ def statement(s, b):
     press(p, 'ownSample'); s.check('V06 the sample can be restored', p.input_value('#f-csv') == good)
 
     # ₦1m in and ₦1m out each month leaves nothing to repay with.
-    p.fill('#f-csv', '\n'.join(m + ',1000000,0,0,0,0,1000000,0' for m in 'Jul Aug Sep Oct Nov Dec'.split())); submit(p, 'ownStatement')
-    s.check('V06 a clean statement is saved', saved(p)['rows'][0][0] == 1000000 and not p.locator('#modal').is_visible())
+    press(p, 'ownFixture:tight'); submit(p, 'ownStatement')
+    s.check('V06 a clean statement is saved', saved(p)['rows'][0][5] == 5100000 and not p.locator('#modal').is_visible())
     go(p, 'apply'); t = text(p)
     s.check('V06 an impossible application has no form', h1(p) == 'This statement cannot support a request' and p.locator('#workspace form').count() == 0 and 'Your limit is ₦0. The smallest request is ₦100,000.' in t, t)
     s.check('V06 it names the input and links to the statement', 'Monthly costs matter most here' in t and p.locator('main a[href="#/app/cash"]').count() == 1)
     go(p, 'order'); s.check('V05 the home page explains the blocked state', h1(p) == 'This statement cannot support a request' and p.locator('.lead a.btn').get_attribute('href') == '#/app/cash')
     # A smaller statement lowers the prefilled amount to its own limit.
-    go(p, 'cash'); press(p, 'ownEdit'); p.fill('#f-csv', '\n'.join(m + ',2000000,0,0,0,0,1000000,0' for m in 'Jul Aug Sep Oct Nov Dec'.split())); submit(p, 'ownStatement')
+    go(p, 'cash'); press(p, 'ownEdit'); p.evaluate("document.querySelector('#f-csv').value = ['Jul','Aug','Sep','Oct','Nov','Dec'].map(m => m + ',2000000,0,0,0,0,1000000,0').join('\\n')"); submit(p, 'ownStatement')
     go(p, 'apply'); cap = p.input_value('#f-amount'); hint = text(p, '#h-amount')
     s.check('V02 the amount starts at the limit when the sample is too large', cap != '2,000,000' and ('to ₦' + cap) in hint, [cap, hint])
     p.fill('#f-amount', '9,000,000'); p.check('[name=consent]'); submit(p, 'ownApply')
@@ -209,7 +211,7 @@ def money(s, b):
     p.fill('#f-ref', 'REC-002'); p.locator('form[data-form=ownPay] [type=submit]').dblclick(); p.wait_for_timeout(200)
     got = rows(p, 'Receipts')
     s.check('V11 a double press records one receipt that equals the preview', len(got) == 2 and got[1] == ['REC-002', '1 Jun 2027', '₦100,000.00', seen[0][1], seen[0][2]] and text(p, '.own-total') == '₦1,353,333.33 overdue', got)
-    p.fill('#f-ref', 'REC-002'); submit(p, 'ownPay')
+    p.wait_for_timeout(500); p.fill('#f-ref', 'REC-002'); submit(p, 'ownPay') # Presses in the first half second count as a double press.
     s.check('V11 a repeated reference is refused and records nothing', 'This receipt is already recorded: ₦100,000 on 1 Jun 2027.' in text(p, '#e-ref') and len(saved(p)['case']['receipts']) == 2)
     p.fill('#f-amount', '9,000,000'); s.check('V11 too much is explained while typing', 'You owe ₦1,353,333.33' in text(p, '#own-left') and text(p, '#own-split') == '')
     p.fill('#f-ref', 'REC-003'); s.check('V10 a message goes away once its field changes to a usable entry', p.locator('#e-ref').count() == 0 and p.get_attribute('#f-ref', 'aria-invalid') == 'false')
@@ -237,7 +239,7 @@ def queries(s, b):
     s.check('V12 the outcome, answer and case handler are clear', all(x in t for x in ['Resolved', 'Your payment was not matched as you reported it. The reply explains why.', 'No entry uses REF-2407.', 'Operations · 02']), t)
     p.locator('details', has_text='Case history').locator('summary').click()
     s.check('V12 the history lists each step', p.locator('.own-log li').all_inner_texts()[-1].endswith('Resolved') and p.locator('.own-log li').count() == 5, p.locator('.own-log li').all_inner_texts())
-    press(p, 'ownReopen:0'); submit(p, 'ownReopen:0'); need = p.locator('#modal #e-text').count(); p.fill('#modal [name=text]', 'My receipt shows ₦100,000.'); submit(p, 'ownReopen:0'); p.reload(); p.wait_for_selector('#workspace h1'); t = text(p)
+    press(p, 'ownReopen:0'); submit(p, 'ownReopen:0'); need = p.locator('#modal #e-why').count(); p.fill('#modal [name=why]', 'My receipt shows ₦100,000.'); submit(p, 'ownReopen:0'); p.reload(); p.wait_for_selector('#workspace h1'); t = text(p)
     s.check('V12 reopening needs a reason and survives a reload', need == 1 and 'Reopened' in t and 'My receipt shows ₦100,000.' in t and 'Reply due 3 Jun 2027' in t, t); close(p)
 
 def layout(s, b):

@@ -1,3 +1,4 @@
+PRAGMA busy_timeout = 2000;
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS users (
   account TEXT PRIMARY KEY, role TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, digest TEXT NOT NULL

@@ -22,7 +22,7 @@
 .land-strip,.land-steps{list-style:none;padding:0;margin:0;font-size:18px}
 .land-strip{border-top:1px solid var(--line);padding-top:12px;font-weight:600;color:var(--pine)}
 .land-strip li,.land-steps li{display:flex;gap:24px;align-items:baseline;padding:14px 0}
-.land-strip span,.land-steps span{font:400 14px var(--mono);color:var(--emerald)}
+.land-strip span,.land-steps span{flex:none;font:400 14px var(--mono);color:var(--emerald)}
 .land-part{padding-top:clamp(64px,6.7vw,96px)}
 #costs>h2{margin:-10px 0 8px}
 .land-calc .stack{gap:8px}
@@ -87,3 +87,9 @@
   .land-top .home{margin-right:32px}
 }
 @media(scripting:none){.land-top{flex-wrap:wrap}.land-top nav{display:flex;flex-wrap:wrap;gap:0 20px;order:9}.land-top .icon,.land-tabs{display:none}.land-view[hidden]{display:grid}}
+/* A phone on its side: words and photograph side by side, with the first action on the first screen. */
+@media(min-width:700px) and (max-width:959px) and (max-height:499px){
+  .land-top{min-height:60px}.land-hero{grid-template-columns:3fr 2fr;gap:28px;padding-top:12px;align-items:start}
+  .land-hero h1{font-size:36px;margin:10px 0 8px;max-width:none}.land-hero .land-lead{font-size:16px}.land-do{margin:14px 0 8px}
+  .land-hero .eyebrow,.land-photo .card{display:none}
+}

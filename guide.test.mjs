@@ -91,3 +91,10 @@ test('V05 every dashboard names the person who really acts next',()=>{
  s=edit(edit(seed('late'),'cedar','default',{reason:'No reply'}),'ops','writeoff')
  assert.deepEqual([see(s,'ops').state,see(s,'ops').who],['written','The owner'])
 })
+test('V05 a quote on hold is mentioned while another lender can still reply',()=>{
+ let s=change(seed('review'),'cedar',{action:'offer',bps:900,reason:'Checked records'});s=change(s,'ops',{action:'access',user:'cedar',pause:true})
+ assert.match(see(s,'sme').text,/Grove.*Cedar Finance is paused, so that quote is on hold/);assert.match(see(s,'ops').text,/Cedar Finance is paused, so its reply is on hold/)
+})
+test('V05 a lender with no review is not told that the order changed',()=>{
+ const s=seed('offers');s.case.reviews=[];assert.equal(see(s,'cedar').state,'offers')
+})

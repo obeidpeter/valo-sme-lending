@@ -39,6 +39,7 @@ function render(){
 }
 for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>{view=b.dataset.view;render();};
 async function simulate(){
+ const held=document.activeElement===el('rerun');
  el('rerun').disabled=el('save').disabled=true;
  el('result').textContent='Running checks…';
  el('trail').classList.remove('done');
@@ -53,7 +54,7 @@ async function simulate(){
    render();el('save').disabled=false;
  }catch(error){
    el('result').textContent='Run failed';el('view').textContent=String(error);console.error(error);
- }finally{el('rerun').disabled=false;}
+ }finally{el('rerun').disabled=false;if(held)el('rerun').focus();}
 }
 el('rerun').onclick=simulate;
 el('save').onclick=()=>{

@@ -11,7 +11,7 @@ function capital(x){
   const [label,big,text]=!x.principal?x.reserved?[['Reserved','Not released'],x.reserved]:[['Available','Nothing deployed'],x.available]
     :x.loss?[['Principal written off',x.claim?'Claim open':'Fully recovered'],x.loss,`The book value is ₦0. ${x.claim?ng(x.claim)+' is still owed.':'Nothing is owed now.'} ${ng(x.recovered)} of principal has been recovered.`]
     :!due?[['Principal repaid','Nothing owed'],x.principal]
-    :x.defaulted?[['Defaulted principal','No loss booked'],x.defaulted,o.count?behind:'The unpaid balance is still owed.']
+    :x.defaulted?[['Defaulted principal','No loss booked'],x.defaulted,(o.count?behind:'The unpaid balance is still owed.')+' Operations decides on a write-off.']
     :o.count?[['Overdue principal','No default recorded'],o.principal,behind]
     :[['Principal out','On schedule'],x.deployed,`The next payment is ${ng(due.open)} on ${date(due.day)}.`]
   return view(app.next.title,facility(x),nextCard({label,big:ng(big),text}),two(

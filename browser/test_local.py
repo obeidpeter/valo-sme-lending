@@ -32,7 +32,9 @@ def journey(b):
     everyone = (sme, cedar, grove, fund, ops)
     s.check('V04 five authenticated workspaces open', all(p.locator('.work').count() == 1 for p in everyone))
     s.check('V04 no account can switch persona', not any(p.locator('[data-act^="persona"]').count() for p in everyone))
-    load(ops, 'draft'); fresh(sme, 'order'); s.check('V05 an empty case asks for an order', 'Start your stock order' in h1(sme), h1(sme))
+    s.check('V04 the bar and the controls name the signed-in account', 'Account sme' in sme.locator('.who').inner_text() and 'Ada' not in sme.locator('.who').inner_text()); controls(cedar); s.check('V04 each account can see its own ID', 'account ID cedar' in cedar.locator('#modal').inner_text()); cedar.keyboard.press('Escape')
+    load(ops, 'draft'); grove.evaluate("dispatchEvent(new Event('focus'))"); grove.locator('.notes', has_text='Operations loaded a new sample').wait_for(); s.check('V14 other accounts are told when a sample replaces the case', True); go(grove, 'offers'); s.check('V14 the message ends with the next page', 'loaded a new sample' not in main(grove))
+    fresh(sme, 'order'); s.check('V05 an empty case asks for an order', 'Start your stock order' in h1(sme), h1(sme))
     fresh(sme, 'profile'); f = sme.locator('form[data-form="ownShop"]')
     for name, value in (('name', 'Ada & Sons'), ('market', 'Sample Market'), ('reg', 'RC-12')): f.locator(f'[name={name}]').fill(value)
     f.locator('[type=submit]').click(); s.check('V01 a real-looking shop code is refused', 'DEMO-2048' in sme.locator('#e-reg').inner_text())
@@ -42,6 +44,8 @@ def journey(b):
     sme.locator('#f-file').set_input_files({'name': 'big.csv', 'mimeType': 'text/csv', 'buffer': b'x' * 5000}); sme.locator('#own-file', has_text='up to 4 KB').wait_for(); s.check('V06 a file above 4 KB is refused', True)
     sme.locator('#f-file').set_input_files(str(ROOT / 'sample.csv')); sme.locator('#own-file', has_text='File opened').wait_for(); send(sme, 'ownStatement', 'Statement saved')
     s.check('V06 a synthetic CSV gives the worked figures', '₦5,150,000' in main(sme) and '₦956,666.66' in main(sme), main(sme)[:300])
+    press(sme, 'ownEdit'); good = sme.input_value('#f-csv'); lines = good.split('\n'); lines.insert(3, lines[2]); lines[5] = lines[5].replace('5700000', '5.7m'); sme.fill('#f-csv', '\n'.join(lines)); send(sme, 'ownStatement'); t = sme.locator('#own-rows').inner_text()
+    s.check('V06 a typed statement names the repeated month and the wrong amount, and saves nothing', 'Row 4 · Sep: This month is listed twice.' in t and 'Row 6 · Nov' in t and '5700000' in t and sme.locator('#modal[open]').count() == 1, t); sme.keyboard.press('Escape')
     go(sme, 'apply'); sme.fill('#f-amount', '3,000,000'); send(sme, 'ownApply')
     s.check('an order above the limit is refused beside the field', '₦2,633,027' in sme.locator('.wrong').inner_text() and sme.evaluate('document.activeElement.name') == 'amount')
     sme.fill('#f-amount', '2,000,000'); send(sme, 'ownApply', 'Order shared'); s.check('the owner waits for Operations', 'Your order is being checked' in h1(sme), h1(sme))
@@ -74,7 +78,7 @@ def journey(b):
             s.check('a lost connection says what happened', 'No connection to the local server' in body(sme), body(sme)[-300:]); sme.context.set_offline(False)
             s.check('the entry is still there after a lost connection', sme.input_value('#f-ref') == 'REC-001')
         send(sme, 'ownPay', 'recorded')
-        s.check(f'V11 payment {i + 1} leaves one receipt each', sme.locator('.own-ref', has_text=f'REC-00{i + 1}').count() == 1, main(sme).count(f'REC-00{i + 1}'))
+        s.check(f'V11 payment {i + 1} leaves one receipt each', sme.locator('main .typed', has_text=f'REC-00{i + 1}').count() == 1, main(sme).count(f'REC-00{i + 1}'))
         if not i:
             fresh(fund, 'capital'); s.check('V08 treasury sees the principal that is out', '₦1,333,333.33' in main(fund), main(fund)[:300])
             sme.fill('#f-ref', ' rec-001'); send(sme, 'ownPay'); sme.locator('.wrong').wait_for()
@@ -94,7 +98,7 @@ def journey(b):
     # Another tab in the same browser signs in as someone else.
     load(ops, 'late'); fresh(sme, 'payments'); sme.fill('#f-ref', 'REC-077'); seen = sme.context.new_page(); seen.goto(URL); seen.locator('.work').wait_for(); press(seen, 'signout'); seen.locator('#f-account').wait_for()
     seen.fill('#f-account', 'grove'); seen.fill('#f-pass', ACCOUNTS['grove']); send(seen, 'login'); seen.locator('.work').wait_for(); sme.locator('form[data-form="ownPay"] [type=submit]').click(); sme.wait_for_timeout(400)
-    s.check('V04 an entry from the old account is refused and the page says so', 'was not recorded' in sme.locator('#message').inner_text() and 'Grove Credit' in sme.locator('.who').inner_text() and '₦1,453,333.33' not in main(sme), sme.locator('#message').inner_text())
+    s.check('V04 an entry from the old account is refused and the page says so', 'was not recorded' in sme.locator('.notes').inner_text() and 'Grove Credit' in sme.locator('.who').inner_text() and '₦1,453,333.33' not in main(sme), sme.locator('.notes').inner_text())
     fresh(ops, 'reconciliation'); s.check('V11 nothing was posted for it', 'REC-077' not in main(ops)); press(seen, 'signout'); seen.locator('#f-account').wait_for(); seen.close()
     sme.reload(); sme.locator('#f-account').wait_for(); sme.fill('#f-account', 'sme'); sme.fill('#f-pass', ACCOUNTS['sme']); send(sme, 'login'); sme.locator('.work').wait_for()
     # A session can end while a page is open.

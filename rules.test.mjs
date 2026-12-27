@@ -93,12 +93,13 @@ test('V06 each statement remedy fixes the row it names',()=>{
   .concat('x')).length,1)
  assert.deepEqual(readStatement('\uFEFF'+good.join('\r\n')+'\r\n\r\n').rows,sample)
 })
-test('V06 the limit never sits one naira under an order that passes the rule',()=>{
+test('V06 the limit is the largest order whose every payment passes the rule',()=>{
  const rows=expense=>Array(6).fill([1000000,0,0,0,0,expense,0])
- const c=assess(rows(845500));assert.equal(c.max,naira(1e5));assert.equal(terms(naira(1e5),900).instalments[0].amount,c.cap)
+ // Rounding puts the last kobo on the third payment, so ₦100,000 misses this ceiling by one kobo.
+ const c=assess(rows(845500));assert.equal(c.max,naira(99999));assert.deepEqual(terms(naira(1e5),900).instalments.map(i=>i.amount-c.cap),[0,0,1])
  for(let e=700000;e<845600;e+=137){
-  const {max,cap}=assess(rows(e)),first=x=>terms(x,900).instalments[0].amount
-  if(max>100)assert.ok(first(max)<=cap&&first(max+100)>cap,'costs '+e)
+  const {max,cap}=assess(rows(e)),most=x=>Math.max(...terms(x,900).instalments.map(i=>i.amount))
+  if(max>100)assert.ok(most(max)<=cap&&most(max+100)>cap,'costs '+e)
  }
 })
 test('V07 every lender decision records reviewer, input version, time and reason',()=>{
@@ -263,4 +264,35 @@ test('V06 a very long statement is read quickly',()=>{
  const began=performance.now()
  readStatement('Jul,1'+' '.repeat(80000)+'x');readStatement('Jul,1'+'\n'.repeat(80000)+'x')
  assert.ok(performance.now()-began<1500)
+})
+test('V06 an extra or repeated row is named once and the other months are still read',()=>{
+ const good=sample.map((r,i)=>['Jul','Aug','Sep','Oct','Nov','Dec'][i]+','+r.join(',')),at=(i,...x)=>[...good.slice(0,i),...x,...good.slice(i)]
+ const told=l=>{const r=readStatement(l.join('\n'));assert.equal(r.rows,null);return r.errors.map(e=>[e.line,e.month,e.problem])}
+ assert.deepEqual(told(at(3,good[2])),[[4,'Sep','This month is listed twice.']])
+ assert.deepEqual(told([...good,good[0]]),[[7,'Jul','This month is listed twice.']])
+ assert.deepEqual(told(at(2,'Total,1,1,1,1,1,1,1')),[[3,'Extra','“Total” is not one of the six months.']])
+ const short=[...good];short[1]='Aug,5.7m,0,0,0,0,1,0'
+ assert.match(readStatement(short.join('\n')).errors[0].fix,/such as 5700000/)
+})
+test('V01 a typed email address or long number is refused in every free text',()=>{
+ const s=seed('review'),no=/Use invented details only/
+ for(const reason of ['Write to ada@shop.example','Call 0803 123 4567 today','Account 0123456789','Pay 0803-123-4567'])assert.throws(()=>edit(s,'cedar','request',{reason}),no,reason)
+ edit(s,'cedar','request',{reason:'Send invoice 2027-014 for ₦2,000,000'})
+ for(const ref of ['REC-20270302-01','REC-101'])edit(seed('active'),'sme','payment',{ref,amount:100})
+})
+test('V02 one lender can still reply while the other lender’s quote is on hold',()=>{
+ let s=edit(seed('review'),'cedar','offer',{bps:900,reason:'Checked records'})
+ s=edit(s,'ops','access',{user:'cedar',pause:true})
+ const c=choices(project(s,'sme'));assert.deepEqual([c.state,c.held,c.waiting],['waiting',['cedar'],['grove']])
+})
+test('V02 saving the same figures again never tells a lender that the order changed',()=>{
+ const s=seed('offers'),same=s.case.order
+ assert.throws(()=>edit(s,'sme','estimate',same),/already saved/)
+ assert.equal(edit(s,'sme','estimate',{...same,sales:same.sales+100}).case.inputs,s.case.inputs+1)
+})
+test('V07 a returned order keeps its figures for the owner alone',()=>{
+ let s=edit(seed('draft'),'sme','apply',{purpose:'Restock lamps',amount:naira(1.5e6),selected:['grove'],consent:true,sales:naira(1.9e6),costs:naira(5e4),saleDay:60})
+ s=edit(s,'ops','return',{reason:'Check the shop name'})
+ assert.deepEqual(project(s,'sme').tickets.at(-1).file,{amount:naira(1.5e6),purpose:'Restock lamps',sales:naira(1.9e6),costs:naira(5e4),saleDay:60,selected:['grove']})
+ for(const k of ['ops','cedar','grove','fund'])assert.ok(!JSON.stringify(project(s,k)).includes('Restock lamps'),k)
 })

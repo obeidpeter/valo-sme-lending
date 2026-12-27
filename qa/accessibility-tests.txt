@@ -1,6 +1,7 @@
 Chromium 159.0.8154.112, headless, desktop software rendering. No phone, screen reader or other browser was used.
 axe-core 4.10.3 with the WCAG 2.2 A and AA rules, plus contrast, target, text size, heading, reflow and focus checks.
 
+PASS V10 no word or amount is split, and nothing spills, from 320 to 1440 px
 PASS V10 axe home 1440
 PASS V10 control contrast home 1440
 PASS V10 target height home 1440
@@ -287,7 +288,7 @@ PASS V10 a chosen tab or chip stays readable under the pointer 1440
 PASS V10 Escape returns focus to the button that opened the dialog 1440
 PASS V10 keyboard focus is always on screen after an action 1440
 PASS V10 closing a dialog keeps the control and the place on the page 1440
-accessibility: 286 passed, 0 failed
+accessibility: 287 passed, 0 failed
 
 PASS V10 axe home 390
 PASS V10 control contrast home 390

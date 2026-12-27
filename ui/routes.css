@@ -10,7 +10,7 @@
 .routes-back,.routes-claim{font-weight:600;color:var(--pine)}
 .routes-claim{font-size:20px}
 .routes-prose .table{table-layout:fixed}
-.routes-prose .table th:first-child{width:14%;font-weight:600}
+.routes-prose .table th:first-child{width:18%;font-weight:600}
 .routes-prose td p+p,.routes-flow p{margin-top:8px}
 .routes-prose .tag{margin-right:4px}
 @media(max-width:639px){

@@ -13,7 +13,10 @@ const blank=()=>({format:3,slots:{}})
 // An example counts as saved only if every role can open it.
 const usable=s=>{
   try{
-    if(!s.rev||!['paused','tickets','audit','journal','rows'].every(k=>Array.isArray(s.full[k])))return false
+    const f=s.full,a=f.case,whole=(...x)=>x.every(Number.isSafeInteger)
+    if(!s.rev||!whole(f.day,f.version)||!['paused','tickets','audit','journal','rows','selected'].every(k=>Array.isArray(f[k]))||!f.audit.every(x=>Object.hasOwn(users,x.actor)))return false
+    if(/[<>]/.test(JSON.stringify(s)))return false // No form accepts these signs.
+    if(a&&!(whole(a.amount,a.inputs,a.paid)&&(!a.order||whole(a.order.sales,a.order.costs,a.order.saleDay))&&Object.values(a.offers).every(o=>whole(o.amount,o.bps,o.total,o.day))&&(!a.chosen||a.offers[a.chosen])))return false
     summary(s.full);for(const role of Object.keys(users))next(project(s.full,role))
     return true
   }catch{return false}
@@ -57,7 +60,12 @@ export function createStore({session,local,tell=()=>{}}={}) {
     get remembered(){return keep},
     list:()=>rows(doc),
     // What clearing removes: this tab's examples, and any copy another tab saved on the device.
-    all(){const own=rows(doc);return [...own,...rows(load(local)||blank()).filter(x=>!own.some(o=>o.id===x.id&&o.rev===x.rev)).map(x=>({...x,device:true}))]},
+    all(){
+      const own=rows(doc),mine=x=>own.some(o=>o.id===x.id&&o.rev===x.rev),saved=rows(load(local)||blank()).map(x=>mine(x)?x:{...x,device:true})
+      return keep?saved:[...own,...saved.filter(x=>x.device)]
+    },
+    // The device copy of one example, without opening it.
+    latest:id=>load(local)?.slots[id]?.full,
     has:id=>Object.hasOwn(doc.slots,id),
     read:id=>slot(id).full,
     profile:id=>slot(id).profile,
@@ -96,10 +104,10 @@ export function createStore({session,local,tell=()=>{}}={}) {
       if(disk?.slots[id]?.rev!==doc.slots[id].rev)conflict()
       return stale
     },
-    // Opens the latest device copy. A tab that never opted in keeps its own.
+    // Opens the latest device copy. A tab with its own example keeps it.
     reload(){
       stale=false
-      if(keep){const disk=load(local);doc=disk||blank();keep=!!disk}
+      if(keep||!Object.keys(doc.slots).length){const disk=load(local);doc=disk||blank();keep=!!disk}
       return doc
     },
     remember(on){

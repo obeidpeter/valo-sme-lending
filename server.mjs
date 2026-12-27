@@ -54,6 +54,8 @@ for(const name of readdirSync(file('assets')))if(/\.(woff2|avif)$/.test(name))fi
 files.set('/ethereum/Valo-Ethereum-Lab.html',[readFileSync(file('ethereum/Valo-Ethereum-Lab.html')),'text/html',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"])
 const policy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 const packed=new Map()
+// One role's view of the case, with the account it belongs to and the last time a sample replaced the case.
+const view=(s,u)=>({...project(s,u.role),account:u.account,reset:s.reset||0})
 const attempts=new Map() // account ID -> times of recent failed sign-ins
 http.createServer(async (req,res)=>{
   function send(data,code=200,type='application/json',csp=policy) {
@@ -78,7 +80,7 @@ http.createServer(async (req,res)=>{
     const who=()=>get('SELECT users.* FROM sessions JOIN users USING (account) WHERE token=? AND expires>?',hash(sid),Date.now())
     let u=who()
     const enrol=()=>!get('SELECT account FROM users WHERE role=?','sme')
-    if(req.method==='GET'&&path==='/api/state')return send(u?project(read(),u.role):{enrol:enrol()})
+    if(req.method==='GET'&&path==='/api/state')return send(u?view(read(),u):{enrol:enrol()})
     if(req.method==='GET'&&path.startsWith('/api/data/')){
       check(u,'Sign in first.',401)
       const name=path.slice(10),as=new URLSearchParams(req.url.split('?')[1]).get('role')
@@ -122,7 +124,7 @@ http.createServer(async (req,res)=>{
       run('DELETE FROM sessions WHERE token=? OR expires<=?',hash(sid),Date.now())
       run('INSERT INTO sessions VALUES(?,?,?)',hash(fresh),account.account,Date.now()+3600000)
       res.setHeader('Set-Cookie','valo='+fresh+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600')
-      return send(project(read(),account.role))
+      return send(view(read(),account))
     }
     if(path==='/api/logout'){
       run('DELETE FROM sessions WHERE token=?',hash(sid))
@@ -140,7 +142,8 @@ http.createServer(async (req,res)=>{
         check(prior.request===body,'Request ID reused with different data.',409)
         // The receipt still stops a second posting. The answer must not claim that the new case holds the old entry.
         check(prior.version>=(s.reset||0),'Information changed. The case was reset after this request, so it is not in the new case.',409)
-        return project(s,u.role)
+        // The first answer may be out of date by now, so the page says that the case has moved on.
+        return {...view(s,u),since:prior.version<s.version}
       }
       check(d.version===s.version,'Information changed. Refresh before continuing.',409)
       if(d.data.action==='reset'){
@@ -150,7 +153,7 @@ http.createServer(async (req,res)=>{
       }else s=change(s,u.role,d.data,new Date().toISOString())
       write(s)
       run('INSERT INTO receipts VALUES(?,?,?,?)',u.role,d.id,body,s.version)
-      return project(s,u.role)
+      return view(s,u)
     })
     send(result)
   } catch(e) {

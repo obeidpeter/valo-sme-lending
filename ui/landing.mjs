@@ -106,7 +106,7 @@ ${steps('land-strip','Choose a sample order','Compare the total cost','Check you
   ['Can I borrow here?','No. These loans are fictional. No money moves.'],
   ['Who decides?','A sample lender reviews the order. AI cannot approve an application.'],
   ['Do I need a wallet?','No. You can check a sample receipt separately, without connecting a wallet.'],
-  ['What will you ask me for?','Nothing personal. You pick a sample shop and can change its sample figures.'],
+  ['What will you ask me for?','Nothing personal. You pick a sample shop and a sample statement, then try invented figures for the order.'],
   ['Is anything saved?','Only in this tab, unless you ask the demo to remember it. <a href="#/data">See what is stored</a>.']
 ])}</section></div>`)}
 function tab(k){

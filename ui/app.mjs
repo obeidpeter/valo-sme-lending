@@ -14,7 +14,7 @@ const pages={sme:{},cedar:{},grove:{},fund:{},ops:{},common:{}},views={},actions
 const $=s=>document.querySelector(s)
 let busy=false,timer,opener=null,shown='',pending=null,seen=null,press={},drawn={}
 export const app={
-  edition:'demo',host:null,state:{actor:null},route:{view:'home',page:'',arg:''},cache:{},stale:false,saving:'',
+  edition:'demo',host:null,state:{actor:null},route:{view:'home',page:'',arg:''},cache:{},stale:false,saving:'',told:'',
   // {pages:{sme:{order(){…}},common:{…}}, views:{login(){…}}, actions, forms, inputs, help:{'sme.order':'…'}, after(route){…}}
   use(m){
     const add=(to,from,kind)=>{for(const [k,v] of Object.entries(from||{})){if(to[k])throw Error('Duplicate '+kind+' '+k);to[k]=v}}
@@ -38,7 +38,8 @@ export const app={
     const body=JSON.stringify([data,app.state.version,as])
     if(pending?.body!==body)pending={body,id:newId()}
     app.state=await app.host.act(data,{as,id:pending.id,version:app.state.version})
-    pending=null;app.close(false);app.say(note)
+    pending=null;app.close(false);app.say(app.state.since?'Your request was already recorded. The case has changed since.':note)
+    drawn={at:performance.now(),x:press.x,y:press.y,all:true}
     if(go)app.go('app/'+go);else await app.render()
   },
   // Data files used by the evidence screens: lab, triage, holdout, facilities.
@@ -50,9 +51,15 @@ export const app={
   },
   // Shows an error beside the field it names, or at the top of the open form, dialog or page.
   fail(e,form=null){
-    // Outside a workspace nothing is open yet, so show the latest copy instead of a read-only page.
-    if(e.code==='conflict'&&app.route.view!=='app'){app.store?.reload();app.stale=false;app.close(false);app.render();return app.say('This example changed in another tab. Nothing was replaced. Open it again to see the latest decision.')}
-    if(e.code==='conflict'){app.stale=true;app.close(false);(app.host.check||app.render)();return}
+    // Outside a workspace nothing is open yet, so show the latest copy. An older workspace behind it stays read-only.
+    if(e.code==='conflict'&&app.route.view!=='app'){app.store?.reload();app.close(false);app.render();return app.say('This example changed in another tab. Nothing was replaced. Open it again to see the latest decision.')}
+    if(e.code==='conflict'){
+      app.stale=true
+      // Text that was not sent stays readable, in a dialog as on a page.
+      const box=form?.closest('dialog[open]')&&[...form.querySelectorAll('textarea')].some(x=>x.value!==x.defaultValue)&&$('#modal .error')
+      if(!box){app.close(false);(app.host.check||app.render)();return}
+      app.render();e=Error('The case changed, so this was not sent. Copy your words, close this window and reload the page.')
+    }
     const scope=form?.isConnected&&!form.closest('dialog:not([open])')?form:$('#modal').open?$('#modal'):$('#root')
     for(const x of scope.querySelectorAll('[aria-invalid=true]'))settle(x)
     const input=e.field&&scope.querySelector(`[name="${e.field}"]`)
@@ -76,7 +83,7 @@ export const app={
   },
   close(back=true){const d=$('#modal');if(d.open){d.close();if(back&&!$('#root').contains(document.activeElement))find(opener)?.focus()}},
   // moved: the visitor opened another page, so focus goes to its heading.
-  async render({moved=false}={}){
+  async render({moved=false,keep=false}={}){
     if(app.role!==seen){seen=app.role;for(const f of leave)f()}
     const root=$('#root'),r=app.route
     let html,title
@@ -91,8 +98,10 @@ export const app={
     if(r!==app.route)return // The visitor opened another page while the data was loading.
     const from=mark(document.activeElement),here=r.view+'/'+r.page+'/'+r.arg
     moved=moved||(shown&&shown!==here);shown=here
+    const kept=(app.stale||keep)&&!moved?typed(root):null
     root.innerHTML=html;document.title=(title?title.replace(/<[^>]+>/g,'')+' · ':'')+'Valo demo'
     document.documentElement.classList.remove('booting')
+    if(kept)retype(root,kept)
     // A tab that holds an older copy can be read, but none of its forms can be used.
     if(app.stale&&r.view==='app')for(const x of root.querySelectorAll('main form :is(button,input,select,textarea)'))x.disabled=true
     for(const f of after)f(r)
@@ -101,6 +110,9 @@ export const app={
     else if(!$('#modal').open&&from){const el=find(from);if(el)el.focus({preventScroll:true});else heading()?.focus()}
   }
 }
+// Unsent entries, by form and field name.
+const typed=root=>[...root.querySelectorAll('main form [name]')].map(x=>({form:x.form.dataset.form,name:x.name,value:x.value,checked:x.checked,words:x.matches('textarea')&&x.value!==x.defaultValue}))
+const retype=(root,list)=>{for(const k of list){const x=root.querySelector(`main form[data-form="${CSS.escape(k.form||'')}"] [name="${CSS.escape(k.name)}"]`);if(x){if(x.type!=='radio'&&x.type!=='checkbox')x.value=k.value;else if(x.value===k.value)x.checked=k.checked}}}
 function settle(x){
   x.setAttribute('aria-invalid','false')
   const p=x.closest('.field,fieldset,.check')?.querySelector('.wrong');if(!p)return
@@ -124,10 +136,10 @@ function pick(name){
 }
 const who=()=>{
   const r=app.role,shop=app.state.org?.name
-  return r==='sme'?['Owner','Ada'+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
+  return r==='sme'?['Owner',(app.state.account?'Account '+esc(app.state.account):'Ada')+(shop?' · '+esc(shop):'')]:r==='fund'?['Treasury','Sample facility 01']:r==='ops'?['Operations','Case handler']:['Lender',users[r].name]
 }
 function banners(){
-  return (app.stale?notice(`<b>${app.stale==='cleared'?'This example was cleared in another tab.':app.edition==='demo'?'This example changed in another tab.':'This case changed after you opened it.'}</b> This tab is read-only. ${app.stale==='cleared'?'Reload to start again.':'Reload to see the latest decision.'} ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
+  return (app.told?notice(`<b>${app.told}</b>`,'bad','role="alert"'):'')+(app.stale?notice(`<b>${app.stale==='cleared'?'This example was cleared in another tab.':app.edition==='demo'?'This example changed in another tab.':'This case changed after you opened it.'}</b> This tab is read-only. ${app.stale==='cleared'?'Reload to start again.':'Reload to see the latest decision.'} ${btn('reload','Reload example',{kind:'small'})}`,'bad','role="alert"'):'')
     +(app.saving==='blocked'?notice('<b>This browser blocked saving.</b> Your latest changes are in this tab only. Closing or refreshing it loses them, and an older saved copy may open next time.','bad'):'')
 }
 function frame(page){
@@ -169,7 +181,7 @@ app.use({
   actions:{
     close:()=>app.close(),
     skip:()=>{const m=$('#root main');if(m){m.tabIndex=-1;m.focus();m.scrollIntoView()}},
-    reload:async()=>{app.stale=false;app.state=await app.host.reload();app.cache={};app.say(app.role?'Showing the latest saved example':'This example is no longer saved on this device');await app.render({moved:true})},
+    reload:async()=>{const words=typed($('#root')).filter(x=>x.words);app.stale=false;app.state=await app.host.reload();app.cache={};app.say(app.role?'Showing the latest saved example':'This example is no longer saved on this device');await app.render({moved:true});retype($('#root'),words)},
     menu:()=>app.popup('Menu',`<nav class="drawer" aria-label="Workspace">${menus[app.role].items.map(([k,l])=>`<a href="#/app/${k}" ${k===app.route.page?'aria-current="page"':''}>${l}</a>`).join('')}</nav><div class="drawer tools"><button type="button" data-act="controls">Demo controls</button><button type="button" data-act="help">Help with this view</button><button type="button" data-act="signout">Sign out</button></div>`),
     help:()=>{
       const r=app.role==='grove'?'cedar':app.role,k=app.route.page
@@ -185,9 +197,9 @@ function read(){
 }
 export async function start({edition,host,prerendered=false}){
   app.edition=edition;app.host=host
-  // The second press of a double press must not reach a button that a dialog has just drawn under the pointer.
+  // The second press of a double press must not reach a button that a decision or a dialog has just drawn under the pointer.
   document.addEventListener('click',ev=>{
-    if(ev.clientX&&performance.now()-drawn.at<500&&Math.hypot(ev.clientX-drawn.x,ev.clientY-drawn.y)<12&&$('#modal').contains(ev.target)){ev.preventDefault();ev.stopImmediatePropagation();return}
+    if(ev.clientX&&performance.now()-drawn.at<500&&Math.hypot(ev.clientX-drawn.x,ev.clientY-drawn.y)<12&&(drawn.all||$('#modal').contains(ev.target))){ev.preventDefault();ev.stopImmediatePropagation();return}
     press={x:ev.clientX,y:ev.clientY}
   },true)
   document.addEventListener('click',ev=>{
@@ -211,15 +223,19 @@ export async function start({edition,host,prerendered=false}){
   })
   for(const type of ['input','change'])document.addEventListener(type,ev=>{
     // A message beside a field goes away once the field holds a usable entry.
-    if(ev.target.matches('[aria-invalid=true]')&&ev.target.checkValidity())settle(ev.target)
+    const bad=ev.target.matches('[aria-invalid=true]')?ev.target:ev.target.closest('fieldset')?.querySelector('[aria-invalid=true]')
+    if(bad&&ev.target.checkValidity())settle(bad)
     const el=ev.target.closest('[data-input]');if(el)inputs[el.dataset.input]?.(el,ev)
   })
+  // A focused control must never sit under the sticky bar, whose height follows the text in it.
+  const clear=()=>{const b=$('.bar');document.documentElement.style.scrollPaddingTop=b&&getComputedStyle(b).position==='sticky'?b.offsetHeight+12+'px':''}
+  after.push(clear);addEventListener('resize',clear)
   $('#modal').addEventListener('cancel',ev=>{ev.preventDefault();app.close()})
   const route=async moved=>{
     await app.host.latest?.()
     app.route=read()
     if(app.route.view==='app'&&!app.role)app.route={view:edition==='demo'?'login':'home',page:'',arg:''}
-    try{await app.render({moved})}catch(e){console.error(e);$('#root').innerHTML=`<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1><p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`}
+    try{await app.render({moved})}catch(e){console.error(e);document.documentElement.classList.remove('booting');$('#root').innerHTML=`<main class="plain">${logo()}<h1 tabindex="-1">This page could not open</h1><p>${esc(e.message)}</p><p><a class="btn" href="#/">Return to the start</a></p></main>`}
   }
   addEventListener('hashchange',()=>{
     app.close(false)

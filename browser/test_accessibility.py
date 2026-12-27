@@ -27,6 +27,13 @@ AUDIT = """() => {
   while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (walk.currentNode.textContent.trim() && seen(e) && !e.closest('.sr,script,style') && parseFloat(getComputedStyle(e).fontSize) < 13) out.small.push([name(e), getComputedStyle(e).fontSize]) }
   let last = 0; for (const h of document.querySelectorAll('#root h1,#root h2,#root h3,#root h4')) { const n = +h.tagName[1]; if (last && n > last + 1) out.order.push(name(h)); last = n }
   return out }"""
+# Words and amounts that break over two lines, and boxes whose content sticks out.
+WHOLE = """() => {
+  const out = [], walk = document.createTreeWalker(document.querySelector('#root'), NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const n = walk.currentNode, e = n.parentElement; if (!n.textContent.trim() || e.closest('.sr,script,style,textarea,select') || !e.checkVisibility()) continue;
+    for (const m of n.textContent.matchAll(/[^\\s\\-\\/–—]+/g)) { if (/^0x[0-9a-f]{40,}/.test(m[0])) continue; const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const y = [...r.getClientRects()].filter(q => q.width > .5).map(q => q.top); if (y.length > 1 && Math.max(...y) - Math.min(...y) > 6) out.push('split: ' + m[0]) } }
+  for (const c of document.querySelectorAll('#root :is(.card,.lead,.tour-text section)')) if (c.checkVisibility() && c.scrollWidth > c.clientWidth + 1) out.push('spills: ' + c.innerText.slice(0, 40));
+  return [...new Set(out)] }"""
 PUBLIC = ['', '#/login', '#/register', '#/code', '#/clear', '#/limits', '#/data', '#/accessibility', '#/tour', '#/tour/text', '#/library/lab', '#/library/triage', '#/library/facilities', '#/library/routes', '#/library/decisions']
 ROLES = {
     'sme': [('offers', ['order', 'loan', 'cash', 'support']), ('draft', ['apply', 'profile']), ('late', ['order', 'payments', 'loan']), ('settled', ['payments'])],
@@ -45,7 +52,23 @@ def audit(page, label):
     s.check(f'V10 headings {label}', more['h1'] == 1 and not more['order'], (more['h1'], more['order']))
     s.check(f'V10 reflow {label}', overflow(page) <= 0, overflow(page))
 only = getenv('VALO_WIDTH')
+def whole(b):
+    """Every page at the widths of phones, tablets and laptops, zoom levels included."""
+    broken = []
+    def look(page, label):
+        for w in (320, 360, 390, 480, 640, 700, 768, 820, 900, 1024, 1180, 1280, 1366, 1440):
+            page.set_viewport_size({'width': w, 'height': 900}); x = page.evaluate(WHOLE)
+            if x or overflow(page) > 0: broken.append((label, w, x[:3], overflow(page)))
+    for path in PUBLIC: page = open_demo(b, path=path, reduced_motion='reduce'); page.wait_for_timeout(100); look(page, path or 'home'); page.context.close()
+    for who, plan in ROLES.items():
+        page = open_demo(b, reduced_motion='reduce'); enter(page, who)
+        for stage, names in plan:
+            sample(page, stage)
+            for name in names: go(page, name); look(page, f'{who}.{name} {stage}')
+        page.context.close()
+    s.check('V10 no word or amount is split, and nothing spills, from 320 to 1440 px', not broken, broken)
 with chromium() as b:
+    if only != '390': whole(b)
     for width in ([int(only)] if only else (1440, 390)):
         for path in PUBLIC:
             page = open_demo(b, width, 900, path, reduced_motion='reduce'); page.evaluate(AXE); audit(page, f'{path or "home"} {width}'); page.context.close()

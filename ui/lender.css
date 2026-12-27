@@ -3,8 +3,7 @@
 .lend-list{padding-block:18px}
 .lend-owed .facts{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .lend-wide .num{padding-left:10px}
-.lend-wide td:last-child:not(.num){overflow-wrap:anywhere}
-.lend-long .table .num{white-space:normal;overflow-wrap:anywhere}
+.lend-long .table .num{white-space:normal}
 @media(min-width:640px){.lend-list p:last-child{margin-left:auto}}
 @media(max-width:639px){
 .table td:empty{display:none}

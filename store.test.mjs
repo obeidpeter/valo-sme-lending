@@ -47,7 +47,7 @@ test('V14 the clear page can list a copy that another tab saved',()=>{
  assert.deepEqual(b.all().map(x=>[x.id,!!x.device,x.full.day]),[['tour',false,151],['tour',true,0]])
 })
 test('V14 a damaged example counts as nothing saved',()=>{
- for(const full of [null,{},{paused:[],tickets:[]},{...seed('late'),tickets:[null]},{...seed('offers'),audit:undefined},{...seed('offers'),case:{}}]){
+ for(const full of [null,{},{paused:[],tickets:[]},{...seed('late'),tickets:[null]},{...seed('offers'),audit:undefined},{...seed('offers'),case:{}},{...seed('offers'),day:'0'},{...seed('offers'),org:{...seed('offers').org,name:'<img src=x>'}},{...seed('accepted'),case:{...seed('accepted').case,offers:{}}},{...seed('offers'),case:{...seed('offers').case,amount:1.5}},{...seed('offers'),selected:'cedar'}]){
   const local=area();local.setItem(KEY,JSON.stringify({format:3,slots:{tour:{rev:'5-abc',full},good:{rev:'1-a',full:seed('late')}}}))
   const s=createStore({session:area(),local});assert.equal(s.has('tour'),false);assert.equal(s.has('good'),true)
  }
@@ -150,4 +150,17 @@ test('V14 damaged saved examples are ignored one by one',()=>{
  for(const raw of ['null','7','[]','{"format":2,"slots":{}}','{"format":3,"slots":null}','{'])for(const where of ['local','session']){
   const areas={local:area(),session:area()};areas[where].setItem(KEY,raw);assert.equal(createStore(areas).list().length,0)
  }
+})
+test('V04 a tab opened before another tab saved an example still finds it',()=>{
+ const local=area(),b=createStore({session:area(),local}),a=createStore({session:area(),local})
+ a.remember(true);a.create('tour',{full:take(seed('offers'))})
+ assert.equal(b.has('tour'),false);b.reload();assert.equal(b.read('tour').case.chosen,'cedar');assert.equal(b.remembered,true)
+ // A tab with its own example keeps it.
+ const c=createStore({session:area(),local:area()});c.create('tour',{full:seed('late')});c.reload();assert.equal(c.read('tour').day,seed('late').day)
+})
+test('V14 a tab can look at the newest saved copy without opening it',()=>{
+ const local=area(),a=createStore({session:area(),local});a.remember(true);a.create('tour',{full:seed('offers')})
+ const b=createStore({session:area(),local});a.commit('tour',take(a.read('tour')))
+ assert.equal(b.latest('tour').case.chosen,'cedar');assert.equal(b.read('tour').case.chosen,undefined);assert.equal(b.latest('none'),undefined)
+ assert.deepEqual(b.all().map(x=>[x.id,!!x.device]),[['tour',true]]) // The clear page shows what the device holds now.
 })
