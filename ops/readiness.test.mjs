@@ -7,7 +7,7 @@ const now = 4000000
 const config = readFileSync(new URL('./monitoring/alerts.yml', import.meta.url), 'utf8')
 function sample(job, metrics) {
   return Object.entries(metrics).map(([name, value]) => ({
-    metric: { job, __name__: name },
+    metric: { job, instance: job + '.test', __name__: name },
     value: [now, String(value)],
   }))
 }
@@ -31,11 +31,20 @@ function fixture() {
       valo_recovery_duration_seconds: 37,
     }),
   ]
-  const read = async path =>
-    path.startsWith('8767')
-      ? { ready: true }
-      : { status: 'success', data: { result, groups: [{ name: 'valo-pilot', rules }] } }
-  return { read, result, rules }
+  const times = result
+    .filter(item => item.metric.__name__ === 'up')
+    .map(({ metric: { job, instance } }) => ({
+      metric: { job, instance },
+      value: [now, String(now)],
+    }))
+  const groups = [{ name: 'valo-pilot', rules }]
+  async function read(path) {
+    if (path.startsWith('8767')) return { ready: true }
+    if (path.includes('rules?')) return { status: 'success', data: { groups } }
+    const data = decodeURIComponent(path).includes('timestamp(up{') ? times : result
+    return { status: 'success', data: { result: data } }
+  }
+  return { read, result, rules, times, groups }
 }
 
 test('passing operational checks never authorises live lending', async () => {
@@ -45,6 +54,36 @@ test('passing operational checks never authorises live lending', async () => {
   assert.equal(report.technicalChecksPassed, true)
   assert.equal(report.liveAuthorised, false)
   assert.equal(report.openDecisions.length, 8)
+})
+
+test('scrape time, target identity and rule names must be unambiguous', async () => {
+  for (const mutate of [
+    ({ times }) => (times[0].value[1] = String(now - 90)),
+    ({ times }) => (times[1].value[1] = String(now + 61)),
+    ({ times }) => (times[2].metric.instance = 'other.test'),
+    ({ times }) => times.pop(),
+    ({ times }) => times.push(times[0]),
+    ({ groups }) => groups.push(groups[0]),
+    ({ rules }) => rules.push({ ...rules[0], state: 'firing' }),
+    ({ result }) => result.push(result[0]),
+    ({ result }) => (result[0].value = null),
+    ({ result }) => (result[0] = null),
+  ]) {
+    const data = fixture()
+    mutate(data)
+    const report = await readiness(data.read, now)
+    assert.equal(report.technicalChecksPassed, false)
+    assert.equal(report.liveAuthorised, false)
+    assert.ok(report.blocked.length)
+  }
+})
+
+test('malformed responses produce a closed readiness report', async () => {
+  const read = async () => ({ status: 'success', data: { groups: {}, result: true } })
+  const report = await readiness(read, now)
+  assert.equal(report.technicalChecksPassed, false)
+  assert.ok(report.blocked.includes('Pilot alert rules unavailable'))
+  assert.ok(report.blocked.includes('Prometheus unavailable'))
 })
 
 test('readiness fails on active alerts, stale or missing evidence and unavailable monitoring', async () => {

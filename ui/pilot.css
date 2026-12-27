@@ -168,6 +168,21 @@ footer.pilot-width {
 .kyc-document [data-form='upload'] input {
   flex: 1 1 220px;
 }
+.cash-row .wrong,
+[data-form] .wrong {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  font-size: 14px;
+}
+[data-form] [aria-invalid='true'] {
+  scroll-margin-block: 80px;
+}
+[data-form] .check:has([aria-invalid='true']) {
+  color: var(--loss);
+}
+.kyc-document .wrong,
 .kyc-document .error {
   flex-basis: 100%;
 }

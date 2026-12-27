@@ -91,10 +91,27 @@ def application(page, purpose, retry=False):
     page.get_by_role("link", name="New application").click()
     expect(page.get_by_label("Amount in naira")).to_be_visible()
     check_workspace(page, "new-application")
-    page.get_by_label("Amount in naira").fill("250,000.50")
+    amount = page.get_by_label("Amount in naira")
+    if retry:
+        amount.fill("25,00")
+        page.context.set_offline(True)
+        expect(page.locator("#connection-warning")).to_be_visible()
+        page.context.set_offline(False)
+        expect(page.locator("#connection-warning")).to_have_count(0)
+        expect(amount).to_have_value("25,00")
+        page.get_by_label("What will you buy?").fill("    ")
+        button(page, "Submit application")
+        expect(page.get_by_role("alert")).to_contain_text("3 highlighted fields")
+        expect(amount).to_be_focused()
+        expect(amount).to_have_attribute("aria-invalid", "true")
+        check_workspace(page, "application-errors")
+    amount.fill("250,000.50")
+    expect(amount).to_have_attribute("aria-describedby", "h-amount")
     page.get_by_label("What will you buy?").fill(purpose)
     button(page, "Submit application")
     expect(page.get_by_role("checkbox")).not_to_be_checked()
+    expect(page.get_by_role("checkbox")).to_be_focused()
+    expect(amount).to_have_value("250,000.50")
     page.get_by_role("checkbox").check()
 
     def lose_response(route):
@@ -105,6 +122,10 @@ def application(page, purpose, retry=False):
         page.route("**/loans", lose_response, times=1)
         button(page, "Submit application")
         expect(page.get_by_role("alert")).to_contain_text("Couldn’t reach Valo")
+        amount.fill("260,000.00")
+        button(page, "Submit application")
+        expect(page.get_by_role("alert")).to_contain_text("Retry with the same details")
+        amount.fill("250,000.50")
     button(page, "Submit application")
     expect(page.locator("h1")).to_have_text("₦250,000.50")
     expect(page.get_by_text(purpose, exact=True)).to_be_visible()
@@ -166,6 +187,12 @@ def verify_documents(owner, lender):
     owner.get_by_role("checkbox").check()
     check_workspace(owner, "owner-verification")
     button(owner, "Save verification details")
+    registration = owner.locator('article[data-kind="registration"]')
+    registration.locator("input[type=file]").set_input_files(
+        {"name": "test.txt", "mimeType": "text/plain", "buffer": b"sample"}
+    )
+    button(registration, "Upload document")
+    expect(registration.locator(".wrong")).to_contain_text("JPEG, PNG or PDF")
     upload(owner, "registration", "Registration · RC123456")
     upload(owner, "identity", "Sample owner · Passport")
     upload(owner, "address", "Sample Road, Lagos")
@@ -182,6 +209,8 @@ def verify_documents(owner, lender):
     lender.get_by_role("link", name="Application documents").click()
     expect(lender.get_by_text("RC123456", exact=True)).to_be_visible()
     expect(lender.locator("input[type=file]")).to_have_count(0)
+    button(lender, "Review business registration")
+    expect(lender.locator('article[data-kind="registration"]')).to_be_focused()
     review(lender, "registration")
     review(lender, "identity")
     review(lender, "invoice")
@@ -193,6 +222,8 @@ def verify_documents(owner, lender):
 
     owner.reload()
     expect(owner.locator('article[data-kind="address"]')).to_contain_text(reason)
+    button(owner, "Replace proof of address")
+    expect(owner.locator('article[data-kind="address"]')).to_be_focused()
     check_workspace(owner, "owner-correction")
     with owner.context.new_page() as overview:
         overview.goto(owner.url.split("/loans/")[0])
@@ -244,6 +275,16 @@ def underwrite(lender):
     for i, row in enumerate(STATEMENT):
         for j, value in enumerate(row):
             lender.locator(f'input[name="m{i}-{j}"]').fill(str(value))
+    rate = lender.get_by_label("90-day charge (%)")
+    rate.fill("12.1")
+    excluded = lender.locator('input[name="m2-1"]')
+    excluded.fill(str(STATEMENT[2][0] + 1))
+    button(lender, "Calculate affordability")
+    expect(rate).to_be_focused()
+    expect(lender.get_by_role("alert")).to_contain_text("2 highlighted fields")
+    expect(lender.locator("main")).to_contain_text("Excluded credits cannot exceed")
+    check_workspace(lender, "credit-errors")
+    excluded.fill(str(STATEMENT[2][1]))
     first_note = "The proposed charge is too high for verified sales."
     assess(
         "12",
@@ -931,6 +972,17 @@ def journey(browser, fixture, origin):
         button(page, "Refresh")
         expect(page.locator("h1")).to_have_text("Sign in to Valo")
         expect(page.get_by_text("Your session has expired.", exact=False)).to_be_visible()
+    login(lender, "Lender")
+    expect(lender.get_by_role("link", name="Buy cartons")).to_be_visible()
+    lender_page(lender, "Financial reports")
+    expect(lender.get_by_label("Business", exact=True)).to_contain_text("Palm & Co")
+    fixture_command(fixture, shop, "revoke")
+    lender.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(lender.get_by_role("alert")).to_contain_text("no longer available")
+    expect(lender.locator("body")).not_to_contain_text("Palm & Co")
+    expect(lender.get_by_role("button", name="Download CSV")).to_have_count(0)
+    button(lender, "Sign out")
+    expect(lender.locator("h1")).to_have_text("Sign in to Valo")
     assert not errors, errors
 
 

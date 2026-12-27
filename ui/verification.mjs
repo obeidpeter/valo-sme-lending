@@ -151,7 +151,7 @@ export function documentCard(doc, owner, editable) {
     : doc.id
       ? 'Uploaded ' + when(doc.uploadedAt)
       : ''
-  return `<article class="card kyc-document" data-kind="${doc.kind}" tabindex="-1">
+  return `<article class="card kyc-document" data-kind="${doc.kind}" tabindex="-1" aria-label="${name}">
     ${heading(`<h3>${name}</h3>`, badge(doc.status))}
     <p class="small">${owner ? guidance[doc.kind] : hint}</p>
     ${doc.reason ? notice('<b>Reason for rejection</b><p>' + esc(doc.reason) + '</p>', 'bad') : ''}
@@ -166,6 +166,16 @@ export function summary(check, href, loan = false) {
     return notice('This approval predates document checks. No verification record is linked.')
   return `<div class="kyc-summary">${heading(link(href, loan ? 'Application documents' : 'Business verification'), badge(check.status))}
     <p class="small">${count(check)} of ${check.documents.length} documents verified</p></div>`
+}
+
+function nextDocument(check, owner) {
+  if (!check.profile) return ''
+  const find = status => check.documents.find(doc => doc.status === status)
+  const doc = owner ? find('rejected') || find('missing') : find('pending')
+  if (!doc) return ''
+  const task = !owner ? 'Review ' : doc.status === 'rejected' ? 'Replace ' : 'Upload '
+  const label = kinds[doc.kind][0]
+  return act('jump-' + doc.kind, task + label[0].toLowerCase() + label.slice(1), 'down')
 }
 
 export function checklist(account, sme, loan, check, amount) {
@@ -195,7 +205,8 @@ export function checklist(account, sme, loan, check, amount) {
   const progress = card(
     heading('<h2>Verification progress</h2>', badge(check.status)) +
       `<p class="kyc-count">${ico('shield', 22)} ${done} of ${total} documents verified</p>
-     <progress max="${total}" value="${done}" aria-label="Documents verified"></progress><p class="small">${intro}</p>`,
+     <progress max="${total}" value="${done}" aria-label="Documents verified"></progress><p class="small">${intro}</p>` +
+      (closed ? '' : nextDocument(check, owner)),
     'mint',
   )
   const info = businessInfo(check.profile, editable)

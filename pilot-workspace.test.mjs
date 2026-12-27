@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { chargeBps, whole } from './ui/credit.mjs'
+import { principal } from './ui/pilot-forms.mjs'
 import { applications, detail } from './ui/pilot-views.mjs'
 import { portfolioPage } from './ui/servicing.mjs'
 import { prepareOutput, statementText } from './ui/pilot-outputs.mjs'
@@ -17,6 +19,23 @@ const loan = {
 }
 const listed = (records, unavailable = false) =>
   applications(owner, [store], store, records, check, unavailable)
+
+test('money fields preserve exact kobo and enforce monthly credit limits before submission', () => {
+  assert.equal(principal(' ₦1,000.01 '), 100001)
+  assert.equal(principal('0.01'), 1)
+  assert.equal(principal('90,071,992,547,409.91'), Number.MAX_SAFE_INTEGER)
+  for (const value of ['0', '-1', '90,071,992,547,409.92', '1.001', '1,00', '1e4'])
+    assert.throws(() => principal(value))
+  assert.equal(whole('1,000,000,000'), 1000000000)
+  assert.equal(whole('0'), 0)
+  assert.throws(() => whole('1000000001'))
+  assert.throws(() => whole('42.50'))
+  assert.equal(chargeBps('1'), 100)
+  assert.equal(chargeBps('9.25'), 925)
+  assert.equal(chargeBps('12.0'), 1200)
+  for (const value of ['0.99', '12.01', '0', '-1', '12.001', '10%'])
+    assert.throws(() => chargeBps(value))
+})
 
 test('applications show corrections, pending files and Lagos offer deadlines', () => {
   const progress = documents => listed([{ ...loan, documents }])

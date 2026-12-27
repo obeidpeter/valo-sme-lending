@@ -269,6 +269,7 @@ test('The pilot shares the widgets without bundling demo accounts or simulated l
     'ui/credit.mjs',
     'ui/funding.mjs',
     'ui/lender-desk.mjs',
+    'ui/pilot-forms.mjs',
     'ui/pilot-outputs.mjs',
     'ui/pilot-views.mjs',
     'ui/pilot.mjs',

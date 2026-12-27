@@ -115,11 +115,22 @@ async function commands(admin, origin) {
   for await (const line of input) {
     if (line === 'stop') break
     const match =
-      /^(grant|grant-release|grant-reconcile|grant-admin|age) ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.exec(
+      /^(grant|grant-release|grant-reconcile|grant-admin|revoke|age) ([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.exec(
         line,
       )
     assert.ok(match, 'Expected a fixture command with an SME UUID, or stop.')
     const [, command, sme] = match
+    if (command === 'revoke') {
+      // Remove only this isolated browser run's reviewer, after its last write.
+      const result = await admin.query(
+        `DELETE FROM pilot.memberships m USING pilot.accounts a
+         WHERE m.account_id=a.id AND m.sme_id=$3 AND a.issuer=$1 AND a.subject=$2`,
+        [config.issuer, reviewer, sme],
+      )
+      assert.equal(result.rowCount, 1)
+      console.log('ok')
+      continue
+    }
     if (command === 'age') {
       // Advance this test case to seven days past the first instalment. Only this
       // fixture's randomly provisioned release reviewer can have made the payment.

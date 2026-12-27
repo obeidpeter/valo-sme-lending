@@ -275,16 +275,25 @@ export function creditPage({ account, sme, loan, check, report, proposal, editin
   )
 }
 
-function whole(value) {
+export function whole(value) {
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value))
     throw Error('Use whole naira amounts, such as 120,000. Enter 0 where there is no activity.')
-  return Number(value.replaceAll(',', ''))
+  const n = Number(value.replaceAll(',', ''))
+  if (n > 1e9) throw Error('Enter up to ₦1,000,000,000 for this month.')
+  return n
+}
+
+export function chargeBps(value) {
+  const match = /^(\d{1,2})(?:\.(\d{1,2}))?$/.exec(value)
+  const error = 'Enter a charge from 1% to 12% with up to two decimal places.'
+  if (!match) throw Error(error)
+  const rate = Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'))
+  if (rate < 100 || rate > 1200) throw Error(error)
+  return rate
 }
 
 export async function calculatePreview(api, { account, sme, loan, check }, text) {
-  const match = /^(\d{1,2})(?:\.(\d{1,2}))?$/.exec(text('rate'))
-  if (!match) throw Error('Enter a charge from 1% to 12% with up to two decimal places.')
-  const rateBps = Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'))
+  const rateBps = chargeBps(text('rate'))
   const rows = Array.from({ length: 6 }, (_, i) => columns.map((_, j) => whole(text(`m${i}-${j}`))))
   const inputs = {
     version: loan.version,

@@ -4,6 +4,7 @@ import { fundingPage, saveFunding } from './funding.mjs'
 import { controlsPage, filterDesk, operationsPage, saveControls } from './lender-desk.mjs'
 import { caseFields, casePage, collectionsPage, saveCase } from './collections.mjs'
 import { reportPath, reportsPage } from './reports.mjs'
+import { principal, validate } from './pilot-forms.mjs'
 import { prepareOutput } from './pilot-outputs.mjs'
 import { filterPortfolio, portfolioPage, saveServicing, servicingPage } from './servicing.mjs'
 import { checklist, closeScan, preview, saveVerification } from './verification.mjs'
@@ -57,6 +58,24 @@ function startSessionTimer(remaining) {
   warning = setTimeout(warnBeforeExpiry, Math.max(0, remaining - 120000))
 }
 
+function lostAccess() {
+  ++page
+  current = null
+  render(view.problem('This record is no longer available. Return home to check your access.'))
+}
+
+function connectionNotice() {
+  const main = root.querySelector('main')
+  if (!current || !main || document.getElementById('connection-warning')) return
+  const warning = document.createElement('p')
+  warning.id = 'connection-warning'
+  warning.className = 'notice'
+  warning.setAttribute('role', 'status')
+  warning.textContent =
+    'Connection interrupted. Figures may be out of date. Keep this tab open while you reconnect.'
+  main.prepend(warning)
+}
+
 // Returning to an open tab should check access without replacing an unfinished form.
 async function checkSession() {
   if (document.hidden || !current || checking || busy) return
@@ -66,16 +85,23 @@ async function checkSession() {
     const account = await api('me')
     if (active !== current) return
     if (account.id !== active.account.id) return clear('changed')
-    if (active.sme && active.loan) {
+    if (active.controls) await api(active.resource, account)
+    else if (active.sme && active.loan) {
       const path = 'smes/' + active.sme.id + '/loans/' + active.loan.id
       await api(path, account)
+    } else {
+      const ids = active.scope ?? [active.sme?.id ?? active.item?.smeId].filter(Boolean)
+      if (ids.length) {
+        const assigned = await all('smes', account, 'smes', page)
+        const allowed = new Set(assigned.map(item => item.id))
+        if (current === active && ids.some(id => !allowed.has(id))) return lostAccess()
+      }
     }
+    if (active === current) document.getElementById('connection-warning')?.remove()
   } catch (error) {
     if (active !== current || signedOut(error)) return
-    if (error.status === 404) {
-      current = null
-      render(view.problem('This record is no longer available. Return home to check your access.'))
-    }
+    if (error.status === 404) return lostAccess()
+    connectionNotice()
   } finally {
     checking = false
   }
@@ -115,8 +141,15 @@ async function api(
     if (image && response.ok && response.headers.get('Content-Type') === 'image/jpeg')
       return await response.blob()
     result = await response.json()
+    if (!result || typeof result !== 'object') throw Error()
   } catch {
-    throw Error('Couldn’t reach Valo. Check your connection and try again.')
+    // A gateway can return HTML. Preserve access-denied and expired statuses
+    // even when its response isn't JSON. Never display the gateway body.
+    const status = response?.ok ? undefined : response?.status
+    const message = body
+      ? 'Couldn’t reach Valo. A save may have completed. Check the record before making changes.'
+      : 'Couldn’t reach Valo. Check your connection and try again.'
+    throw Object.assign(Error(message), { status })
   }
   if (!response.ok) {
     const message =
@@ -198,24 +231,27 @@ async function load(focusKind = '', savedAction = '') {
         desk === '#/operations'
           ? operationsPage(snapshot)
           : collectionsPage(snapshot, desk.endsWith('?due'))
-      return show(view.workspace(account, display))
+      const scope = snapshot.businesses.map(item => item.smeId)
+      return show(view.workspace(account, display), { scope })
     }
     if (!owner && location.hash.split('?')[0] === '#/reports') {
       const [financial, businesses] = await Promise.all([
         api(location.hash.slice(2), account),
         all('smes', account, 'smes', version),
       ])
-      return show(view.workspace(account, reportsPage(financial, businesses)), { financial })
+      const scope = businesses.map(item => item.id)
+      return show(view.workspace(account, reportsPage(financial, businesses)), { financial, scope })
     }
     if (!owner && location.hash === '#/servicing') {
       const loans = await all('servicing', account, 'loans', version)
-      return show(view.workspace(account, portfolioPage(loans)))
+      const scope = loans.map(item => item.smeId)
+      return show(view.workspace(account, portfolioPage(loans)), { scope })
     }
     const smes = await all('smes', account, 'smes', version)
     if (owner && (!smes.length || location.hash === '#/add'))
       return show(view.business(account, !smes.length))
     const workspace = (content, sme = null, loan = null, check = null) =>
-      show(view.workspace(account, content), { sme, loan, check })
+      show(view.workspace(account, content), { sme, loan, check, scope: smes.map(item => item.id) })
     if (!smes.length) return workspace(view.unassigned())
     const [, kind, id, action, loanId, section] = location.hash.split('/')
     const selected = kind === 'smes' && smes.find(item => item.id === id)
@@ -296,15 +332,6 @@ async function load(focusKind = '', savedAction = '') {
   }
 }
 
-function principal(value) {
-  const match = /^₦?\s*(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/.exec(value.trim())
-  if (!match) throw Error('Enter a naira amount with up to two decimal places, such as 250,000.50.')
-  const kobo = Number(match[1].replaceAll(',', '') + (match[2] || '').padEnd(2, '0'))
-  if (!Number.isSafeInteger(kobo) || kobo < 1)
-    throw Error('Enter an amount from ₦0.01 to ₦90,071,992,547,409.91.')
-  return kobo
-}
-
 async function save(form, state) {
   const { account, sme, loan, check, report } = state
   const fields = new FormData(form)
@@ -315,12 +342,22 @@ async function save(form, state) {
     if (!value) throw Error('Enter text in each required field.')
     return value
   }
-  function post(path, body) {
+  async function post(path, body) {
     const payload = JSON.stringify([path, body])
-    const attempt = attempts.get(form)
-    const key = attempt?.payload === payload ? attempt.key : crypto.randomUUID()
-    attempts.set(form, { key, payload })
-    return api(path, account, body, { key })
+    const prior = attempts.get(form)
+    if (prior?.uncertain && prior.payload !== payload)
+      throw Error(
+        'The previous submission may already be saved. Retry with the same details or check the record first.',
+      )
+    const key = prior?.payload === payload ? prior.key : crypto.randomUUID()
+    const attempt = { key, payload, uncertain: false }
+    attempts.set(form, attempt)
+    try {
+      return await api(path, account, body, { key })
+    } catch (error) {
+      attempt.uncertain = !error.status || error.status >= 500 || Boolean(prior?.uncertain)
+      throw error
+    }
   }
   const action = form.dataset.form
   if (action === 'period') return reportPath(text, String(fields.get('reportBusiness') || ''))
@@ -381,7 +418,7 @@ document.addEventListener('submit', async event => {
   const form = event.target
   if (!(form instanceof HTMLFormElement) || !form.dataset.form) return
   event.preventDefault()
-  if (busy || !current || !form.reportValidity()) return
+  if (busy || !current || !validate(form)) return
   busy = true
   const version = page
   const submit = form.querySelector('button[type="submit"]')
@@ -393,7 +430,13 @@ document.addEventListener('submit', async event => {
   errorBox.hidden = true
   submit.disabled = true
   const original = submit.innerHTML
-  if (form.dataset.form === 'upload') submit.textContent = 'Checking file…'
+  const pending = {
+    upload: 'Checking file…',
+    calculate: 'Calculating…',
+    period: 'Updating…',
+  }
+  submit.textContent = pending[form.dataset.form] || 'Saving…'
+  form.setAttribute('aria-busy', 'true')
   try {
     const next = await save(form, current)
     if (version === page) {
@@ -415,6 +458,7 @@ document.addEventListener('submit', async event => {
     }
   } finally {
     busy = false
+    form.removeAttribute('aria-busy')
     submit.disabled = false
     submit.innerHTML = original
   }
@@ -422,6 +466,9 @@ document.addEventListener('submit', async event => {
 
 document.addEventListener('input', event => {
   const input = event.target
+  if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
+    if (input.form?.dataset.form) validate(input.form, false)
+  }
   if (!(input instanceof HTMLInputElement)) return
   if (input.name === 'findApplication') view.filterApplications(root)
   if (input.name === 'deskQuery') filterDesk(root)
@@ -446,6 +493,7 @@ document.addEventListener('change', event => {
     reason.hidden = !['declined', 'rejected'].includes(target.value)
     reason.querySelector('textarea').required = !reason.hidden
   }
+  if (target.form?.dataset.form) validate(target.form, false)
 })
 
 async function exportFile(button, action) {
@@ -468,11 +516,7 @@ async function exportFile(button, action) {
     deliver(root)
   } catch (error) {
     if (page !== version || signedOut(error)) return
-    if (error.status === 404) {
-      current = null
-      render(view.problem('This record is no longer available. Return home to check your access.'))
-      return
-    }
+    if (error.status === 404) return lostAccess()
     const alert = document.createElement('p')
     alert.id = 'file-error'
     alert.className = 'error'
@@ -506,6 +550,13 @@ document.addEventListener('click', async event => {
   if (action === 'clear-applications') resetFilters('findApplication', 'applicationStage')
   if (action === 'clear-portfolio') resetFilters('findLoan', 'portfolio')
   if (action === 'clear-desk') resetFilters('deskQuery', 'category')
+  if (action.startsWith('jump-')) {
+    const target = root.querySelector('article[data-kind="' + action.slice(5) + '"]')
+    if (target instanceof HTMLElement) {
+      target.focus()
+      target.scrollIntoView({ block: 'start' })
+    }
+  }
   if (action === 'skip') root.querySelector('h1')?.focus()
   if (action === 'exposure') document.getElementById('exposure')?.focus()
   if (action === 'refresh') await load()
@@ -550,6 +601,7 @@ messages.onmessage = ({ data }) => {
 window.addEventListener('hashchange', () => load())
 document.addEventListener('visibilitychange', checkSession)
 window.addEventListener('online', checkSession)
+window.addEventListener('offline', connectionNotice)
 setInterval(checkSession, 60000)
 window.addEventListener('pagehide', closeScan)
 window.addEventListener('pageshow', event => {
