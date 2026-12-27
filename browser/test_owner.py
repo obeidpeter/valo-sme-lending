@@ -25,9 +25,10 @@ from common import (
 NODE = getenv("NODE_BIN") or shutil.which("node") or "/opt/node24/bin/node"
 BUILD = """
 import {{seed,change}} from {}
-const e=(s,a,action,x={{}})=>change(s,a,{{action,...x}})
+// Operations acts as its first handler, unless a step names the other one. The seat means nothing for the other roles.
+const e=(s,a,action,x={{}})=>change(s,a,{{action,...x}},null,0)
 // The third item is the Operations handler who acts: none for Operations · 01, 1 for Operations · 02.
-const ops=(s,...steps)=>steps.reduce((s,[action,x,seat])=>change(s,'ops',{{action,id:0,...x}},null,seat),s)
+const ops=(s,...steps)=>steps.reduce((s,[action,x,seat=0])=>change(s,'ops',{{action,id:0,...x}},null,seat),s)
 const apply={{purpose:'Restock household goods',amount:2e8,selected:['cedar','grove'],consent:true,sales:224000000,costs:8000000,saleDay:45}}
 const cedar=()=>e(seed('review'),'cedar','offer',{{bps:900,reason:'Stock cycle reviewed.'}})
 const no=(s,k,reason)=>e(s,k,'decline',{{reason}})
@@ -48,8 +49,8 @@ const states={{
  defaulted:()=>e(seed('late'),'cedar','default',{{reason:'No reply after two reminders.'}}),
  recovered:()=>e(states.defaulted(),'sme','payment',{{ref:'REC-099',amount:145333333}}),
  reopened:()=>e(states.resolved(),'sme','reopen',{{id:0,text:'Please look again.'}}),
- answered:()=>ops(seed('dispute'),['acknowledge'],['respond',{{answer:'We are checking the sample reference.'}}]),
- resolved:()=>ops(seed('dispute'),['acknowledge'],['assign',{{owner:'Operations · 01'}}],['investigate',{{step:'journal'}}],['investigate',{{step:'second'}},1],['resolve',{{outcome:'unmatched',answer:'No entry uses REF-2407.'}}])
+ answered:()=>ops(seed('dispute'),['acknowledge'],['assign',{{owner:'Operations · 01'}}],['respond',{{answer:'We are checking the sample reference.'}}]),
+ resolved:()=>ops(seed('dispute'),['acknowledge'],['assign',{{owner:'Operations · 01'}}],['investigate',{{step:'journal'}}],['investigate',{{step:'receipt'}}],['investigate',{{step:'second'}},1],['resolve',{{outcome:'unmatched',answer:'No entry uses REF-2407.'}}])
 }}
 const stages=['new','draft','review','offers','accepted','active','late','dispute','settled']
 console.log(JSON.stringify(Object.fromEntries([...stages.map(k=>[k,seed(k)]),...Object.entries(states).map(([k,f])=>[k,f()])])))
@@ -496,15 +497,63 @@ def answer(s, b):
         "onedeclined": (["Cedar: ₦20,000 loss."], ["Grove"], False),
         "paused": (["Grove: ₦50,000 loss."], ["Cedar"], False),
         "review": (["₦160,000 profit before any lender’s charge."], ["Cedar", "Grove"], False),
+        # With every quote on hold the answer is still worked out on the quotes, and says nobody can accept them.
         "pausedboth": (
-            ["₦160,000 profit before any lender’s charge."],
-            ["Cedar:", "Grove:"],
-            False,
+            [
+                "Cedar: ₦20,000 loss. Grove: ₦50,000 loss.",
+                "Both quotes are on hold, so you cannot accept either for now.",
+            ],
+            ["before any lender’s charge"],
+            True,
         ),
         "nofigures": (["Add the sales you expect.", "Add your figures"], ["loss", "profit"], True),
     }
     odd = {k: v for k, v in ((k, said(k, *c)) for k, c in cases.items()) if not v[0]}
     s.check("V02 the answer names each live quote and never a choice, in every state", not odd, odd)
+    # A quote on hold keeps its result beside its total and its dates. Nothing on the page offers to accept it.
+    p = seeded(b, "pausedboth", "loan", 390, 844)
+    cards = [re.sub(r"\s+", " ", x) for x in p.locator(".own-quotes > *").all_inner_texts()]
+    held = [
+        all(x in c for x in ["On hold", "You cannot accept this quote", "Total to repay", "Pay on"])
+        and f"On your figures: {loss}" in c
+        for c, loss in zip(cards, ["₦20,000 loss", "₦50,000 loss"], strict=False)
+    ]
+    s.check(
+        "V02 a quote on hold keeps its total, its dates and its projected loss together",
+        held == [True, True]
+        and not re.search(r"Review (Cedar|Grove)’s offer", text(p))
+        and "Cedar: ₦20,000 loss. Grove: ₦50,000 loss." in text(p, "#own-out0")
+        and "before any lender" not in text(p),
+        [held, cards, text(p, "#own-out0")],
+    )
+    p.fill("#f-sales", "2,400,000")
+    s.check(
+        "V02 typing other figures there still answers for the quotes on hold",
+        "Cedar: ₦140,000 profit. Grove: ₦110,000 profit." in text(p, "#own-out0")
+        and "Both quotes are on hold" in text(p, "#own-out0"),
+        text(p, "#own-out0"),
+    )
+    go(p, "order")
+    home = text(p)
+    s.check(
+        "V02 the home page works the result out on a quote on hold and says so",
+        "After Cedar’s charge, on hold" in home
+        and "₦20,000 loss" in home
+        and "Before any lender’s charge" not in home
+        and "Active quotes 0" in home,
+        home,
+    )
+    close(p)
+    p = seeded(b, "paused", "loan", 390, 844)
+    cedar = next(c for c in p.locator(".own-quotes > *").all_inner_texts() if "Cedar" in c)
+    s.check(
+        "V02 beside an open quote, the one on hold still shows its own result",
+        "On your figures: ₦20,000 loss" in re.sub(r"\s+", " ", cedar)
+        and "Review Cedar" not in cedar
+        and "Cedar" not in text(p, ".own-answer"),
+        cedar,
+    )
+    close(p)
     p = seeded(b, "declined", "loan", 390, 844)
     s.check(
         "V02 two declines leave no answer about quotes that do not exist",
@@ -1007,7 +1056,8 @@ def queries(s, b):
         and p.locator(".own-log li")
         .all_inner_texts()[-2]
         .endswith("Second review by Operations · 02")
-        and p.locator(".own-log li").count() == 6,
+        and p.locator(".own-log li").all_inner_texts()[-3].endswith("Independent receipt requested")
+        and p.locator(".own-log li").count() == 7,
         p.locator(".own-log li").all_inner_texts(),
     )
     press(p, "ownReopen:0")

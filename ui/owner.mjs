@@ -20,6 +20,7 @@ import { app, nextCard } from './app.mjs'
 import { ticketNo } from './guide.mjs'
 import {
   esc,
+  named,
   ng,
   kobo,
   pct,
@@ -138,6 +139,13 @@ const revised = (k, t) =>
 const profit = (t, o = app.state.case.order) =>
   o && economics({ amount: t.amount, bps: t.bps, ...o })
 const heads = live => live.map(([k]) => short(k))
+// The quotes an answer is worked out on: the open ones, or the ones on hold when none is open.
+// A quote on hold still says what it would leave. Nobody can accept it until Operations restores the lender.
+const quoted = (c = choices(app.state)) => {
+  const offers = app.state.case.offers
+  const held = c.held.map(k => [k, offers[k]]).sort((x, y) => x[1].total - y[1].total)
+  return c.live.length ? { quotes: c.live, hold: false } : { quotes: held, hold: held.length > 0 }
+}
 // The prices of both quotes in two columns. Where the window is too narrow for the two quote cards to sit
 // side by side, this keeps the figures to compare next to each other. The roles keep it a table for a
 // screen reader after the styles turn its rows into a grid.
@@ -160,12 +168,12 @@ const side = live =>
     )
     .join('')}</tbody></table>`
 // The answer to the page's main question, from the figures the owner saved. It states a result and never a choice.
-const answer = live => {
+const answer = (live, hold) => {
   const o = app.state.case.order
   return box(
     'Will this order pay off?',
     (o
-      ? outcome(o, live)[0] +
+      ? outcome(o, live, hold)[0] +
         `<p class="small">Your saved figures: sales ${ng(o.sales)}, other costs ${ng(o.costs)}, sales arrive on day ${o.saleDay}.</p>` +
         act('ownFigures', 'Test other figures')
       : tell('Add the sales you expect.', 'This page then shows what the order would leave you.') +
@@ -375,7 +383,10 @@ function order() {
   const e = a.order
   const one = heads(live)[0]
   // Profit is shown for one lender at a time. A lower total never becomes advice to borrow.
-  const p = e && (one ? profit(t[0]).profit : e.sales - a.amount - e.costs)
+  // With every quote on hold it is still worked out on a quote, and says that the quote is on hold.
+  const held = one ? null : quoted(c).quotes[0]
+  const priced = one ? t[0] : held?.[1]
+  const p = e && (priced ? profit(priced).profit : e.sales - a.amount - e.costs)
   return {
     title,
     sub:
@@ -421,12 +432,14 @@ function order() {
                         ? 'After either charge'
                         : one
                           ? `After ${one}’s charge`
-                          : 'Before any lender’s charge',
+                          : held
+                            ? `After ${short(held[0])}’s charge, on hold`
+                            : 'Before any lender’s charge',
                       result(p),
                       p < 0 ? 'bad' : '',
                     ],
                   ) +
-                    (t[0] && early(t[0], e) ? `<p class="small">${early(t[0], e)}</p>` : '') +
+                    (priced && early(priced, e) ? `<p class="small">${early(priced, e)}</p>` : '') +
                     (one && !a.chosen ? to('loan/figures', 'Change the assumptions') : ''),
                   'mint',
                 )
@@ -740,7 +753,8 @@ const early = (t, o) => {
     : ''
 }
 // Loan: quotes, acceptance, then the schedule. Returns a summary and a table for one set of figures.
-function outcome(o, live) {
+// hold: every quote given is on hold. The result is still true for its terms, and nobody can accept it for now.
+function outcome(o, live, hold = false) {
   if (!live.length) {
     const p = o.sales - app.state.case.amount - o.costs
     return [tell(result(p), 'before any lender’s charge.', p < 0 ? 'bad' : ''), '']
@@ -748,13 +762,21 @@ function outcome(o, live) {
   const e = live.map(x => profit(x[1], o))
   const cover = live.map(x => timing(x[1], o))
   const n = early(live[0][1], o)
+  const wait =
+    hold &&
+    (live[1]
+      ? 'Both quotes are on hold, so you cannot accept either for now.'
+      : 'This quote is on hold, so you cannot accept it for now.')
   return [
     tell(
       heads(live)
         .map((k, i) => `${k}: ${result(e[i].profit)}.`)
         .join(' '),
-      n && '<br>' + n,
-      n || e.some(x => x.profit < 0) ? 'bad' : 'good',
+      [n, wait]
+        .filter(Boolean)
+        .map(x => '<br>' + x)
+        .join(''),
+      n || e.some(x => x.profit < 0) ? 'bad' : hold ? '' : 'good',
     ),
     table(
       'What this order earns with each quote',
@@ -799,10 +821,11 @@ function quote(k, c) {
             revised(k, t) +
             fullTerms(t) +
             say(name + '’s note:', esc(t.reason)) +
+            // The result stays beside the total and the dates, also for a quote that is on hold.
+            (a.order ? say('On your figures:', result(p), tone(p)) : '') +
             (off
               ? ''
-              : (a.order ? say('On your figures:', result(p), tone(p)) : '') +
-                btn('ownReview:' + k, `Review ${name}’s offer`, {
+              : btn('ownReview:' + k, `Review ${name}’s offer`, {
                   kind: c.live[1] ? 'light' : '',
                   icon: 'arrow',
                 }))
@@ -882,6 +905,7 @@ function loan() {
   const live = c.live
   const [x, y] = heads(live)
   const o = a.order || noOrder
+  const shown = quoted(c)
   const [title, sub] = c.lowest
     ? [
         'Compare both quotes',
@@ -902,7 +926,7 @@ function loan() {
     title,
     sub,
     body: stack(
-      c.state === 'declined' ? '' : answer(live),
+      c.state === 'declined' ? '' : answer(shown.quotes, shown.hold),
       `<div class="even own-quotes">${[...new Set([...live.map(o => o[0]), ...s.selected])].map(k => quote(k, c)).join('')}</div>`,
       c.state === 'declined'
         ? box(
@@ -922,11 +946,11 @@ function loan() {
               'Save these figures',
               { kind: 'light' },
             )}<div>${(a.order
-              ? outcome(o, live)
+              ? outcome(o, shown.quotes, shown.hold)
               : [tell('Enter the sales you expect.', 'The result appears here as you type.'), '']
             )
               .map((h, i) => `<div id="own-out${i}" ${i ? '' : 'aria-live="polite"'}>${h}</div>`)
-              .join('')}</div></div>${x ? flat(live) : ''}`,
+              .join('')}</div></div>${shown.quotes.length ? flat(shown.quotes) : ''}`,
           ) + `<div>${leave}</div>`,
     ),
   }
@@ -1078,7 +1102,7 @@ function ticket(t, i) {
   )}
   ${details(
     'Case history',
-    `<ol class="own-log">${t.log.map(x => `<li><span>${date(x.day)}</span> ${esc(x.event)}</li>`).join('')}</ol>`,
+    `<ol class="own-log">${t.log.map(x => `<li><span>${date(x.day)}</span> ${named(esc(x.event))}</li>`).join('')}</ol>`,
   )}${done && mine ? btn('ownReopen:' + i, 'Reopen this query', { kind: 'light' }) : ''}`)
 }
 function support() {
@@ -1396,10 +1420,8 @@ app.use({
     ownEstimate(el) {
       let x
       try {
-        x = outcome(
-          estimate(Object.fromEntries(new FormData(el.closest('form')))),
-          choices(app.state).live,
-        )
+        const { quotes, hold } = quoted()
+        x = outcome(estimate(Object.fromEntries(new FormData(el.closest('form')))), quotes, hold)
       } catch (e) {
         x = [notice(e.message), '']
       }
