@@ -1,42 +1,166 @@
-✔ synthetic receipts are net of four excluded categories (1.710494ms)
-✔ 10% stress and two-thirds cap match the worked example (0.254357ms)
-✔ negative values, short statements and overcounted exclusions stop submission (0.505577ms)
-✔ zero sales and weak affordability give no capacity (1.455617ms)
-✔ consent and approved lender list are mandatory (0.621316ms)
-✔ no lender file before verification or without sharing (0.990269ms)
-✔ zero, one and two separate offers with rival bid isolation (0.743428ms)
-✔ capital provider receives no borrower data (1.01079ms)
-✔ treasury envelope stays out of borrower and lender views (2.7768ms)
-✔ underwriter alone may offer and fund, operations cannot override (1.288092ms)
-✔ information request blocks offer until applicant replies (0.637892ms)
-✔ both declined, withdraw and revoke lender access (0.481253ms)
-✔ stale revisions and repeated acceptance are rejected (2.339464ms)
-✔ either party can cancel an accepted offer before disbursement (2.816059ms)
-✔ price and instalment caps enforced at offer time (1.312524ms)
-✔ terms reconcile to the kobo across 500 price and amount combinations (5.992249ms)
-✔ 9% flat charge and 69.57% effective annual cost, no borrower fee (0.17492ms)
-✔ non-positive, fractional, excessive and duplicate receipts are blocked (0.880074ms)
-✔ partial payment first covers interest and then principal (0.391026ms)
-✔ full lifecycle reconciles with local Ethereum evidence (1.401413ms)
-✔ missed payment, 90-day default threshold, write-off and recovery (0.811969ms)
-✔ complaint intake, response, and protected lender decision (0.743464ms)
-✔ operations can pause and reactivate users without changing their terms (0.529629ms)
+✔ The bundler removes comments on their own lines and keeps one that shares a line with code
+✔ The joined script of ui/demo.mjs is valid JavaScript
+✔ The joined script of ui/local.mjs is valid JavaScript
+✔ The joined script of ui/evidence.mjs is valid JavaScript
+✔ No pattern in any script looks behind
+✔ A namespace import becomes the module itself
+✔ The bundler refuses a name that the other module does not export
+✔ A comment never adds an import or an export, wherever its lines stand
+✔ The bundler refuses what it cannot join, and says which file
+✔ The bundler finds exactly the names each module exports
+✔ The two demo files share the engine and the page frame instead of each holding a copy
+✔ The page hands the second file every module that the bundler says it is given
+✔ V04 the local edition joins these modules and no other
+✔ Only one line of the styles names the dvh unit, and it sits behind a check for that unit
+✔ Every module that reaches a browser is checked by the bundler’s lint rules
+✔ Valo-Demo.html and Valo-Evidence.js are what the sources build
+✔ V05 every role has exactly one next action or one waiting reason in every sample state
+✔ V05 named states route each role to the right place
+✔ V05 Operations is told when a paused owner holds up the order
+✔ V05 while the owner is paused, every role that waits for the owner waits for Operations
+✔ S04 Operations sees the account of an owner who joined by invitation
+✔ V12 the first ticket is one that still needs a reply
+✔ V12 each handler is told whose step a ticket waits for
+✔ V05 the guide names the right work after a pause, a reply and a full recovery
+✔ V05 a paused lender is never named as the one who acts next
+✔ V05 every dashboard names the person who really acts next
+✔ V05 a quote on hold is mentioned while another lender can still reply
+✔ V05 a lender with no review is not told that the order changed
+✔ V19 three invented cases differ in shop, amount, commitment and stage
+✔ V19 totals equal the case summaries and the journals to the kobo
+✔ V19 commitments equal available, reserved, deployed and unrecovered losses
+✔ V19 changing one case never changes another
+✔ V19 a lender receives nothing of another lender’s case
+✔ V19 treasury totals identify no one and carry no status breakdown
+✔ V19 owners and visitors get an explanation flag, unknown roles get nothing
+✔ V20 the stated inputs give the stated figures
+✔ V20 every route has a marked unknown and someone to answer it
+✔ V16 the register covers each decision and the document mirrors it
+✔ V15 the study kit states that nothing has been run and keeps the backlog’s pass rules
+✔ V09 Keccak-256 matches known vectors, including both sides of the block size
+✔ V09 all four Cedar records recalculate to the stored fingerprint
+✔ V09 one kobo, a new date or a new position breaks the match, and restoring brings it back
+✔ V09 the saved evidence holds 18 passed checks and the Cedar totals
+✔ V09 a new run of the lab gives the saved evidence, value for value
+✔ V09 the lab was built from the engine in this project and names its loan on every row
+✔ V02 order profit separates the cheaper loan from a profitable order
+✔ V02 a day-45 sale leaves the day-30 payment uncovered
+✔ V02 choices never recommend without two live and different quotes
+✔ V06 stress test at 10% and 20% with costs and debt held fixed
+✔ V06 malformed statements report the row and the remedy
+✔ V06 each statement remedy fixes the row it names
+✔ V06 the limit is the largest order whose every payment passes the rule
+✔ V07 every lender decision records reviewer, input version, time and reason
+✔ V07 a new estimate marks earlier reviews as older inputs without repricing
+✔ V08 arrears, declared default, book loss and claim stay separate
+✔ V11 overdue payments are itemised and the preview equals the posting
+✔ V12 a payment query keeps its receipt, owner, dates and outcome through reopening
+✔ V08 and V12 default needs an explicit check while a payment query is open
+✔ every sample starting point is reachable and balanced
+✔ V12 a query for a different amount is never called a match
+✔ V12 a query cannot be closed on an out-of-date journal check
+✔ V12 a payment query closes only after the other handler has reviewed it
+✔ V12 the second reviewer and the handler stay different people
+✔ V12 one handler holds a ticket, and the other reviews it or takes it over
+✔ V12 a check that names nobody never counts
+✔ V12 every Operations step is signed by the handler who took it
+✔ V12 only a real handler can act for Operations
+✔ V12 a query without a receipt always closes as answered
+✔ V11 one receipt reference cannot be posted twice in another spelling
+✔ V07 a lender learns nothing from the rival’s questions, answers or decisions
+✔ V02 lenders paused before quoting are on hold, not about to reply
+✔ only a named account can be paused
+✔ V06 a very long statement is read quickly
+✔ V06 an extra or repeated row is named once and the other months are still read
+✔ V06 rows in the wrong place are moved, never deleted
+✔ V06 following the row advice never loses a month or saves wrong figures
+✔ V01 a typed email address or long number is refused in every free text
+✔ V02 one lender can still reply while the other lender’s quote is on hold
+✔ V02 saving the same figures again never tells a lender that the order changed
+✔ V07 a returned order keeps its figures for the owner alone
+✔ V14 an older tab can never undo an acceptance, five times
+✔ V14 a storage event makes the other tab read-only before it acts
+✔ V04 a return visit keeps the role that opened the example, and never its case data
+✔ V14 a return visit to Operations keeps the handler who left, and no other role carries one
+✔ V14 the clear page can list a copy that another tab saved
+✔ V14 a damaged example counts as nothing saved
+✔ V14 examples stay in the tab unless the visitor opts in
+✔ V14 blocked storage warns, keeps working in memory and never claims to save
+✔ V04 one press creates one profile and saved examples stay separate
+✔ V14 two tabs can save different examples without losing either
+✔ V14 clearing removes the earlier edition too, and damaged data is ignored
+✔ V14 opening an example another tab already saved never replaces its decision
+✔ V14 Remember never replaces an example that another tab saved
+✔ V14 after a refused device write a tab never writes there again
+✔ V14 an older tab that stops saving takes the newest decision with it
+✔ V14 a refresh keeps the example of a tab that did not opt in
+✔ V14 cleared examples stay cleared when another tab saves later
+✔ V14 damaged saved examples are ignored one by one
+✔ V04 a tab opened before another tab saved an example still finds it
+✔ V14 a tab can look at the newest saved copy without opening it
+✔ synthetic receipts are net of four excluded categories
+✔ 10% stress and two-thirds cap match the worked example
+✔ negative values, short statements and overcounted exclusions stop submission
+✔ zero sales and weak affordability give no capacity
+✔ consent and approved lender list are mandatory
+✔ no lender file before verification or without sharing
+✔ zero, one and two separate offers with rival bid isolation
+✔ capital provider receives no borrower data
+✔ treasury envelope stays out of borrower and lender views
+✔ underwriter alone may offer and fund, operations cannot override
+✔ information request blocks offer until applicant replies
+✔ both declined, withdraw and revoke lender access
+✔ stale revisions and repeated acceptance are rejected
+✔ either party can cancel an accepted offer before disbursement
+✔ price and instalment caps enforced at offer time
+✔ terms reconcile to the kobo across 500 price and amount combinations
+✔ 9% flat charge and 69.57% effective annual cost, no borrower fee
+✔ non-positive, fractional, excessive and duplicate receipts are blocked
+✔ partial payment first covers interest and then principal
+✔ full lifecycle reconciles with local Ethereum evidence
+✔ missed payment, 90-day default threshold, write-off and recovery
+✔ complaint intake, response, and protected lender decision
+✔ operations can pause and reactivate users without changing their terms
 ▶ HTTP server, sessions, transactional controls and SQLite
-  ✔ reject missing session, foreign origin and wrong password (89.596999ms)
-  ✔ session isolation blocks cross-lender offer and access to private data (3.947173ms)
-  ✔ two simultaneous acceptance attempts commit exactly once (10.342964ms)
-  ✔ replayed disbursement ID, body mismatch and stale controls (13.649137ms)
-  ✔ duplicate settlement events after simulated connection loss (9.68063ms)
-  ✔ sign-in throttle is per account and leaves other accounts usable (905.733016ms)
-  ✔ restart preserves one receipt and four posting pairs (7.595161ms)
-  ✔ logout invalidates the session on the server (9.180898ms)
-  ✔ invite-only registration works once on a fresh tenant (92.764386ms)
-✔ HTTP server, sessions, transactional controls and SQLite (1862.698584ms)
-ℹ tests 33
-ℹ suites 0
-ℹ pass 33
+  ✔ reject missing session, foreign origin and wrong password
+  ✔ V04 the local edition carries no sample code, persona switch or demo files
+  ✔ session isolation blocks cross-lender offer and access to private data
+  ✔ two simultaneous acceptance attempts commit exactly once
+  ✔ replayed disbursement ID, body mismatch and stale controls
+  ✔ duplicate settlement events after simulated connection loss
+  ✔ sign-in throttle is per account and leaves other accounts usable
+  ✔ restart preserves one receipt and four posting pairs
+  ✔ text is compressed only for clients that accept it
+  ✔ an oversized request is refused and the connection stays usable
+  ✔ a retry after a reset is refused, so nothing is reported as recorded that the case does not hold
+  ✔ a decision that arrives after sign-out is refused
+  ✔ signing out works after the session has already ended
+  ✔ a case saved by the first edition still opens for every account
+  ✔ logout invalidates the session on the server
+  ✔ invite-only registration works once on a fresh tenant
+✔ HTTP server, sessions, transactional controls and SQLite
+▶ V12 Operations has two accounts, also in a database made before the second
+  ✔ the upgrade keeps every account, password and session
+  ✔ each Operations account is one handler of the same role
+  ✔ a request sent before the upgrade is still recorded once
+  ✔ the handler works the ticket and only the other account can review it
+  ✔ a tab that still shows the other Operations account cannot act as this one
+  ✔ each account has its own request receipts
+  ✔ a second start changes nothing
+  ✔ an owner account called ops2 is left alone
+✔ V12 Operations has two accounts, also in a database made before the second
+▶ V12 a query half-checked before the upgrade starts its checks again
+  ✔ neither account can close it or review it as it stands
+  ✔ the handler checks again and only then can the other account review
+  ✔ loading a sample is recorded under the handler who did it
+✔ V12 a query half-checked before the upgrade starts its checks again
+✔ servers started together on one database all become ready
+✔ V13 the saved results show 16 correct, 1 incorrect and 7 with no suggestion
+✔ V13 triage.py still produces the saved results
+✔ V18 evaluate.py produces the saved comparison exactly
+✔ V18 the new holdout has 60 fresh memos, 15 for each class, with neutral references
+✔ V18 every method accounts for all 60 memos and all the money
+✔ V18 the sentence on the page still fits the numbers
+ℹ tests 160
+ℹ pass 160
 ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 1982.072839

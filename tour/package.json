@@ -1,0 +1,19 @@
+{
+  "name": "valo-order-tour",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Optional 3D view of one fictional stock order. One offline script, no network use.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bake": "node bake.mjs",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "sharp": "0.35.6",
+    "three": "0.188.0"
+  }
+}

@@ -1,22 +1,940 @@
-b'Valo demo ready at http://127.0.0.1:18768\n'
-Chromium 159.0.8154.112
-PASS Keyboard skip link
-PASS No remote browser resource requested by standalone demo
-PASS No page-level horizontal overflow across 24 borrower page and width combinations
-PASS Mobile role-switch journey, disbursement, first payment, reload and evidence
-PASS Five authenticated workspaces opened
-PASS Business profile and synthetic CSV import
-PASS Affordability block in the server UI
-PASS Consent, application and operations verification
-PASS Two independent offers, lender isolation and cost disclosure
-PASS One acceptance, cancellation and re-acceptance, rival access closed, disbursement
-PASS Borrower support and operations response
-PASS Browser connection loss, no phantom payment, reconnect
-PASS First payment, capital exposure and duplicate receipt block
-PASS Three instalments settle to kobo, lender journal reconciles, capital margin
-PASS Recorded Ethereum evidence loads from authenticated server
-PASS Late scenario, manual default, write-off and partial recovery
-PASS Access suspension and restoration
-PASS No uncaught JavaScript errors
-Offline file 76133 bytes. Five file:// load events, ms [35.10000000009313, 19.699999999953434, 20.5, 18.199999999953434, 20.399999999906868] median 20.399999999906868
-18 browser checkpoints passed
+Chromium 159.0.8154.112, headless, desktop software rendering. No phone, screen reader or other browser was used.
+Valo-Demo.html: 393,253 bytes, 183,194 compressed
+Valo-Tour.js: 1,006,880 bytes, 467,161 compressed
+
+PASS V01 demo label is in the first view before any field at 320
+PASS V01 label says no money moves at 320
+PASS figures are never split across lines at 320
+PASS no sideways scrolling at 320 home
+PASS no sideways scrolling at 320 #/limits
+PASS no sideways scrolling at 320 #/data
+PASS no sideways scrolling at 320 #/accessibility
+PASS no errors and nothing sent at 320
+PASS V01 demo label is in the first view before any field at 390
+PASS V01 label says no money moves at 390
+PASS figures are never split across lines at 390
+PASS no sideways scrolling at 390 home
+PASS no sideways scrolling at 390 #/limits
+PASS no sideways scrolling at 390 #/data
+PASS no sideways scrolling at 390 #/accessibility
+PASS no errors and nothing sent at 390
+PASS V01 demo label is in the first view before any field at 768
+PASS V01 label says no money moves at 768
+PASS figures are never split across lines at 768
+PASS no sideways scrolling at 768 home
+PASS no sideways scrolling at 768 #/limits
+PASS no sideways scrolling at 768 #/data
+PASS no sideways scrolling at 768 #/accessibility
+PASS no errors and nothing sent at 768
+PASS V01 demo label is in the first view before any field at 1440
+PASS V01 label says no money moves at 1440
+PASS figures are never split across lines at 1440
+PASS no sideways scrolling at 1440 home
+PASS no sideways scrolling at 1440 #/limits
+PASS no sideways scrolling at 1440 #/data
+PASS no sideways scrolling at 1440 #/accessibility
+PASS no errors and nothing sent at 1440
+PASS V03 the photograph and Try the demo both fit the first screen of small phones
+PASS no sideways scrolling at 1024 home
+PASS V03 one h1 with the owner question
+PASS V03 no interactive 3D loads
+PASS V03 pictures load and have alt text
+PASS V03 four steps and three steps are listed
+PASS V03 lenders see unverified adjusted receipts
+PASS V03 the six months are also a table
+PASS V03 one action reaches both offers
+PASS V03 lender example opens the lender workspace
+PASS V03 no errors and nothing sent on that path
+PASS V02 Cedar figures
+PASS V02 net proceeds, fees and three dates
+PASS V02 loss is stated in words with break-even sales
+PASS V02 Grove figures
+PASS V02 Grove break-even
+PASS V02 the button switches back
+PASS V02 the loan menu switches too
+PASS V02 profit follows each key
+PASS V02 the change is announced once typing stops
+PASS V02 the field is tidied on leaving it
+PASS V02 break-even in words
+PASS V02 a new order value updates every figure
+PASS V02 amount “” gets a message, no NaN and no old result
+PASS V02 amount “two million” gets a message, no NaN and no old result
+PASS V02 amount “99,999” gets a message, no NaN and no old result
+PASS V02 amount “10,000,001” gets a message, no NaN and no old result
+PASS V02 amount “2000000.50” gets a message, no NaN and no old result
+PASS V02 sales “” gets a message, no NaN and no old result
+PASS V02 sales “-5” gets a message, no NaN and no old result
+PASS V02 costs “1e9” gets a message, no NaN and no old result
+PASS V02 costs “1000000001” gets a message, no NaN and no old result
+PASS V02 a correction restores the figures
+PASS V02 method separates the flat charge from the annual cost
+PASS V02 focus returns after the dialog
+PASS V02 labelled as an example, not a decision
+PASS V02 no loan is recommended
+PASS V03 #how lands with its heading in view and focused
+PASS V03 #costs lands with its heading in view and focused
+PASS V03 #lenders lands with its heading in view and focused
+PASS V03 #faqs lands with its heading in view and focused
+PASS V03 links keep what was typed
+PASS V03 arrow, Home and End keys move the tabs
+PASS V03 one tab stop and one selected tab
+PASS V03 Owner preview figures
+PASS V03 Lender preview figures
+PASS V03 Treasury preview figures
+PASS V03 Operations preview figures
+PASS V03 a preview grants no access
+PASS no errors and nothing sent on the desktop path
+PASS footer links
+PASS phone targets are at least 44 px
+PASS phone note says no sign-up is needed
+PASS phone menu closes and lands on the section
+PASS reduced motion stops transitions
+PASS V03 an unchanged example opens without a question
+PASS a remembered change asks first, with status and date
+PASS Resume opens the saved order
+PASS Start fresh opens the two offers
+PASS no errors and nothing sent on the phone path
+PASS limits page
+PASS link back to the start
+PASS local data page
+PASS section links work from an information page
+PASS accessibility page states limits and claims no conformance
+PASS information pages have one h1 and no errors
+PASS without JavaScript the text, pictures and links still work
+PASS V03 photograph and first action fit a phone on its side at 568 by 320
+PASS V03 photograph and first action fit a phone on its side at 640 by 360
+PASS V03 photograph and first action fit a phone on its side at 667 by 375
+PASS V03 photograph and first action fit a phone on its side at 698 by 400
+PASS V03 photograph and first action fit a phone on its side at 740 by 360
+PASS V03 photograph and first action fit a phone on its side at 844 by 390
+PASS V03 photograph and first action fit a phone on its side at 932 by 430
+PASS axe-core finds nothing at 390 #/
+PASS axe-core finds nothing at 390 #/limits
+PASS axe-core finds nothing at 390 #/data
+PASS axe-core finds nothing at 390 #/accessibility
+PASS axe-core finds nothing at 1440 #/
+PASS axe-core finds nothing at 1440 #/limits
+PASS axe-core finds nothing at 1440 #/data
+PASS axe-core finds nothing at 1440 #/accessibility
+PASS Without AVIF the first page shows the WebP copies in the same boxes
+PASS Without AVIF the sign-in picture is the WebP copy
+PASS Without AVIF and without the folder, the page keeps its layout
+PASS The script reports that it started
+PASS A browser that lacks a needed part gets a plain message and no half-working page
+PASS The same browser still sees the first page at an inner address
+PASS A browser that cannot read the script gets the same message
+landing: 121 passed, 0 failed
+
+PASS V04 login shows the demo notice before the first field
+PASS V04 login starts on “Choose a demo profile” and lists five invented profiles
+PASS V04 login shows the podium picture as decoration
+PASS V14 remembering is off by default
+PASS V04 missing profile is announced and focused
+PASS V04 a code needs a profile first
+PASS V04 choosing a profile clears the error
+PASS V04 missing code is announced and focus goes to “Use sample code”
+PASS V04 the code is a masked output, not an input
+PASS V04 Show reveals six digits
+PASS V04 Hide masks them again
+PASS V04 a code from another profile is refused with a remedy
+PASS V04 an expired code is explained and the profile stays
+PASS V04 the page says the code protects nothing
+PASS V04 a fresh code shows the profile and 4 7 1 9 2 8
+PASS V04 Cancel changes nothing
+PASS V04 Use sample code returns to login with the new code filled in
+PASS V04 the old code stops working and the next one differs
+PASS V04 login opens the owner workspace
+PASS V04 opening a workspace uses up the code
+PASS V04 sme button reads “Open buyer workspace” and opens that view
+PASS V04 cedar button reads “Open lender workspace” and opens that view
+PASS V04 grove button reads “Open lender workspace” and opens that view
+PASS V04 fund button reads “Open treasury workspace” and opens that view
+PASS V04 ops button reads “Open operations workspace” and opens that view
+PASS V14 sign-out returns home
+PASS V04 after sign-out, Back shows login without the profile, name or code
+PASS V04 logging in from there opens the workspace
+PASS V04 a code page without a profile points back to login
+PASS V04 no page in the flow accepts typed text
+PASS V04 login flow: no script errors and no requests
+PASS V04 keyboard only: profile, code, remember, open
+PASS V04 keyboard: remembering took effect
+PASS V04 a code is refused after 10 minutes
+PASS V04 Try the demo skips the form
+PASS V04 step 1 shows the demo notice and four workspaces
+PASS V04 Lender asks for Cedar or Grove
+PASS V04 step 2 has its own heading and focus
+PASS V04 Grove starts only where Grove has work
+PASS V04 market and trade follow the business
+PASS V04 browser Back keeps the workspace choice
+PASS V04 changing the role keeps the shop
+PASS V04 review lists every choice
+PASS V04 missing acknowledgement is announced and focused
+PASS V04 Edit returns with every choice
+PASS V04 Change workspace keeps the role
+PASS V04 a double press creates one profile and opens its draft order
+PASS V04 Back and create again opens the same profile
+PASS V04 the tour stays separate from the new profile
+PASS V04 login lists the new profile and opens only its order
+PASS V04 a created profile opens as Cedar Finance
+PASS V04 a created profile opens as Treasury
+PASS V04 a created profile opens as Case handler
+PASS V04 each new set of choices gets its own profile
+PASS V04 register: no script errors and no requests
+PASS V14 not remembered: a new tab starts clean
+PASS V14 the choice carries into Demo controls
+PASS V14 a return visit offers Resume with the case date and status
+PASS V14 Resume opens the saved case
+PASS V14 Start fresh asks first and can be refused
+PASS V14 two tabs never overwrite each other’s profile
+PASS V14 the newest example leads and the others are one press away
+PASS V14 Start fresh returns that example to its starting sample
+PASS V14 clear lists what goes and what stays
+PASS V14 Keep my demo comes first and has focus
+PASS V14 keeping changes nothing
+PASS V14 clearing goes home, says so and empties storage
+PASS V14 nothing to resume after clearing
+PASS V14 clear with nothing saved says so
+PASS V14 return visits: no script errors and no requests
+PASS V04 the saved lender example names the lender
+PASS V04 Resume opens the lender
+PASS V04 a login as another role is what the return visit offers
+PASS V04 return visits send nothing and raise no errors
+PASS V14 a remembered example returns as the Operations handler who left it
+PASS V14 blocked storage is explained and the box clears
+PASS V14 the visitor can still continue
+PASS V14 blocked storage: no script errors
+PASS V14 a failed clear names what is left
+PASS V04 seven screens fit at 320, 390, 768 and 1440
+PASS V04 targets are 44px and text is at least 14px
+PASS V04 local edition carries no sample code, persona list or demo sign-up
+PASS V04 local label comes before the fields
+PASS V04 local sign-in prefills nothing and shows the picture
+PASS V04 local empty form names the first gap
+PASS V04 a wrong password is refused
+PASS V04 local sme signs in and out
+PASS V04 local cedar signs in and out
+PASS V04 local grove signs in and out
+PASS V04 local fund signs in and out
+PASS V04 local ops signs in and out
+PASS V04 local: a workspace link asks for sign-in, then opens
+PASS V04 local sign-in fits at every width
+PASS V04 local: no script errors
+PASS V04 a fresh database offers account creation and greets no one
+PASS V04 a bad account ID is explained in place
+PASS V04 a short password is explained in place
+PASS V04 a wrong invitation is refused
+PASS V04 the invitation opens a new owner workspace
+PASS V04 after sign-out the new account is not shown
+PASS V04 the new account signs in again
+PASS V04 enrolment: no script errors
+access: 102 passed, 0 failed
+
+PASS V02 both quotes show the full terms
+PASS V02 two different totals show one price difference
+PASS V02 profit, break-even and mark-up for each quote
+PASS V02 a day-45 sale arrives after the first payment
+PASS V02 the profit panel updates while typing
+PASS V02 a wrong sale day is explained beside the field
+PASS V02 saved assumptions survive a reload
+PASS V02 the review shows terms, version and loss before acceptance
+PASS V02 acceptance needs an explicit tick
+PASS V02 the button names the lender
+PASS V02 acceptance waits for the lender
+PASS V02 acceptance can be cancelled before release
+PASS V02 withdrawing asks first
+PASS V02 withdrawing ends sharing
+PASS V02 no reply: waiting, no comparison
+PASS V02 one quote: shown alone, no saving
+PASS V02 one quote and one decline: no saving
+PASS V02 tie: neutral words, neither favoured
+PASS V02 two declines: both reasons and a way forward
+PASS V02 pause: held quote cannot be chosen, no saving
+PASS V02 both paused: nothing to choose
+PASS V02 a lender paused before quoting is shown on hold
+PASS V02 a pause after acceptance says the release is on hold
+PASS V02 a revision shows the old and new total
+PASS V02 the review repeats the revision
+PASS V02 a lender question gets a reply
+PASS V02 changing a declined order keeps its figures
+PASS V02 the two-column price table is still a table to a screen reader
+PASS V02 the browser itself reports that table, its rows and its cells
+PASS V02 the offers page answers “Will this order pay off?” before the quotes
+PASS V02 both prices can be compared side by side at every width
+PASS V02 “Test other figures” opens the form and moves focus to its heading
+PASS V02 pressing it again keeps the figures typed so far
+PASS V02 saving new figures changes the answer at the top
+PASS V02 “Change the assumptions” lands on the form, not at the top of the page
+PASS V02 the answer names each live quote and never a choice, in every state
+PASS V02 a quote on hold keeps its total, its dates and its projected loss together
+PASS V02 typing other figures there still answers for the quotes on hold
+PASS V02 the home page works the result out on a quote on hold and says so
+PASS V02 beside an open quote, the one on hold still shows its own result
+PASS V02 two declines leave no answer about quotes that do not exist
+PASS V02 without saved figures no loss is claimed anywhere on the page
+PASS V02 typing figures there shows the result at once
+PASS V05 every owner state has one next action or one waiting reason
+PASS V05 a returned order says what to fix
+PASS V12 an answered query appears on the home page
+PASS V12 an answered query shows no reply date
+PASS V12 a reopened query no longer shows the old outcome
+PASS V01 the demo label, role and date stay in view while a phone page scrolls
+PASS V08 a default that was paid in full says so
+PASS V05 the late home page names each missed payment
+PASS V06 receipts are named as adjusted and unverified
+PASS V06 10% fall: ₦956,666.66 ceiling and ₦229,999.99 inside
+PASS V06 20% fall by keyboard: ₦613,333.33 ceiling and ₦113,333.34 short
+PASS V06 the switch stays on the page and shows its state
+PASS V06 a shortfall has an icon as well as colour
+PASS V06 left-out receipts are listed with totals
+PASS V06 six months reconcile
+PASS V06 the statement is fixed after sharing
+PASS V01 the browser demo takes no statement from a visitor
+PASS V06 malformed rows name the row, the problem and the fix
+PASS V06 focus moves to the list and nothing is saved
+PASS V01 the browser demo has no file picker
+PASS V06 a supplied statement shows both kinds of mistake
+PASS V06 a supplied slower season is ready to save
+PASS V06 the sample can be restored
+PASS V06 a clean statement is saved
+PASS V06 an impossible application has no form
+PASS V06 it names the input and links to the statement
+PASS V05 the home page explains the blocked state
+PASS V02 the amount starts at the limit when the sample is too large
+PASS V02 a request above the limit is refused beside the field
+PASS V02 a request below the minimum is refused
+PASS V02 at least one lender is needed
+PASS V02 the exact minimum is accepted and shared as chosen
+PASS V02 the sample order is prefilled
+PASS V02 consent is required
+PASS V01 the browser demo offers supplied shops only
+PASS V05 a fictional shop can be chosen
+PASS V11 overdue total is ₦1,453,333.33
+PASS V11 each missed payment has its own row
+PASS V11 interest and principal are separate
+PASS V11 every overdue row links to support
+PASS V11 ₦100,000 previews ₦60,000 interest then ₦40,000 principal
+PASS V11 a double press records one receipt that equals the preview
+PASS V11 a repeated reference is refused and records nothing
+PASS V11 too much is explained while typing
+PASS V10 a message goes away once its field changes to a usable entry
+PASS V11 too much is refused
+PASS V11 quick choices fill the amount and the preview
+PASS V11 the balance settles exactly
+PASS V11 the settled state survives a reload
+PASS V11 before a missed payment only the next one is due
+PASS V11 the loan page shows a finished schedule
+PASS V12 a payment row opens a prefilled query
+PASS V12 a payment query needs a receipt reference
+PASS V12 the query keeps its number, owner, dates and receipt after a reload
+PASS V12 payments show the open query and the same balance
+PASS V12 a resolved query appears on the home page
+PASS V12 the outcome, answer and case handler are clear
+PASS V12 the history lists each step, with the other handler's review
+PASS V12 reopening needs a reason and survives a reload
+PASS V10 the review dialog fits a 320 px phone
+PASS V10 no sideways scrolling from 320 to 1440 px, 200% zoom included
+PASS V10 every table column has a heading
+PASS V10 tables stay inside their cards at every width
+PASS V10 no figure breaks across two lines
+PASS V10 controls are at least 44 px high
+PASS No script errors
+PASS No request left this browser
+Owner: 110 passed, 0 failed
+
+PASS V05 one application leads the queue with one action
+PASS V05 lead shows the request and the cash-flow rule
+PASS V07 queue says who sees it and gives a status in words
+PASS V07 affordability test uses the approved figures
+PASS V07 review checks name the loss and the open decision
+PASS V05 lead action opens the evidence and focuses its heading
+PASS V07 both stress figures show in words
+PASS V07 six months reconcile to the figures used
+PASS V07 exclusions are listed by kind
+PASS V07 memo triage is linked as an isolated example
+PASS V07 an empty question is refused beside its field
+PASS V07 markup is refused beside its field
+PASS V07 the question is kept and shown
+PASS V07 pricing is paused while evidence is pending
+PASS V07 the question is in the decision record
+PASS V05 a pending question waits for the owner
+PASS V07 pricing opens with a labelled preview
+PASS V07 preview follows the typed rate
+PASS V07 preview explains a rate above the limit
+PASS V07 a rate above the limit is refused beside its field
+PASS V07 an offer needs the reviewed tick
+PASS V07 the offer goes live
+PASS V07 a revision keeps the earlier decision
+PASS V05 a live offer waits for the buyer
+PASS V07 a decline needs a reason
+PASS V07 a decline closes this file and records why
+PASS V05 a declined file is closed
+PASS V07 rival quote is absent from every cedar page and its markup
+PASS V07 rival quote is absent from every grove page and its markup
+PASS V07 the page says quotes stay private
+PASS V07 acceptance closes the losing lender’s access
+PASS V07 the empty state explains itself without a name or price
+PASS V05 a file never shared shows the same waiting reason
+PASS V05 acceptance leads to the release
+PASS V07 going back releases nothing
+PASS V07 release happens once and is recorded
+PASS V07 collections open after release
+PASS V07 declining to fund returns the case with a reason
+PASS V07 changed inputs are named with both versions
+PASS V05 changed inputs lead back to the evidence
+PASS V07 the buyer’s answer sits under the question
+PASS V07 a loan on schedule offers no default
+PASS V07 a default is not offered at 89 days
+PASS V07 a default can be recorded from 90 days
+PASS V07 collections warn about the open payment query
+PASS V07 a default needs the query checked first
+PASS V07 default leaves the claim open with no loss
+PASS V07 a release after new figures asks for a new review and starts with an empty reason
+PASS V07 the new review cannot be skipped
+PASS V10 a changed price is announced once
+PASS V08 a payment query is described without taking a side
+PASS V08 a fully recovered loan has no open claim
+PASS V07 a write-off leaves the claim open
+PASS V05 a repaid loan is closed
+PASS V05 V08 treasury leads with the age of the loan
+PASS V08 lead separates overdue principal from default
+PASS V08 receipts table matches the sample
+PASS V08 unpaid amounts keep their own dates
+PASS V08 exposure gives the share in text and the balance steps
+PASS V08 overdue principal and interest are separate
+PASS V08 receipts split interest and principal
+PASS V08 overdue, default, book value and claim stay separate: late
+PASS V08 recovery receipts appear only when recorded: late
+PASS V08 overdue, default, book value and claim stay separate: default
+PASS V08 recovery receipts appear only when recorded: default
+PASS V08 overdue, default, book value and claim stay separate: written
+PASS V08 recovery receipts appear only when recorded: written
+PASS V08 overdue, default, book value and claim stay separate: recovered
+PASS V08 recovery receipts appear only when recorded: recovered
+PASS V08 the recovery splits into ₦60,000 interest and ₦40,000 principal
+PASS V08 margin counts the loss that is not recovered
+PASS V05 treasury has one next step when draft
+PASS V05 treasury has one next step when accepted
+PASS V05 treasury has one next step when active
+PASS V05 treasury has one next step when default
+PASS V05 treasury has one next step when written
+PASS V05 treasury has one next step when settled
+PASS V08 an open query is a number only
+PASS V08 treasury shows no name, reference or query text
+PASS V08 treasury copy invites no investment
+PASS V08 evidence links reach the four research pages
+PASS V05 V07 V08 nothing is cut or scrolls sideways from 320 to 1440
+PASS V07 V08 controls are at least 44px tall
+PASS V05 every page has its own help
+PASS No script errors
+PASS No outside requests
+lending: 86 passed, 0 failed
+
+PASS V05 queue leads with one next action
+PASS V12 queue shows the disputed amount and keeps the balance
+PASS V12 checklist covers reference, journal, receipt, second review and posting
+PASS V12 the next action opens the ticket
+PASS V12 acknowledge by keyboard moves focus to the next step
+PASS V12 a handler takes the ticket or gives it to the other handler
+PASS V12 the ticket names its handler and can be handed over
+PASS V12 journal check finds no matching entry
+PASS V12 the handler cannot record the second review of their own ticket
+PASS V12 the other handler opens the same ticket and can only review it
+PASS V12 after the review the ticket waits for its handler again, and the reviewer cannot take it
+PASS V12 handler, dates, checks and status survive a page reload
+PASS V12 an unusable reply is explained beside the field
+PASS V12 the reply is previewed and not yet sent
+PASS V12 editing keeps the words
+PASS V12 the reply is recorded as sent
+PASS V12 the outcome follows the journal check
+PASS V12 the query closes as unmatched
+PASS V12 no step changed the balance, receipts or journal
+PASS V12 the ticket that was just closed stays open to read
+PASS V12 history lists each step with a case date and recorded time
+PASS V12 history names the handler who took each step
+PASS V12 the audit trail names the handler behind each Operations decision
+PASS V12 the buyer still owes the same amount
+PASS V12 the owner can return to the outcome
+PASS V12 treasury pages hold no complaint text
+PASS V12 a reopened ticket shows the earlier answer and the new message
+PASS V12 a reopened payment query starts its checks again
+PASS V12 the queue leads with the ticket this handler can move
+PASS V12 a ticket held by the other handler waits for them and offers a take-over
+PASS V12 taking over makes this handler the holder and is written into the history
+PASS V12 after a take-over focus is on the next step, so a second Enter does not hand it back
+PASS V12 handing over gives it back, and the step waits for the new holder
+PASS V07 words one handler typed are never offered to the other handler
+PASS V12 when only the other handler's ticket is left, the queue says who it waits for
+PASS V12 a late reply and a second ticket are both listed
+PASS V12 the list opens the chosen ticket first
+PASS V12 an entry posted after the check asks for a new check
+PASS V12 an entry for another amount is not called a match
+PASS V12 a new finding needs a new review
+PASS V12 handing over a checked ticket first says what is lost, and can be left
+PASS V12 a hand-over sends the journal check to the new handler
+PASS V12 the new handler is told why the journal is checked again
+PASS V12 the earlier handler reviews the new handler's check, never their own
+PASS V12 taking over a checked ticket says that the journal is checked again
+PASS V12 a ticket handed straight back says whose check was dropped
+PASS V12 a check that names nobody is asked for again, with the reason
+PASS V12 after the new check the review is asked for again, also with the reason
+PASS V12 the queue offers a reply only when the reply is the next step
+PASS V12 with two tickets, the queue leads with the one that needs a reply
+PASS V12 it opens that ticket first
+PASS V12 a double press on Preview shows the reply and does not send it
+PASS V12 a later press sends it
+PASS V10 one very long word never scrolls a page sideways at 320 px
+PASS V05 a new shop file is the next action
+PASS V12 the check is simulated and names the match
+PASS V12 verifying needs the tick
+PASS V05 a verified shop moves on and the queue says who acts next
+PASS V12 an unknown code is flagged
+PASS V12 a borrowed code is flagged
+PASS V12 a returned file closes with its reason
+PASS V12 the other handler sees who returned the last file
+PASS V12 a file the buyer withdrew is not called a returned file
+PASS V05 a default awaits a decision
+PASS V12 the journal balances and agrees with the book value
+PASS V12 the split is previewed before recording
+PASS V12 a repeated reference posts nothing
+PASS V12 more than the balance is refused
+PASS V12 the write-off explains the loss, book value and claim
+PASS V12 the loss is booked and the claim stays
+PASS V12 a recovery reduces the claim once
+PASS V12 no screen calls a record settlement or proof
+PASS V12 pausing explains the live quote
+PASS V12 the pause is shown and audited
+PASS V12 a paused role sees why
+PASS V12 restoring returns the same quote
+PASS V12 the reset note matches this edition
+PASS V12 no page scrolls sideways at 320, 390, 768 or 1440
+PASS V12 every table stays inside its card, also at 1024 and 1180
+PASS V12 controls are at least 44px high
+PASS V05 every page has its own help
+PASS V12 no script errors
+PASS V12 no external requests
+PASS V04 a draft reply is gone after a sample
+PASS V04 a draft reply is gone after a signout
+PASS V04 Start fresh opens the same example as Operations
+PASS V04 a draft reply is gone after a fresh start
+operations: 87 passed, 0 failed
+
+PASS V09 the page has a clear title
+PASS V09 all four records are labelled as Cedar examples
+PASS V09 Release shows the saved date, principal, interest, separate fee and a match
+PASS V09 one kobo on Release gives a new fingerprint and the word Mismatch
+PASS V09 the other three records still match while Release is changed
+PASS V09 focus stays on the Release button
+PASS V09 restoring Release brings back the match
+PASS V09 Payment 1 shows the saved date, principal, interest, separate fee and a match
+PASS V09 one kobo on Payment 1 gives a new fingerprint and the word Mismatch
+PASS V09 the other three records still match while Payment 1 is changed
+PASS V09 focus stays on the Payment 1 button
+PASS V09 restoring Payment 1 brings back the match
+PASS V09 Payment 2 shows the saved date, principal, interest, separate fee and a match
+PASS V09 one kobo on Payment 2 gives a new fingerprint and the word Mismatch
+PASS V09 the other three records still match while Payment 2 is changed
+PASS V09 focus stays on the Payment 2 button
+PASS V09 restoring Payment 2 brings back the match
+PASS V09 Payment 3 shows the saved date, principal, interest, separate fee and a match
+PASS V09 one kobo on Payment 3 gives a new fingerprint and the word Mismatch
+PASS V09 the other three records still match while Payment 3 is changed
+PASS V09 focus stays on the Payment 3 button
+PASS V09 restoring Payment 3 brings back the match
+PASS V09 the main action changes payment 1 and says so
+PASS V09 the change is announced
+PASS V09 the main action restores every record
+PASS V09 the page explains: two copies agree
+PASS V09 the page explains: cannot prove payment, delivery, identity or ownership
+PASS V09 the page explains: the invoice is genuine
+PASS V09 the page explains: agree on a wrong entry
+PASS V09 the page explains: never leave it
+PASS V09 the page explains: No network, wallet or token
+PASS V09 all 18 recorded checks are listed
+PASS V09 the rerun link opens a new tab safely
+PASS V09 the linked file reruns the lab and passes 18 of 18 checks
+PASS V09 no script errors and no network requests
+PASS V09 an owner with two quotes sees why the totals differ
+PASS V09 changing a sample record leaves the order, statement and loan pages alone
+PASS V09 a Grove view explains the separate Cedar loan
+PASS V09 treasury sees the example without any case figures
+PASS V13 the page has a clear title
+PASS V13 the page shows: 16 correct, 1 incorrect, 7 with no suggestion
+PASS V13 the page shows: suggestion on 17 of 24 memos
+PASS V13 the page shows: found 3 of the 6 genuine sales
+PASS V13 the page shows: ₦56,000 was not a sale
+PASS V13 the page shows: Merchant settlement correction
+PASS V13 the page shows: overstate receipts by ₦56,000
+PASS V13 the page shows: S06, ₦510,000
+PASS V13 the page shows: over five times the usual recent amount
+PASS V13 the page shows: separate from every order
+PASS V13 the page shows: sends memos nowhere
+PASS V13 the page shows: cannot approve, price or decline
+PASS V13 the table by category matches the saved results
+PASS V13 nothing counts before a person decides
+PASS V13 four suggested sales and seven abstentions wait for review
+PASS V13 the main action moves focus to the review
+PASS V13 a decision needs a choice
+PASS V13 a decision needs a reason
+PASS V13 a sale needs a supporting reason
+PASS V13 leaving the review counts nothing
+PASS V13 one human decision adds only that credit
+PASS V13 focus returns to the reviewed row
+PASS V13 counting R05 shows the ₦56,000 overstatement
+PASS V13 changing R05 to excluded takes it out again
+PASS V13 the flagged ₦510,000 sale counts only after review
+PASS V13 quotes, limits and the statement are shown unchanged
+PASS V13 the order, statement and loan pages did not change
+PASS V13 decisions and memos are never written to storage
+PASS V13 clearing returns the total to zero
+PASS V13 all 24 memos and answers can be read
+PASS V18 the comparison table equals the saved evaluation
+PASS V18 the conclusion reports that the simple rules did better
+PASS V18 it asks for separate permission and claims no time saving
+PASS V18 the protocol, limits and keyword rules can be read
+PASS V18 every false sale is listed
+PASS V13 another role starts with no decisions
+PASS V09 another role starts with four matching records
+PASS Help explains the lab page
+PASS Help explains the triage page
+PASS V13 no script errors and no network requests
+PASS lab has no sideways scroll at 320
+PASS lab targets are at least 44px tall at 320
+PASS The review dialog fits at 320
+PASS triage has no sideways scroll at 320
+PASS triage targets are at least 44px tall at 320
+PASS lab has no sideways scroll at 390
+PASS lab targets are at least 44px tall at 390
+PASS The review dialog fits at 390
+PASS triage has no sideways scroll at 390
+PASS triage targets are at least 44px tall at 390
+PASS lab has no sideways scroll at 768
+PASS lab targets are at least 44px tall at 768
+PASS The review dialog fits at 768
+PASS triage has no sideways scroll at 768
+PASS triage targets are at least 44px tall at 768
+PASS lab has no sideways scroll at 1440
+PASS lab targets are at least 44px tall at 1440
+PASS The review dialog fits at 1440
+PASS triage has no sideways scroll at 1440
+PASS triage targets are at least 44px tall at 1440
+PASS The page and its second file carry the same build stamp
+PASS The second file is read when an evidence page is opened, not before
+PASS It is read once, however many of its pages are opened
+PASS Without the second file its pages say what is missing, and the rest of the demo works
+PASS A second file from another build is refused, not run
+PASS A second file that cannot start leaves the same plain page
+PASS A second file that is empty or incomplete says so, and the way back to the start works
+PASS A page that fails says so in plain words, and Return to the start opens the start page
+Evidence: 107 passed, 0 failed
+
+PASS V19 treasury sees one set of totals
+PASS V19 treasury parts add up to the commitment
+PASS V19 treasury reads reserved, book value, income and losses
+PASS V19 treasury page names no shop, lender, case letter, date or status
+PASS V19 treasury is told that a small group can point to one loan
+PASS V19 Cedar sees its own two cases
+PASS V19 Cedar sees nothing of the third case
+PASS V19 Grove sees its own case and no payment due
+PASS V19 Grove sees nothing of the other two cases
+PASS V19 operations can trace every total to three cases
+PASS V19 operations sees case letters and no shop or lender
+PASS V19 the owner gets an explanation and no amounts
+PASS Help explains book value on the facilities page
+PASS No script error or outside request in the workspaces
+PASS V19 a visitor gets an explanation and no amounts
+PASS V20 the routes page opens by keyboard and focus moves to its heading
+PASS V20 two separate ordered rows match the board
+PASS V20 the first row is marked as not a current feature
+PASS V20 repayments go back to the lender in the first row only
+PASS V20 the limit of a matching fingerprint is stated
+PASS V20 the lab row explains why a Grove order differs
+PASS V20 three routes are compared on cost, currency, liquidity, controls, permissions and losses
+PASS V20 every cell marks its unknown and who must answer
+PASS V20 funding cost: ₦73,333.33 against ₦40,000 plus ₦20,000
+PASS V20 a 0.654% naira move erases the saving on ₦2,040,000
+PASS V20 network cost at 1, 10 and 30 gwei
+PASS V20 unit economics: ₦10,000 left, or a ₦5,000 loss
+PASS V20 each set of sums is labelled as assumptions
+PASS V20 exchange rate, redemption, custody and credit risk have their own note
+PASS V20 the page is not an offer
+PASS V20 the replay link stays in the public library
+PASS V16 the register holds each required decision
+PASS V16 each row has an owner, evidence, a status and what stops
+PASS V16 a pilot needs fresh approval and professional review, and this is not legal advice
+PASS V16 four public rules carry a source, a date and a question for counsel
+PASS No inputs, buttons or outside links on facilities
+PASS Headings on facilities start with one H1 and skip no level
+PASS No inputs, buttons or outside links on routes
+PASS Headings on routes start with one H1 and skip no level
+PASS No inputs, buttons or outside links on decisions
+PASS Headings on decisions start with one H1 and skip no level
+PASS No sideways scrolling at 320 px for visitors
+PASS No small or clipped text at 320 px
+PASS No sideways scrolling at 390 px for visitors
+PASS No small or clipped text at 390 px
+PASS No sideways scrolling at 768 px for visitors
+PASS No small or clipped text at 768 px
+PASS No sideways scrolling at 1440 px for visitors
+PASS No small or clipped text at 1440 px
+PASS V20 the rows stack in order on a phone
+PASS No script error or outside request in the library
+PASS No sideways scrolling in the workspaces at 320, 390, 768 and 1440 px
+PASS No script error or outside request at any width
+Research: 53 passed, 0 failed
+
+PASS V14 run 1: the first tab accepts Cedar
+PASS V14 run 1: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 1: a decision that came too late is called unsent where the visitor is looking
+PASS V14 run 1: Cedar stays accepted after the older tab tries Grove
+PASS V14 run 1: the older tab says the example changed
+PASS V14 run 1: every other decision in the older tab is blocked
+PASS V14 run 1: reload shows the accepted order
+PASS V14 run 1: no script errors
+PASS V14 run 2: the first tab accepts Cedar
+PASS V14 run 2: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 2: a decision that came too late is called unsent where the visitor is looking
+PASS V14 run 2: Cedar stays accepted after the older tab tries Grove
+PASS V14 run 2: the older tab says the example changed
+PASS V14 run 2: every other decision in the older tab is blocked
+PASS V14 run 2: reload shows the accepted order
+PASS V14 run 2: no script errors
+PASS V14 run 3: the first tab accepts Cedar
+PASS V14 run 3: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 3: a decision that came too late is called unsent where the visitor is looking
+PASS V14 run 3: Cedar stays accepted after the older tab tries Grove
+PASS V14 run 3: the older tab says the example changed
+PASS V14 run 3: every other decision in the older tab is blocked
+PASS V14 run 3: reload shows the accepted order
+PASS V14 run 3: no script errors
+PASS V14 run 4: the first tab accepts Cedar
+PASS V14 run 4: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 4: a decision that came too late is called unsent where the visitor is looking
+PASS V14 run 4: Cedar stays accepted after the older tab tries Grove
+PASS V14 run 4: the older tab says the example changed
+PASS V14 run 4: every other decision in the older tab is blocked
+PASS V14 run 4: reload shows the accepted order
+PASS V14 run 4: no script errors
+PASS V14 run 5: the first tab accepts Cedar
+PASS V14 run 5: the older tab’s notice comes into view as soon as that tab learns of the change
+PASS V14 run 5: a decision that came too late is called unsent where the visitor is looking
+PASS V14 run 5: Cedar stays accepted after the older tab tries Grove
+PASS V14 run 5: the older tab says the example changed
+PASS V14 run 5: every other decision in the older tab is blocked
+PASS V14 run 5: reload shows the accepted order
+PASS V14 run 5: no script errors
+PASS V14 a tab opened earlier keeps its own example
+PASS V14 Remember refuses to replace what another tab saved, and says so
+PASS V14 the older tab is read-only
+PASS V14 opting out in the older tab keeps the newest decision in both tabs
+PASS V14 neither tab shows an old offer after opting out
+PASS V14 clearing in one tab warns the other
+PASS V14 a cleared example does not come back
+PASS V14 no script errors in these paths
+PASS V14 Start fresh from the landing page keeps a newer decision and says so
+PASS V14 Start fresh from the login page keeps a newer decision and says so
+PASS V14 the calculator and login stay usable after another tab changed the example
+PASS V14 the clear page lists this tab and what another tab saved
+PASS V04 a login page opened earlier offers the saved example
+PASS V07 a losing lender’s other tab closes the file at once
+PASS V14 typed words stay when another tab changes the example, and after Reload
+PASS V14 the owner’s older tab is warned and keeps its words when another tab withdraws the order
+PASS V14 the owner’s older tab is warned and keeps its words when another tab loads a sample without an order
+PASS V14 a typed price comes back with its reason and its total, and must be confirmed again
+PASS V07 the recorded reason belongs to the recorded price
+PASS V14 a question keeps its subject after Reload
+PASS V12 an answer that was not sent is still there after Reload, with a warning
+PASS V14 opting out in an older tab keeps the reason and asks for the confirmation again
+PASS V14 opting out in an older tab leaves no old figure in a field nobody touched
+PASS V07 the page source keeps no dialog of the previous role
+PASS V14 the message fits the page when a role is chosen after the example is gone
+PASS V14 the Clear page follows for a lender that loses the file
+PASS V04 a login page with an example open stops saying “Saved” when another tab clears the example
+PASS V04 a login page with an example open stops saying “Saved” when another tab stops saving
+PASS V14 an older tab cannot save a cleared example again
+PASS V04 an open login page follows what another tab saved
+PASS V04 an open profile page says where the profile will be saved
+PASS V04 and follows when another tab stops saving
+PASS V04 a half-made profile keeps its choices when another tab clears the demo
+PASS V14 Remember keeps an unfinished order as it was
+PASS V14 a page that shows no case does not move
+PASS V07 the losing lender finds no file when it returns
+PASS V07 switching to the losing lender in an older tab shows no file
+PASS V14 an empty example still opens a page
+PASS V14 no example still opens a page
+PASS V14 a half-written example still opens a page
+PASS V14 an example without a case still opens a page
+PASS V14 a damaged example and login still opens a page
+PASS V14 a broken address still opens a page
+PASS V14 a broken library address still opens a page
+PASS V14 an unknown address still opens a page
+PASS V14 moving between pages writes nothing
+PASS V14 refused storage is announced
+PASS V14 the demo still works in memory when storage is refused
+PASS V14 storage that cannot be opened at all does not stop the demo
+PASS V14 the page states what a reset removes and what stays, including server receipts
+tabs: 90 passed, 0 failed
+
+PASS V04 six authenticated workspaces open
+PASS V12 Operations has two accounts, and each is one named handler
+PASS V04 no account can switch persona
+PASS V04 the bar and the controls name the signed-in account
+PASS V04 each account can see its own ID
+PASS V14 other accounts are told when a sample replaces the case
+PASS V14 the message ends with the next page
+PASS V05 an empty case asks for an order
+PASS V01 a real-looking shop code is refused
+PASS V05 an invented shop is shown as typed
+PASS V06 a file above 4 KB is refused
+PASS V06 a synthetic CSV gives the worked figures
+PASS V06 a typed statement names the repeated month and the wrong amount, and saves nothing
+PASS an order above the limit is refused beside the field
+PASS the owner waits for Operations
+PASS lenders see nothing before the shop is checked
+PASS V07 Cedar never sees Grove
+PASS V07 Grove never sees Cedar
+PASS V02 both quotes show total and annual cost
+PASS V07 the losing lender’s open page closes without a reload
+PASS V07 acceptance closes the rival’s access
+PASS V01 every account shows the same case date
+PASS cancelling before release reopens both quotes
+PASS V07 the chosen lender releases once
+PASS V12 the server records who acknowledged the query
+PASS V12 treasury receives no query text
+PASS V11 payment 1 is filled with the exact amount
+PASS a lost connection says what happened
+PASS the entry is still there after a lost connection
+PASS V11 payment 1 leaves one receipt each
+PASS V08 treasury sees the principal that is out
+PASS V11 the same reference in another spelling is refused
+PASS V11 payment 2 is filled with the exact amount
+PASS V11 payment 2 leaves one receipt each
+PASS V11 payment 3 is filled with the exact amount
+PASS V11 payment 3 leaves one receipt each
+PASS V11 three payments settle the loan
+PASS S05 the journal balances at ₦4,210,000 each side
+PASS V09 all 18 saved checks load from the server
+PASS V08 write-off leaves no book value and an open claim
+PASS V08 a recovery reduces the claim
+PASS Operations can pause treasury
+PASS Operations can restore treasury
+PASS V04 an entry from the old account is refused and the page says so
+PASS V11 nothing was posted for it
+PASS an ended session returns to sign-in and hides the case
+PASS S11 after an ended session the same account finds its page and its words
+PASS S11 another account finds neither
+PASS V04 a wrong password is called wrong, also over an open session
+PASS V04 the right password then opens the workspace
+PASS S11 Reload after an ended session says so, and returns to the same page and words
+PASS V07 the page source keeps no dialog of the previous account
+PASS S11 after an ended session a changed order keeps the owner’s own figures
+PASS S11 signing in again after a new sample says that the earlier case is gone
+PASS V13 a new sample leaves memo decisions alone
+PASS V12 the account that holds a ticket cannot record its second review
+PASS V12 the second Operations account opens the same ticket and records the review
+PASS V12 after the review the second account waits for the handler and cannot take the ticket
+PASS V12 the handler sees who reviewed the ticket
+PASS S11 a reply not yet sent is still there after an ended session
+PASS V05 a lender waiting for a paused owner waits for Operations
+PASS S11 the final reset prompt says what stays
+PASS sign out works after the session has ended
+PASS no script errors in six workspaces
+PASS nothing leaves the local server
+PASS V12 loading a sample is recorded under the handler who loaded it
+PASS S11 a press that comes too late is not recorded, and the page shows the latest by itself
+PASS S11 a page that follows another account’s decision keeps its place, its open history and its focus
+PASS V12 a handler’s name is never broken across two lines on a phone
+PASS S11 a page that turns read-only while someone types brings its notice into view
+PASS S11 reloading keeps the words and shows the reply
+PASS S11 words sent to a case that had changed are not recorded, and stay on a read-only page
+PASS S11 after the reload the same words can be sent
+PASS V07 words one handler typed are never offered to the other account
+PASS no script errors while two handlers and the buyer overlap
+local: 75 passed, 0 failed
+
+PASS V17 scene file is at most 1.5 MB compressed
+     Valo-Tour.js: 1006880 bytes, 467161 gzip
+PASS V17 heading and four named stops
+PASS V17 load button states the file size
+PASS V17 stop 1 cost, sales and margin
+PASS V17 stop 2 Cedar charge and separate fee
+PASS V17 no supplier payment before acceptance
+PASS V17 supplier payment is labelled a future option
+PASS V17 switching to Grove changes the figures
+PASS V17 stop 3 limits what a payment record shows
+PASS V17 missing carton pauses reconciliation
+PASS V17 stop 4 Cedar total and loss
+PASS V17 days 60 and 90, on time and two missed
+PASS V17 only the chosen stop shows evidence
+PASS V17 stop changes are announced politely
+PASS V17 focus stays on the control that was used
+PASS V17 zoom stops at 2× and is announced
+PASS V17 zoom moves in 0.25 steps and resets
+PASS V17 no 3D request before consent
+PASS V17 nothing requested and no errors in the still tour
+PASS V17 text version carries every stop
+PASS V17 no sideways scroll and full-size targets at 320, 390, 768 and 1440
+PASS V17 after Next, a phone shows the stop, its choices and the picture
+PASS V17 Two missed shows both missed payments at once
+PASS V17 the still picture covers its tick while payments are missed
+PASS V17 a match is not called proof
+PASS V17 the picture description names only what it shows
+PASS V17 Enter on Next reaches stop 4 and focus is always on screen
+PASS V17 a double click on Next moves one stop
+PASS V17 a double click on any tour button does what one click does, and never loads 3D unasked
+PASS V10 focus stays on its button when the tour changes to one column
+PASS V17 zoom, reset and full screen stay whole and on screen on a phone held sideways
+PASS V17 focus starts at the heading
+PASS V17 stops work by keyboard alone
+PASS V17 Escape returns to the page and the link used
+PASS V17 Back does not reopen a closed tour
+PASS V17 the arrow keys go on working in a narrow window
+PASS V10 arrow keys keep the focused scene on a very small screen
+PASS V17 scene loads after consent from one local file
+PASS V17 scene has a text alternative
+PASS V17 pixel ratio is capped
+PASS V17 nothing is drawn while idle
+PASS V17 each stop shows its own view
+PASS V17 clicking an object opens its stop, and empty space does nothing
+PASS V17 scene shows the same choices as the page
+PASS V17 arrow keys change the stop inside the scene
+PASS V17 keyboard zoom and turn
+PASS V17 dragging turns within limits and keeps the stop
+PASS V17 scrolling over the scene scrolls the page, not the scene
+PASS V17 a camera move ends within about 600 ms
+     one camera move: 575 ms, including the last software-drawn frame
+PASS V17 full screen fills the window and names its exit
+PASS V17 full screen keeps the scene clear of the stops
+PASS V17 full screen can be left
+PASS V17 closing frees the scene
+PASS V17 nothing is drawn after closing
+     software rendering: worst frame 285 ms on the main thread, 63455 triangles, 44 draw calls
+PASS V17 small screens draw one pixel per point
+PASS V17 nothing is drawn out of sight, and it catches up on return
+PASS V17 the scene file is asked for once, beside the page
+PASS V17 poster and Cancel stay while loading
+PASS V17 Cancel stops at once
+PASS V17 a late file does not start the scene
+PASS V17 loading works after a cancel, from a web address
+PASS V17 a missing file explains itself and keeps the still tour
+PASS V17 without WebGL the still tour explains and works
+PASS V17 without browser full screen it fills the window, and Escape leaves that first
+PASS V17 data saving keeps the still tour and says so
+PASS V17 less motion keeps the still tour until asked
+PASS V17 less motion changes the view in one cut
+PASS V17 one tap on the lender or the cartons opens that stop and presses no button
+PASS V17 a double tap on the shop or the cartons opens that stop and no other
+PASS V17 three presses on one spot zoom in three times
+PASS V17 the full screen button keeps focus and stays on screen
+tour: 71 passed, 0 failed
+
+PASS V10 compressed first view is 183,194 bytes, limit 200,000
+PASS V10 4G phone, 9 Mbps, 170 ms round trip: p75 largest paint 454 ms over 10 cold runs, limit 2500 ms (max 476 ms, IMG Illustrative picture of a woma)
+PASS V10 4G phone, 9 Mbps, 170 ms round trip: layout shift 0.000 stays under 0.1
+PASS V10 slow phone, 500 kbps, 150 ms round trip: p75 largest paint 1488 ms over 10 cold runs, limit 4000 ms (max 1496 ms, IMG Illustrative picture of a woma)
+PASS V10 slow phone, 500 kbps, 150 ms round trip: layout shift 0.000 stays under 0.1
+PASS V17 the first view asks for no 3D file and nothing else
+PASS V10 the evidence pages are a second file of 19,255 compressed bytes
+PASS V17 opening the evidence pages asks once for the second file, with nothing typed in the request
+PASS V17 leaving before the second file arrives keeps the page the visitor went to
+PASS V17 a server without the second file gets the plain explanation
+loading: 10 passed, 0 failed

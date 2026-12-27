@@ -1,0 +1,61 @@
+ref,memo,kobo,actual
+N01,PAYMT 4 GUDS SUPPLIED LAST WK,82000000,sale
+N02,ATM CASH NOT DISPENSED CR,2000000,reversal
+N03,SME INTERVENTN FUND LN 2,100000000,financing
+N04,Payment for 3 bags rice,17400000,sale
+N05,Merchant settlement against tomorrow sales repay daily,13500000,financing
+N06,POS SETTLEMENT REPROCESSED DUPLICATE,11200000,reversal
+N07,refund me if colour no match - payment for curtains,3750000,sale
+N08,RSVL OF FAILED TRF,4200000,reversal
+N09,INSTANT CASH CREDIT DUE 30 DAYS,4500000,financing
+N10,AUTO REV NIP DR NOT CREDITED,2750000,reversal
+N11,TRF FRM SAVINGS TO CURRENT SAME NAME,15000000,internal
+N12,CASH DEP BY TELLER SHOP TAKINGS SAT,29100000,sale
+N13,Money for goods to be paid back with interest,22000000,financing
+N14,MERCHANT STLMT ADJUSTMENT CR,7360000,reversal
+N15,FACILTY ROLLOVER NEW TENOR,50000000,financing
+N16,NIP FRM CUST 2 CTN TILES BAL,4600000,sale
+N17,UNSUCCESSFUL BILL PYMT CREDITED BACK,1575000,reversal
+N18,MOB TRF abeg confirm money for 2 standing fan,5200000,sale
+N19,CREDIT ADJ VAT ON CHARGES,540000,reversal
+N20,Working cap top up tranche 2,75000000,financing
+N21,LN DISB 0071,40000000,financing
+N22,TRF RETND INVALID ACCT,6600000,reversal
+N23,Refund of petty cash to main acct,950000,internal
+N24,MFI DISBURSMENT GRP 4,12000000,financing
+N25,Cooperative loan member buying gas cooker,9600000,sale
+N26,Costomer deposite 4 wash hand basin,6400000,sale
+N27,RVSL POS DR 0417,1850000,reversal
+N28,NIP FRM BIZ ACCT 2 TO BIZ ACCT 1,6300000,internal
+N29,COOP SOCIETY THRIFT LOAN CREDIT,25000000,financing
+N30,OWNR TOPUP FOR SALARY,18000000,internal
+N31,My own money for stock top up,12500000,internal
+N32,NIP/school order 40 pcs bucket + mop,14800000,sale
+N33,INWARD TRF NO NARRATION REGULAR BUYER,4100000,sale
+N34,Stock advance 90 days repay weekly,30000000,financing
+N35,TRF INVOICE COLLECTIONS ACCT TO MAIN,26800000,internal
+N36,ODRAFT DRAWN FOR RESTOCK,19000000,financing
+N37,Own acct funding shop 2,8500000,internal
+N38,Wrong transfer sent back,8800000,reversal
+N39,Moving sales money from POS wallet to main acct,21200000,internal
+N40,BRANCH 2 TILL TO HEAD SHOP,7700000,internal
+N41,DISPUTE RESOLVED CR CARD,3400000,reversal
+N42,STLMT T+1 MERCH 22091 LESS FEE,23840000,sale
+N43,POS merchant cash advance daily deduction,16500000,financing
+N44,DIRECTR CONTRIBUTN FOR SHOP RENT,60000000,internal
+N45,Cash deposit by owner for diesel,3000000,internal
+N46,Your customer payment returned wrong acct,5800000,reversal
+N47,SUPPLIER CREDIT LINE DRAWDOWN INV 0132,41000000,financing
+N48,USSD TRF self 2 self,2000000,internal
+N49,SMS CHARGE REFND MAR,215000,reversal
+N50,Duplicate sale entry corrected,4900000,reversal
+N51,WEB PYMT ORD 5521 DELIVERY INCLUDED,2375000,sale
+N52,ASSET FIN PROCEEDS FREEZER,35500000,financing
+N53,FXD DEP LIQUIDATN TO CURRENT ACCT,50000000,internal
+N54,Supplier refund goods not supplied,26000000,reversal
+N55,SWEEP FRM COLLECTION ACCT,34050000,internal
+N56,borrowed money from market association,7000000,financing
+N57,POS PYMT TERM 0417,1850000,sale
+N58,Part pymt inv 0088 bathroom set,38500000,sale
+N59,Customer deposit acct sweep to operations,14500000,internal
+N60,USSD TRF balance for yesterday goods,1250000,sale

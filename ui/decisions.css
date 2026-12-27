@@ -1,0 +1,8 @@
+.decisions-list {
+  list-style: none;
+  padding: 0;
+}
+.decisions-list > li > div {
+  gap: 10px;
+  margin: 0;
+}

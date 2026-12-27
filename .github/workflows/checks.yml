@@ -1,0 +1,102 @@
+# Runs on every pull request and on main. Nothing here deploys, publishes or uses a secret.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Format, lint, types, rule tests and builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tour/package-lock.json
+            ethereum/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-fund --no-audit
+      - run: pip install -r requirements-dev.txt
+      - name: Format, lint and types
+        run: npm run lint
+      - name: Rule tests, and the built demo matches its sources
+        run: node --test
+      - name: Valo-Tour.js matches its sources
+        run: |
+          npm ci --prefix tour --no-fund --no-audit
+          node tour/build.mjs
+          git diff --exit-code -- Valo-Tour.js tour/THIRD-PARTY.txt
+      - name: The Ethereum lab matches its sources and passes its own checks
+        working-directory: ethereum
+        run: |
+          npm ci --no-fund --no-audit
+          node build.mjs
+          node run.mjs
+          git diff --exit-code -- .
+
+  browser:
+    name: Browser checks in Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-fund --no-audit
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Every browser suite
+        run: python browser/run.py
+        env:
+          VALO_LOGS: logs
+      - name: The Ethereum lab page
+        run: python ethereum/test_browser.py
+      - name: Keep each suite's output
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: browser-logs
+          path: logs
+          if-no-files-found: ignore
+
+  engines:
+    name: Core journey in ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit, firefox]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Core journey
+        run: python browser/test_engines.py
+        env:
+          VALO_ENGINE: ${{ matrix.engine }}

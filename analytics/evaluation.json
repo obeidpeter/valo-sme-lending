@@ -1,0 +1,288 @@
+{
+  "warning": "Invented memos only. No field performance, credit risk or time saving is measured.",
+  "protocol": [
+    "The classifier and its training memos were frozen first.",
+    "Keyword rules were picked by hand from the same 40 training memos, then frozen.",
+    "The 60 holdout memos were written after that, 15 for each class.",
+    "Each method was scored once. Nothing was tuned afterwards.",
+    "The files were added to the project together, so this order rests on the author\u2019s word."
+  ],
+  "limits": [
+    "One author wrote the rules, the memos and the labels. No second person checked the labels.",
+    "Fifteen memos in each class is too few to rank the methods with confidence.",
+    "The memos imitate bank wording. They do not come from any bank or customer."
+  ],
+  "holdout_count": 60,
+  "genuine_sales": 15,
+  "genuine_sale_kobo": 244765000,
+  "other_kobo": 858690000,
+  "keywords": [
+    {
+      "class": "reversal",
+      "words": [
+        "reversal",
+        "reversed",
+        "refund",
+        "returned",
+        "chargeback"
+      ]
+    },
+    {
+      "class": "financing",
+      "words": [
+        "loan",
+        "facility",
+        "overdraft",
+        "advance",
+        "lender",
+        "drawdown",
+        "debt",
+        "finance",
+        "disbursement"
+      ]
+    },
+    {
+      "class": "internal",
+      "words": [
+        "own",
+        "director",
+        "proprietor",
+        "owner",
+        "internal",
+        "sweep",
+        "float"
+      ]
+    },
+    {
+      "class": "sale",
+      "words": [
+        "pos",
+        "customer",
+        "invoice",
+        "sales",
+        "sale",
+        "goods",
+        "order",
+        "merchant",
+        "wholesale"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "id": "classifier",
+      "name": "Word classifier that may abstain",
+      "correct": 11,
+      "incorrect": 12,
+      "abstained": 37,
+      "suggested_sales": 12,
+      "false_sales": 9,
+      "false_sale_kobo": 126210000,
+      "missed_sales": 12,
+      "missed_sale_kobo": 224265000,
+      "mislabelled_sales": 1,
+      "mislabelled_sale_kobo": 9600000,
+      "reviewer_decisions": 49,
+      "by_class": {
+        "sale": {
+          "correct": 3,
+          "incorrect": 1,
+          "abstained": 11
+        },
+        "internal": {
+          "correct": 2,
+          "incorrect": 3,
+          "abstained": 10
+        },
+        "financing": {
+          "correct": 5,
+          "incorrect": 4,
+          "abstained": 6
+        },
+        "reversal": {
+          "correct": 1,
+          "incorrect": 4,
+          "abstained": 10
+        }
+      }
+    },
+    {
+      "id": "rules",
+      "name": "Simple keyword rules",
+      "correct": 14,
+      "incorrect": 11,
+      "abstained": 35,
+      "suggested_sales": 11,
+      "false_sales": 8,
+      "false_sale_kobo": 108810000,
+      "missed_sales": 12,
+      "missed_sale_kobo": 226865000,
+      "mislabelled_sales": 2,
+      "mislabelled_sale_kobo": 13350000,
+      "reviewer_decisions": 46,
+      "by_class": {
+        "sale": {
+          "correct": 3,
+          "incorrect": 2,
+          "abstained": 10
+        },
+        "internal": {
+          "correct": 5,
+          "incorrect": 3,
+          "abstained": 7
+        },
+        "financing": {
+          "correct": 4,
+          "incorrect": 2,
+          "abstained": 9
+        },
+        "reversal": {
+          "correct": 2,
+          "incorrect": 4,
+          "abstained": 9
+        }
+      }
+    },
+    {
+      "id": "everything",
+      "name": "Count every credit as sales",
+      "correct": 15,
+      "incorrect": 45,
+      "abstained": 0,
+      "suggested_sales": 60,
+      "false_sales": 45,
+      "false_sale_kobo": 858690000,
+      "missed_sales": 0,
+      "missed_sale_kobo": 0,
+      "mislabelled_sales": 0,
+      "mislabelled_sale_kobo": 0,
+      "reviewer_decisions": 0,
+      "by_class": {
+        "sale": {
+          "correct": 15,
+          "incorrect": 0,
+          "abstained": 0
+        },
+        "internal": {
+          "correct": 0,
+          "incorrect": 15,
+          "abstained": 0
+        },
+        "financing": {
+          "correct": 0,
+          "incorrect": 15,
+          "abstained": 0
+        },
+        "reversal": {
+          "correct": 0,
+          "incorrect": 15,
+          "abstained": 0
+        }
+      }
+    }
+  ],
+  "false_sales": [
+    {
+      "ref": "N05",
+      "memo": "Merchant settlement against tomorrow sales repay daily",
+      "kobo": 13500000,
+      "actual": "financing",
+      "methods": [
+        "classifier",
+        "rules"
+      ]
+    },
+    {
+      "ref": "N06",
+      "memo": "POS SETTLEMENT REPROCESSED DUPLICATE",
+      "kobo": 11200000,
+      "actual": "reversal",
+      "methods": [
+        "classifier",
+        "rules"
+      ]
+    },
+    {
+      "ref": "N13",
+      "memo": "Money for goods to be paid back with interest",
+      "kobo": 22000000,
+      "actual": "financing",
+      "methods": [
+        "classifier",
+        "rules"
+      ]
+    },
+    {
+      "ref": "N14",
+      "memo": "MERCHANT STLMT ADJUSTMENT CR",
+      "kobo": 7360000,
+      "actual": "reversal",
+      "methods": [
+        "classifier",
+        "rules"
+      ]
+    },
+    {
+      "ref": "N27",
+      "memo": "RVSL POS DR 0417",
+      "kobo": 1850000,
+      "actual": "reversal",
+      "methods": [
+        "classifier",
+        "rules"
+      ]
+    },
+    {
+      "ref": "N35",
+      "memo": "TRF INVOICE COLLECTIONS ACCT TO MAIN",
+      "kobo": 26800000,
+      "actual": "internal",
+      "methods": [
+        "classifier",
+        "rules"
+      ]
+    },
+    {
+      "ref": "N39",
+      "memo": "Moving sales money from POS wallet to main acct",
+      "kobo": 21200000,
+      "actual": "internal",
+      "methods": [
+        "classifier",
+        "rules"
+      ]
+    },
+    {
+      "ref": "N43",
+      "memo": "POS merchant cash advance daily deduction",
+      "kobo": 16500000,
+      "actual": "financing",
+      "methods": [
+        "classifier"
+      ]
+    },
+    {
+      "ref": "N46",
+      "memo": "Your customer payment returned wrong acct",
+      "kobo": 5800000,
+      "actual": "reversal",
+      "methods": [
+        "classifier"
+      ]
+    },
+    {
+      "ref": "N50",
+      "memo": "Duplicate sale entry corrected",
+      "kobo": 4900000,
+      "actual": "reversal",
+      "methods": [
+        "rules"
+      ]
+    }
+  ],
+  "sha256": {
+    "train.csv": "0a4485083da99db68e84a15138e8e070bae556113cc66167fb770cf100c7385f",
+    "triage.py": "408cc3f8a550242a9b78702bf0d430a4b3cabe9e0f483c8e2cd19ebccdfc46e4",
+    "holdout2.csv": "b0f07a6fd9b064ae5374fae76ae4a6aee0610f701c620463c78eb767dc496b2d"
+  }
+}

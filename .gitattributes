@@ -1,0 +1,6 @@
+# Text files are checked out with Unix line ends on every system. The built demo, its stamp and the layout check
+# all depend on the bytes of the sources, and Git for Windows would otherwise change them.
+* text=auto eol=lf
+# Kept byte for byte: the Windows starter has the line ends Windows expects, and the font notice is quoted as received.
+*.cmd -text
+assets/FONTS.txt -text

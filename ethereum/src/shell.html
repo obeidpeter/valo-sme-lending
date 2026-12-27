@@ -13,7 +13,7 @@
 body,h1,h2,h3,p,ul,ol,dl,dt,dd{margin:0}
 body{font-size:15px;font-variant-numeric:tabular-nums}
 body,button,select{line-height:1.5}
-button,select{font:inherit;font-weight:630;cursor:pointer;border:1px solid var(--line);background:white;color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px}
+button,select{font:inherit;font-weight:630;cursor:pointer;border:1px solid #72887a;background:white;color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px}
 button:hover,select:hover{background:#f5fde9}
 button[disabled]{opacity:.65;cursor:wait}
 :focus-visible{outline:3px solid #b57307;outline-offset:2px}
@@ -22,20 +22,19 @@ header{background:#fff;border-bottom:1px solid var(--line)}
 header .shell,nav,.row,.tabs,.titleLine,.status,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header .shell,.titleLine,footer{justify-content:space-between}
 header .shell{padding:17px 0}
-.brand{font-size:29px;line-height:1;font-weight:800;letter-spacing:-1.4px}
-.brand span{color:#168872}
+.brand svg{display:block}.brand .v1,.brand .vw{fill:#0a4038}.brand .v2{fill:#45aa7a}.brand .v3{fill:#9ee18c}
 .identity{font-size:15px;font-weight:550;display:flex;align-items:center;gap:16px}
 .identity>span{padding-left:16px;border-left:1px solid #cee0d4}
 .status,.tag{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:650;border-radius:20px;background:#e6f2e8;color:#1b5a43;padding:6px 11px}
 .status::before,.dot{content:'';width:7px;height:7px;border-radius:50%;background:#369160}
 .hero{background:var(--ink);color:white;border-radius:20px;margin-top:26px;display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:24px;padding:34px 38px}
 .hero p{color:#d8e8e4;max-width:55ch;line-height:1.58}
-.eyebrow{text-transform:uppercase;font-size:11px;letter-spacing:1.55px;font-weight:700;color:#bce4a8}
+.eyebrow{text-transform:uppercase;font-size:14px;letter-spacing:.8px;font-weight:700;color:#bce4a8}
 h1{font-size:clamp(31px,3.2vw,44px);letter-spacing:-1.5px;font-weight:650;line-height:1.15;margin:10px 0 12px}
 .hero nav{margin-top:23px}
 #rerun{display:flex;align-items:center;gap:8px;background:var(--light);border-color:var(--light)}
 #rerun:hover{background:#f1ffdf}
-#save{border-color:#62847f;background:none;color:#fff}
+#save{border-color:#8fb5a7;background:none;color:#fff}
 #save:hover{background:#34665e}
 .hero figure{margin:0;background:#07362f;border-radius:15px;border:1px solid #31605a;padding:20px 22px}
 figure figcaption{color:#d1e1da;font-size:13px}
@@ -55,7 +54,7 @@ h2{letter-spacing:-.55px;font-size:22px;font-weight:650}
 h3{font-size:16px;font-weight:650}
 .tabs{gap:5px;background:#e3eae4;padding:4px;border-radius:13px}
 .tabs button{background:none;border:0;padding:9px 16px;min-height:38px;color:#415c55;font-size:14px}
-.tabs button[aria-pressed=true]{background:#fff;color:#103f39;box-shadow:0 1px 4px #103f391a}
+.tabs button[aria-pressed=true]{background:#103f39;color:#fff;box-shadow:0 1px 4px #103f391a}
 #view,details.panel{margin:14px 0 19px;border-radius:16px;background:#fff;border:1px solid var(--line);overflow:hidden}
 #view>p{padding:21px}
 .cols{display:grid;grid-template-columns:1.15fr 1fr 1.15fr 1fr 1fr 23px;gap:14px;align-items:center;padding:15px 24px}
@@ -92,19 +91,20 @@ code{font:13px/1.6 'SFMono-Regular',Consolas,monospace;overflow-wrap:anywhere;wo
 footer{border-top:1px solid var(--line);margin:22px 0 28px;padding-top:17px}
 footer small{font-size:12px}
 .warning{color:#8a3700;font-weight:620}
-@media (max-width:920px) {.cols,.blocks{gap:9px;padding:11px 14px;font-size:14px}.stat{padding:0 16px}.hero{padding:26px;gap:16px;grid-template-columns:1fr 1fr}.hero figure{padding:18px}.blocks .tx{display:none}.blocks{grid-template-columns:42px 1fr 1fr 1fr 1fr 22px}}
-@media (max-width:750px) {.identity{gap:10px;flex-wrap:wrap}.brand{font-size:26px}.identity>span{padding-left:10px;font-size:14px}.status{font-size:11px}.hero{grid-template-columns:1fr;padding:23px 20px;margin-top:16px;gap:20px}.hero figure{padding:15px}#result{font-size:22px;margin-bottom:14px}.stats{grid-template-columns:1fr 1fr;gap:16px 0;margin:12px 0 19px;padding:16px 0}.stat:nth-child(2){border:0}.stat dt{font-size:12px}.stat dd{font-size:22px}.stat{padding:0 13px}.hero p{font-size:14px}.hero nav{gap:7px;margin-top:17px}button{padding:10px 12px;font-size:14px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:3px}.tabs button{padding:9px 4px;font-size:13px}.cols,.blocks{grid-template-columns:1fr 1fr 24px;gap:6px;font-size:14px;padding:15px}.cols b,.blocks b{font-size:15px}.cols .date,.blocks .tag{grid-column:2;grid-row:2}.cols .tag,.blocks .gas{grid-row:2;grid-column:1}.blocks .gas:after{content:' gas'}.cols .tx,.blocks .role,.labels{display:none}summary .swap{grid-column:3;grid-row:1/3;text-align:center}.more{padding:15px}.more dl{grid-template-columns:1fr;gap:1px}.more dd{margin-bottom:8px}.checks,.info{grid-template-columns:1fr}.checks{padding:14px}.filters{padding:14px}.panel>summary{padding:13px 16px}.panel>summary b{max-width:87%}footer{margin-top:8px}.hero nav button{flex:1;justify-content:center}}
+@media (max-width:920px) {.cols,.blocks{gap:9px;padding:11px 14px;font-size:14px}.stat{padding:0 16px}.hero{padding:26px;gap:16px;grid-template-columns:1fr 1fr}.hero figure{padding:18px}.blocks .tx,.labels.blocks span:nth-child(5){display:none}.blocks{grid-template-columns:42px 1fr 1fr 1fr 1fr 22px}}
+@media (max-width:750px) {.identity{gap:10px;flex-wrap:wrap}.identity>span{padding-left:10px;font-size:14px}.status{font-size:11px}.hero{grid-template-columns:1fr;padding:23px 20px;margin-top:16px;gap:20px}.hero figure{padding:15px}#result{font-size:22px;margin-bottom:14px}.stats{grid-template-columns:1fr 1fr;gap:16px 0;margin:12px 0 19px;padding:16px 0}.stat:nth-child(2){border:0}.stat dt{font-size:12px}.stat dd{font-size:22px;overflow-wrap:anywhere}.stat{min-width:0;padding:0 13px}.hero p{font-size:14px}.hero nav{gap:7px;margin-top:17px}button{padding:10px 12px;font-size:14px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:3px}.tabs button{padding:9px 4px;font-size:13px}.cols,.blocks{grid-template-columns:1fr 1fr 24px;gap:6px;font-size:14px;padding:15px}.cols b,.blocks b{font-size:15px}.cols .date,.blocks .tag{grid-column:2;grid-row:2}.cols .tag,.blocks .gas{grid-row:2;grid-column:1}.blocks .gas:after{content:' gas'}.cols .tx,.blocks .role,.labels{display:none}summary .swap{grid-column:3;grid-row:1/3;text-align:center}.more{padding:15px}.more dl{grid-template-columns:1fr;gap:1px}.more dd{margin-bottom:8px}.checks,.info{grid-template-columns:1fr}.checks{padding:14px}.filters{padding:14px}.panel>summary{padding:13px 16px}.panel>summary b{max-width:87%}footer{margin-top:8px}.hero nav button{flex:1;justify-content:center}}
+@media (max-width:340px){.stat dd{font-size:20px}}
 </style>
 </head>
 <body>
 <header><div class="shell">
-<div class="identity"><div class="brand">Valo<span>.</span></div><span>Ethereum lab</span></div>
+<div class="identity"><div class="brand"><svg viewBox="0 0 122 34" width="122" height="34" role="img" aria-label="Valo"><path class="v1" d="M0 3h9l13 27h-9Z"/><path class="v2" d="M25 3h10L22 30h-9Z"/><path class="v3" d="m13 30 4.55-9.48L22 30Z"/><path class="vw" transform="translate(42 5) scale(.0365)" d="M274 700 17 0H146L347 577L551 0H678L420 700ZM890 712Q828 712 787 691Q746 670 726 635Q706 600 706 559Q706 511 730 476Q755 441 803 422Q851 402 921 402H1048Q1048 362 1037 336Q1026 309 1003 296Q980 283 944 283Q903 283 874 302Q845 320 838 358H720Q726 304 756 266Q786 227 836 206Q885 184 944 184Q1015 184 1065 208Q1115 233 1142 278Q1168 324 1168 388V700H1066L1054 619Q1044 639 1028 656Q1013 673 993 686Q973 698 948 705Q922 712 890 712ZM917 617Q946 617 968 606Q991 596 1008 576Q1024 557 1033 533Q1042 509 1045 482V480H934Q899 480 876 488Q853 497 843 513Q833 529 833 550Q833 571 843 586Q853 601 872 609Q891 617 917 617ZM1288 700V-20H1408V700ZM1769 712Q1697 712 1640 678Q1582 645 1550 586Q1517 526 1517 449Q1517 370 1550 310Q1583 251 1640 218Q1698 184 1770 184Q1842 184 1900 218Q1957 251 1990 310Q2022 369 2022 448Q2022 527 1989 586Q1956 645 1898 678Q1841 712 1769 712ZM1769 609Q1805 609 1834 591Q1864 573 1882 537Q1900 501 1900 448Q1900 395 1882 360Q1865 324 1836 306Q1806 288 1770 288Q1735 288 1705 306Q1675 324 1657 360Q1639 395 1639 448Q1639 501 1657 537Q1675 573 1704 591Q1734 609 1769 609Z"/></svg></div><span>Ethereum lab</span></div>
 <div class="status">Offline sandbox</div>
 </div></header>
 <main class="shell">
 <section class="hero" aria-labelledby="headline">
-<div><div class="eyebrow">Inventory finance &nbsp; / &nbsp; Abuja</div>
-<h1 id="headline">Trace a ₦2 million loan</h1>
+<div><div class="eyebrow">Cedar example &nbsp; / &nbsp; Not your order</div>
+<h1 id="headline">Trace a fictional ₦2 million loan</h1>
 <p>A lender and a reconciler confirm four records on a local Ethereum chain. Explore the entries and see what happens when a payment changes by one kobo.</p>
 <nav aria-label="Simulation actions">
 <button id="rerun" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6v6h-6M20 12a8 8 0 1 0-2 5"/></svg>Run again</button>
@@ -126,7 +126,7 @@ footer small{font-size:12px}
 <div class="stat"><dt>Lender margin¹</dt><dd>₦150,000</dd></div>
 </dl>
 <div class="titleLine">
-<h2 id="viewTitle">Loan receipts</h2>
+<h2 id="viewTitle">Cedar example receipts</h2>
 <div class="tabs" role="group" aria-label="Evidence view">
 <button data-view="receipts" aria-pressed="true">Receipts</button>
 <button data-view="checks" aria-pressed="false">Checks</button>
@@ -135,8 +135,8 @@ footer small{font-size:12px}
 </div>
 <section aria-labelledby="viewTitle" id="view"><p>Running the contract in your browser…</p></section>
 <section class="info">
-<div><h3>What the contract records</h3><p>Each receipt has a digital fingerprint. The lender submits it and a second account confirms it. The chain stores these fingerprints, account addresses and events. The amounts shown here come from the local Valo ledger.</p></div>
-<div><h3>What still needs checking</h3><p>Two accounts in this simulation share one device. A bank or payment partner would still need to verify that money moved. Both parties could agree on an incorrect entry. This lab cannot verify ownership or recover a loan.</p></div>
+<div><h3>What the contract records</h3><p>Each receipt has a digital fingerprint. The lender submits it and a second account confirms it. The chain stores these fingerprints, account addresses and events. The amounts come from a separate fictional Cedar loan. They do not follow any order in the demo.</p></div>
+<div><h3>What still needs checking</h3><p>Two accounts in this simulation share one device. The match cannot show that the invoice is genuine, the goods arrived or money moved. A bank or payment partner would still need to verify the payment. Both parties could agree on an incorrect entry. This lab cannot verify ownership or recover a loan.</p></div>
 </section>
 <details class="panel">
 <summary class="titleLine"><b>Technical details and assumptions</b><span class="swap" aria-hidden="true"></span></summary>

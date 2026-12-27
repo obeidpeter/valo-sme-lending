@@ -4,10 +4,25 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test.mjs",
-    "build": "node bundle.mjs"
+    "build": "node bundle.mjs",
+    "test": "node --test",
+    "test:browser": "python3 browser/run.py",
+    "format": "prettier --write . && ruff format .",
+    "lint": "prettier --check . && eslint . && tsc -p . && ruff format --check . && ruff check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "axe-core": "4.10.3",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
   }
 }

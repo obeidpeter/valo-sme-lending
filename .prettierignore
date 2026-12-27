@@ -1,0 +1,19 @@
+# Built files
+Valo-Demo.html
+Valo-Evidence.js
+Valo-Tour.js
+ethereum/Valo-Ethereum-Lab.html
+ethereum/run.mjs
+# Saved results and data
+analytics/*.json
+ethereum/evidence.json
+ethereum/src/artifact.json
+tour/src/charts.json
+qa/
+assets/
+package-lock.json
+ethereum/package-lock.json
+tour/package-lock.json
+# Pages and documents keep their own layout
+*.html
+*.md

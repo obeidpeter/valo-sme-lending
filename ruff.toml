@@ -1,0 +1,17 @@
+# Settings for the browser checks and the analytics scripts. Run with: ruff format . && ruff check .
+line-length = 100
+target-version = "py310"
+# analytics/ is saved evidence. evaluate.py records a fingerprint of each file beside the results,
+# so those two scripts stay exactly as they were when the comparison was made.
+extend-exclude = ["node_modules", "qa", "analytics"]
+
+[lint]
+# Mistakes, unused names, import order, likely bugs, dated syntax and needless code.
+select = ["E", "F", "W605", "I", "B", "UP", "SIM", "C4"]
+# The formatter sets the line length. A long sentence in a check's name stays on one line.
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+# A helper written inside a loop is called in that same pass, with the page that pass opened.
+"browser/test_*.py" = ["B023"]
+"ethereum/test_browser.py" = ["B023"]

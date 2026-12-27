@@ -1,0 +1,202 @@
+/* Business owner screens. Two-column rows wait for a wide window, because their tables need the room. */
+.own-two,
+.own-even,
+.own-shops {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.own-two > .stack {
+  gap: var(--gap);
+}
+.own-shops {
+  gap: 12px;
+}
+@media (min-width: 1200px) {
+  .own-two {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .own-even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 40px;
+  }
+}
+/* The answer comes before the quotes. Its link sits apart from the sentence above it. */
+.own-answer > .small {
+  margin: 14px 0 0;
+}
+/* Both quotes in two columns. Each figure's name spans the row above its two values, so the table fits
+   the narrowest phone. Wide windows show the two quote cards side by side instead. */
+.own-side {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  border-collapse: collapse;
+}
+.own-side caption {
+  display: block;
+  padding-bottom: 10px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--pine);
+}
+.own-side :is(thead, tbody) {
+  display: block;
+}
+.own-side tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.own-side thead tr {
+  padding: 0 0 8px;
+}
+.own-side tbody tr:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.own-side :is(th, td) {
+  padding: 0;
+  text-align: left;
+}
+.own-side th {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.own-side th[scope='row'] {
+  grid-column: 1 / -1;
+  font-weight: 400;
+}
+.own-side td {
+  font-weight: 600;
+  color: var(--pine);
+  font-variant-numeric: tabular-nums;
+}
+.own-side small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--soft);
+}
+@media (min-width: 900px) {
+  .own-side {
+    display: none;
+  }
+}
+.own-row .facts {
+  gap: 20px 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+.own-quotes > .card {
+  display: flex;
+  flex-direction: column;
+}
+.own-quotes .between {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.own-quotes p {
+  overflow-wrap: anywhere;
+}
+.own-quotes .card > p:nth-last-child(2) {
+  margin-bottom: auto;
+}
+.own-due .tag,
+.own-quotes .tag,
+.own-sums dd {
+  white-space: nowrap;
+}
+.own-why td::before {
+  overflow-wrap: normal;
+}
+.own-two legend {
+  padding: 0;
+}
+.entry:has(.lender) {
+  align-items: center;
+}
+.own-due .table :is(td, th) {
+  vertical-align: middle;
+}
+.own-due td:last-child {
+  white-space: normal;
+  align-items: center;
+}
+.own-due td:empty {
+  display: none;
+}
+@media (max-width: 639px) {
+  #own-split caption {
+    display: block;
+  }
+}
+@media (min-width: 640px) and (max-width: 720px) {
+  .own-due .table {
+    font-size: 15px;
+  }
+  .own-due .table :is(td, thead th:not(:first-child)) {
+    padding-left: 8px;
+  }
+}
+.own-total {
+  display: flex;
+  gap: 12px;
+  color: var(--loss);
+}
+.own-total .ico {
+  margin-top: 0.2em;
+}
+#own-verdict .notice.good {
+  background: #fff;
+}
+#own-out1,
+#own-left {
+  margin-top: 12px;
+}
+#own-rows:not([hidden]) {
+  display: grid;
+  font-weight: 400;
+}
+#own-receipt {
+  gap: 20px;
+}
+#own-receipt[hidden] {
+  display: none;
+}
+.own-log {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.own-log span {
+  display: inline-block;
+  min-width: 7.5em;
+  color: var(--soft);
+}
+#f-file {
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 14px;
+}
+#f-file::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--pine);
+  font: 600 15px var(--sans);
+}
+@media (min-width: 1200px) and (max-width: 1300px) {
+  .own-even .table .num {
+    white-space: normal;
+  }
+}

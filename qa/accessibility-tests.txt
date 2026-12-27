@@ -1,20 +1,584 @@
-Chromium 159.0.8154.112
-390 home {'passes': 20, 'manual': 1, 'violations': []}
-390 loan {'passes': 16, 'manual': 0, 'violations': []}
-390 help {'passes': 18, 'manual': 1, 'violations': []}
-390 cash {'passes': 23, 'manual': 1, 'violations': []}
-390 role controls {'passes': 15, 'manual': 1, 'violations': []}
-390 cedar {'passes': 20, 'manual': 0, 'violations': []}
-390 ops {'passes': 20, 'manual': 1, 'violations': []}
-390 fund {'passes': 17, 'manual': 1, 'violations': []}
-1440 home {'passes': 20, 'manual': 1, 'violations': []}
-1440 loan {'passes': 16, 'manual': 0, 'violations': []}
-1440 help {'passes': 18, 'manual': 1, 'violations': []}
-1440 cash {'passes': 22, 'manual': 1, 'violations': []}
-1440 role controls {'passes': 15, 'manual': 1, 'violations': []}
-1440 cedar {'passes': 20, 'manual': 0, 'violations': []}
-1440 ops {'passes': 19, 'manual': 0, 'violations': []}
-1440 fund {'passes': 17, 'manual': 1, 'violations': []}
-16 axe-core views surveyed. 0 views with automated violations.
-Simulated 500 kbps down, 200 kbps up, 150ms latency, 390px. Cold sign-in visible in 1.75 seconds.
-Sign-in submission to visible loan offers 0.33 seconds.
+Chromium 159.0.8154.112, headless, desktop software rendering. No phone, screen reader or other browser was used.
+axe-core 4.10.3 with the WCAG 2.2 A and AA rules, plus contrast, target, text size, heading, reflow and focus checks.
+
+PASS V10 no word or amount is split, and nothing spills, from 320 to 1440 px
+PASS V10 the longest text and largest figures split and spill nothing
+PASS V10 the labels of the largest monthly bars stay apart at 320 px
+PASS V10 Close stays 44 px wide beside a long title at 320 px
+PASS V10 the first column lines up with its heading
+PASS V10 the lab shows whole amounts at 320 px
+PASS V10 axe home 1440
+PASS V10 control contrast home 1440
+PASS V10 target height home 1440
+PASS V10 text size home 1440
+PASS V10 headings home 1440
+PASS V10 reflow home 1440
+PASS V10 axe #/login 1440
+PASS V10 control contrast #/login 1440
+PASS V10 target height #/login 1440
+PASS V10 text size #/login 1440
+PASS V10 headings #/login 1440
+PASS V10 reflow #/login 1440
+PASS V10 axe #/register 1440
+PASS V10 control contrast #/register 1440
+PASS V10 target height #/register 1440
+PASS V10 text size #/register 1440
+PASS V10 headings #/register 1440
+PASS V10 reflow #/register 1440
+PASS V10 axe #/code 1440
+PASS V10 control contrast #/code 1440
+PASS V10 target height #/code 1440
+PASS V10 text size #/code 1440
+PASS V10 headings #/code 1440
+PASS V10 reflow #/code 1440
+PASS V10 axe #/clear 1440
+PASS V10 control contrast #/clear 1440
+PASS V10 target height #/clear 1440
+PASS V10 text size #/clear 1440
+PASS V10 headings #/clear 1440
+PASS V10 reflow #/clear 1440
+PASS V10 axe #/limits 1440
+PASS V10 control contrast #/limits 1440
+PASS V10 target height #/limits 1440
+PASS V10 text size #/limits 1440
+PASS V10 headings #/limits 1440
+PASS V10 reflow #/limits 1440
+PASS V10 axe #/data 1440
+PASS V10 control contrast #/data 1440
+PASS V10 target height #/data 1440
+PASS V10 text size #/data 1440
+PASS V10 headings #/data 1440
+PASS V10 reflow #/data 1440
+PASS V10 axe #/accessibility 1440
+PASS V10 control contrast #/accessibility 1440
+PASS V10 target height #/accessibility 1440
+PASS V10 text size #/accessibility 1440
+PASS V10 headings #/accessibility 1440
+PASS V10 reflow #/accessibility 1440
+PASS V10 axe #/tour 1440
+PASS V10 control contrast #/tour 1440
+PASS V10 target height #/tour 1440
+PASS V10 text size #/tour 1440
+PASS V10 headings #/tour 1440
+PASS V10 reflow #/tour 1440
+PASS V10 axe #/tour/text 1440
+PASS V10 control contrast #/tour/text 1440
+PASS V10 target height #/tour/text 1440
+PASS V10 text size #/tour/text 1440
+PASS V10 headings #/tour/text 1440
+PASS V10 reflow #/tour/text 1440
+PASS V10 axe #/library/lab 1440
+PASS V10 control contrast #/library/lab 1440
+PASS V10 target height #/library/lab 1440
+PASS V10 text size #/library/lab 1440
+PASS V10 headings #/library/lab 1440
+PASS V10 reflow #/library/lab 1440
+PASS V10 axe #/library/triage 1440
+PASS V10 control contrast #/library/triage 1440
+PASS V10 target height #/library/triage 1440
+PASS V10 text size #/library/triage 1440
+PASS V10 headings #/library/triage 1440
+PASS V10 reflow #/library/triage 1440
+PASS V10 axe #/library/facilities 1440
+PASS V10 control contrast #/library/facilities 1440
+PASS V10 target height #/library/facilities 1440
+PASS V10 text size #/library/facilities 1440
+PASS V10 headings #/library/facilities 1440
+PASS V10 reflow #/library/facilities 1440
+PASS V10 axe #/library/routes 1440
+PASS V10 control contrast #/library/routes 1440
+PASS V10 target height #/library/routes 1440
+PASS V10 text size #/library/routes 1440
+PASS V10 headings #/library/routes 1440
+PASS V10 reflow #/library/routes 1440
+PASS V10 axe #/library/decisions 1440
+PASS V10 control contrast #/library/decisions 1440
+PASS V10 target height #/library/decisions 1440
+PASS V10 text size #/library/decisions 1440
+PASS V10 headings #/library/decisions 1440
+PASS V10 reflow #/library/decisions 1440
+PASS V10 axe sme.order offers 1440
+PASS V10 control contrast sme.order offers 1440
+PASS V10 target height sme.order offers 1440
+PASS V10 text size sme.order offers 1440
+PASS V10 headings sme.order offers 1440
+PASS V10 reflow sme.order offers 1440
+PASS V10 axe sme.loan offers 1440
+PASS V10 control contrast sme.loan offers 1440
+PASS V10 target height sme.loan offers 1440
+PASS V10 text size sme.loan offers 1440
+PASS V10 headings sme.loan offers 1440
+PASS V10 reflow sme.loan offers 1440
+PASS V10 axe sme.cash offers 1440
+PASS V10 control contrast sme.cash offers 1440
+PASS V10 target height sme.cash offers 1440
+PASS V10 text size sme.cash offers 1440
+PASS V10 headings sme.cash offers 1440
+PASS V10 reflow sme.cash offers 1440
+PASS V10 axe sme.support offers 1440
+PASS V10 control contrast sme.support offers 1440
+PASS V10 target height sme.support offers 1440
+PASS V10 text size sme.support offers 1440
+PASS V10 headings sme.support offers 1440
+PASS V10 reflow sme.support offers 1440
+PASS V10 axe sme.apply draft 1440
+PASS V10 control contrast sme.apply draft 1440
+PASS V10 target height sme.apply draft 1440
+PASS V10 text size sme.apply draft 1440
+PASS V10 headings sme.apply draft 1440
+PASS V10 reflow sme.apply draft 1440
+PASS V10 axe sme.profile draft 1440
+PASS V10 control contrast sme.profile draft 1440
+PASS V10 target height sme.profile draft 1440
+PASS V10 text size sme.profile draft 1440
+PASS V10 headings sme.profile draft 1440
+PASS V10 reflow sme.profile draft 1440
+PASS V10 axe sme.order late 1440
+PASS V10 control contrast sme.order late 1440
+PASS V10 target height sme.order late 1440
+PASS V10 text size sme.order late 1440
+PASS V10 headings sme.order late 1440
+PASS V10 reflow sme.order late 1440
+PASS V10 axe sme.payments late 1440
+PASS V10 control contrast sme.payments late 1440
+PASS V10 target height sme.payments late 1440
+PASS V10 text size sme.payments late 1440
+PASS V10 headings sme.payments late 1440
+PASS V10 reflow sme.payments late 1440
+PASS V10 axe sme.loan late 1440
+PASS V10 control contrast sme.loan late 1440
+PASS V10 target height sme.loan late 1440
+PASS V10 text size sme.loan late 1440
+PASS V10 headings sme.loan late 1440
+PASS V10 reflow sme.loan late 1440
+PASS V10 axe sme.payments settled 1440
+PASS V10 control contrast sme.payments settled 1440
+PASS V10 target height sme.payments settled 1440
+PASS V10 text size sme.payments settled 1440
+PASS V10 headings sme.payments settled 1440
+PASS V10 reflow sme.payments settled 1440
+PASS V10 axe sme demo controls 1440
+PASS V10 control contrast sme demo controls 1440
+PASS V10 target height sme demo controls 1440
+PASS V10 text size sme demo controls 1440
+PASS V10 headings sme demo controls 1440
+PASS V10 reflow sme demo controls 1440
+PASS V10 axe cedar.queue review 1440
+PASS V10 control contrast cedar.queue review 1440
+PASS V10 target height cedar.queue review 1440
+PASS V10 text size cedar.queue review 1440
+PASS V10 headings cedar.queue review 1440
+PASS V10 reflow cedar.queue review 1440
+PASS V10 axe cedar.evidence review 1440
+PASS V10 control contrast cedar.evidence review 1440
+PASS V10 target height cedar.evidence review 1440
+PASS V10 text size cedar.evidence review 1440
+PASS V10 headings cedar.evidence review 1440
+PASS V10 reflow cedar.evidence review 1440
+PASS V10 axe cedar.offers review 1440
+PASS V10 control contrast cedar.offers review 1440
+PASS V10 target height cedar.offers review 1440
+PASS V10 text size cedar.offers review 1440
+PASS V10 headings cedar.offers review 1440
+PASS V10 reflow cedar.offers review 1440
+PASS V10 axe cedar.releases accepted 1440
+PASS V10 control contrast cedar.releases accepted 1440
+PASS V10 target height cedar.releases accepted 1440
+PASS V10 text size cedar.releases accepted 1440
+PASS V10 headings cedar.releases accepted 1440
+PASS V10 reflow cedar.releases accepted 1440
+PASS V10 axe cedar.collections late 1440
+PASS V10 control contrast cedar.collections late 1440
+PASS V10 target height cedar.collections late 1440
+PASS V10 text size cedar.collections late 1440
+PASS V10 headings cedar.collections late 1440
+PASS V10 reflow cedar.collections late 1440
+PASS V10 axe cedar demo controls 1440
+PASS V10 control contrast cedar demo controls 1440
+PASS V10 target height cedar demo controls 1440
+PASS V10 text size cedar demo controls 1440
+PASS V10 headings cedar demo controls 1440
+PASS V10 reflow cedar demo controls 1440
+PASS V10 axe fund.capital late 1440
+PASS V10 control contrast fund.capital late 1440
+PASS V10 target height fund.capital late 1440
+PASS V10 text size fund.capital late 1440
+PASS V10 headings fund.capital late 1440
+PASS V10 reflow fund.capital late 1440
+PASS V10 axe fund.exposure late 1440
+PASS V10 control contrast fund.exposure late 1440
+PASS V10 target height fund.exposure late 1440
+PASS V10 text size fund.exposure late 1440
+PASS V10 headings fund.exposure late 1440
+PASS V10 reflow fund.exposure late 1440
+PASS V10 axe fund.receipts late 1440
+PASS V10 control contrast fund.receipts late 1440
+PASS V10 target height fund.receipts late 1440
+PASS V10 text size fund.receipts late 1440
+PASS V10 headings fund.receipts late 1440
+PASS V10 reflow fund.receipts late 1440
+PASS V10 axe fund.losses late 1440
+PASS V10 control contrast fund.losses late 1440
+PASS V10 target height fund.losses late 1440
+PASS V10 text size fund.losses late 1440
+PASS V10 headings fund.losses late 1440
+PASS V10 reflow fund.losses late 1440
+PASS V10 axe fund.evidence late 1440
+PASS V10 control contrast fund.evidence late 1440
+PASS V10 target height fund.evidence late 1440
+PASS V10 text size fund.evidence late 1440
+PASS V10 headings fund.evidence late 1440
+PASS V10 reflow fund.evidence late 1440
+PASS V10 axe fund demo controls 1440
+PASS V10 control contrast fund demo controls 1440
+PASS V10 target height fund demo controls 1440
+PASS V10 text size fund demo controls 1440
+PASS V10 headings fund demo controls 1440
+PASS V10 reflow fund demo controls 1440
+PASS V10 axe ops.queue dispute 1440
+PASS V10 control contrast ops.queue dispute 1440
+PASS V10 target height ops.queue dispute 1440
+PASS V10 text size ops.queue dispute 1440
+PASS V10 headings ops.queue dispute 1440
+PASS V10 reflow ops.queue dispute 1440
+PASS V10 axe ops.complaints dispute 1440
+PASS V10 control contrast ops.complaints dispute 1440
+PASS V10 target height ops.complaints dispute 1440
+PASS V10 text size ops.complaints dispute 1440
+PASS V10 headings ops.complaints dispute 1440
+PASS V10 reflow ops.complaints dispute 1440
+PASS V10 axe ops.reconciliation dispute 1440
+PASS V10 control contrast ops.reconciliation dispute 1440
+PASS V10 target height ops.reconciliation dispute 1440
+PASS V10 text size ops.reconciliation dispute 1440
+PASS V10 headings ops.reconciliation dispute 1440
+PASS V10 reflow ops.reconciliation dispute 1440
+PASS V10 axe ops.access dispute 1440
+PASS V10 control contrast ops.access dispute 1440
+PASS V10 target height ops.access dispute 1440
+PASS V10 text size ops.access dispute 1440
+PASS V10 headings ops.access dispute 1440
+PASS V10 reflow ops.access dispute 1440
+PASS V10 axe ops.verification dispute 1440
+PASS V10 control contrast ops.verification dispute 1440
+PASS V10 target height ops.verification dispute 1440
+PASS V10 text size ops.verification dispute 1440
+PASS V10 headings ops.verification dispute 1440
+PASS V10 reflow ops.verification dispute 1440
+PASS V10 axe ops demo controls 1440
+PASS V10 control contrast ops demo controls 1440
+PASS V10 target height ops demo controls 1440
+PASS V10 text size ops demo controls 1440
+PASS V10 headings ops demo controls 1440
+PASS V10 reflow ops demo controls 1440
+PASS V10 axe tour stop 2 1440
+PASS V10 control contrast tour stop 2 1440
+PASS V10 target height tour stop 2 1440
+PASS V10 text size tour stop 2 1440
+PASS V10 headings tour stop 2 1440
+PASS V10 reflow tour stop 2 1440
+PASS V10 axe tour stop 3 1440
+PASS V10 control contrast tour stop 3 1440
+PASS V10 target height tour stop 3 1440
+PASS V10 text size tour stop 3 1440
+PASS V10 headings tour stop 3 1440
+PASS V10 reflow tour stop 3 1440
+PASS V10 axe tour stop 4 1440
+PASS V10 control contrast tour stop 4 1440
+PASS V10 target height tour stop 4 1440
+PASS V10 text size tour stop 4 1440
+PASS V10 headings tour stop 4 1440
+PASS V10 reflow tour stop 4 1440
+PASS V10 a chosen tab or chip stays readable under the pointer 1440
+PASS V10 Escape returns focus to the button that opened the dialog 1440
+PASS V10 keyboard focus is always on screen after an action 1440
+PASS V10 closing a dialog keeps the control and the place on the page 1440
+accessibility: 292 passed, 0 failed
+
+PASS V10 axe home 390
+PASS V10 control contrast home 390
+PASS V10 target height home 390
+PASS V10 text size home 390
+PASS V10 headings home 390
+PASS V10 reflow home 390
+PASS V10 axe #/login 390
+PASS V10 control contrast #/login 390
+PASS V10 target height #/login 390
+PASS V10 text size #/login 390
+PASS V10 headings #/login 390
+PASS V10 reflow #/login 390
+PASS V10 axe #/register 390
+PASS V10 control contrast #/register 390
+PASS V10 target height #/register 390
+PASS V10 text size #/register 390
+PASS V10 headings #/register 390
+PASS V10 reflow #/register 390
+PASS V10 axe #/code 390
+PASS V10 control contrast #/code 390
+PASS V10 target height #/code 390
+PASS V10 text size #/code 390
+PASS V10 headings #/code 390
+PASS V10 reflow #/code 390
+PASS V10 axe #/clear 390
+PASS V10 control contrast #/clear 390
+PASS V10 target height #/clear 390
+PASS V10 text size #/clear 390
+PASS V10 headings #/clear 390
+PASS V10 reflow #/clear 390
+PASS V10 axe #/limits 390
+PASS V10 control contrast #/limits 390
+PASS V10 target height #/limits 390
+PASS V10 text size #/limits 390
+PASS V10 headings #/limits 390
+PASS V10 reflow #/limits 390
+PASS V10 axe #/data 390
+PASS V10 control contrast #/data 390
+PASS V10 target height #/data 390
+PASS V10 text size #/data 390
+PASS V10 headings #/data 390
+PASS V10 reflow #/data 390
+PASS V10 axe #/accessibility 390
+PASS V10 control contrast #/accessibility 390
+PASS V10 target height #/accessibility 390
+PASS V10 text size #/accessibility 390
+PASS V10 headings #/accessibility 390
+PASS V10 reflow #/accessibility 390
+PASS V10 axe #/tour 390
+PASS V10 control contrast #/tour 390
+PASS V10 target height #/tour 390
+PASS V10 text size #/tour 390
+PASS V10 headings #/tour 390
+PASS V10 reflow #/tour 390
+PASS V10 axe #/tour/text 390
+PASS V10 control contrast #/tour/text 390
+PASS V10 target height #/tour/text 390
+PASS V10 text size #/tour/text 390
+PASS V10 headings #/tour/text 390
+PASS V10 reflow #/tour/text 390
+PASS V10 axe #/library/lab 390
+PASS V10 control contrast #/library/lab 390
+PASS V10 target height #/library/lab 390
+PASS V10 text size #/library/lab 390
+PASS V10 headings #/library/lab 390
+PASS V10 reflow #/library/lab 390
+PASS V10 axe #/library/triage 390
+PASS V10 control contrast #/library/triage 390
+PASS V10 target height #/library/triage 390
+PASS V10 text size #/library/triage 390
+PASS V10 headings #/library/triage 390
+PASS V10 reflow #/library/triage 390
+PASS V10 axe #/library/facilities 390
+PASS V10 control contrast #/library/facilities 390
+PASS V10 target height #/library/facilities 390
+PASS V10 text size #/library/facilities 390
+PASS V10 headings #/library/facilities 390
+PASS V10 reflow #/library/facilities 390
+PASS V10 axe #/library/routes 390
+PASS V10 control contrast #/library/routes 390
+PASS V10 target height #/library/routes 390
+PASS V10 text size #/library/routes 390
+PASS V10 headings #/library/routes 390
+PASS V10 reflow #/library/routes 390
+PASS V10 axe #/library/decisions 390
+PASS V10 control contrast #/library/decisions 390
+PASS V10 target height #/library/decisions 390
+PASS V10 text size #/library/decisions 390
+PASS V10 headings #/library/decisions 390
+PASS V10 reflow #/library/decisions 390
+PASS V10 axe sme.order offers 390
+PASS V10 control contrast sme.order offers 390
+PASS V10 target height sme.order offers 390
+PASS V10 text size sme.order offers 390
+PASS V10 headings sme.order offers 390
+PASS V10 reflow sme.order offers 390
+PASS V10 axe sme.loan offers 390
+PASS V10 control contrast sme.loan offers 390
+PASS V10 target height sme.loan offers 390
+PASS V10 text size sme.loan offers 390
+PASS V10 headings sme.loan offers 390
+PASS V10 reflow sme.loan offers 390
+PASS V10 axe sme.cash offers 390
+PASS V10 control contrast sme.cash offers 390
+PASS V10 target height sme.cash offers 390
+PASS V10 text size sme.cash offers 390
+PASS V10 headings sme.cash offers 390
+PASS V10 reflow sme.cash offers 390
+PASS V10 axe sme.support offers 390
+PASS V10 control contrast sme.support offers 390
+PASS V10 target height sme.support offers 390
+PASS V10 text size sme.support offers 390
+PASS V10 headings sme.support offers 390
+PASS V10 reflow sme.support offers 390
+PASS V10 axe sme.apply draft 390
+PASS V10 control contrast sme.apply draft 390
+PASS V10 target height sme.apply draft 390
+PASS V10 text size sme.apply draft 390
+PASS V10 headings sme.apply draft 390
+PASS V10 reflow sme.apply draft 390
+PASS V10 axe sme.profile draft 390
+PASS V10 control contrast sme.profile draft 390
+PASS V10 target height sme.profile draft 390
+PASS V10 text size sme.profile draft 390
+PASS V10 headings sme.profile draft 390
+PASS V10 reflow sme.profile draft 390
+PASS V10 axe sme.order late 390
+PASS V10 control contrast sme.order late 390
+PASS V10 target height sme.order late 390
+PASS V10 text size sme.order late 390
+PASS V10 headings sme.order late 390
+PASS V10 reflow sme.order late 390
+PASS V10 axe sme.payments late 390
+PASS V10 control contrast sme.payments late 390
+PASS V10 target height sme.payments late 390
+PASS V10 text size sme.payments late 390
+PASS V10 headings sme.payments late 390
+PASS V10 reflow sme.payments late 390
+PASS V10 axe sme.loan late 390
+PASS V10 control contrast sme.loan late 390
+PASS V10 target height sme.loan late 390
+PASS V10 text size sme.loan late 390
+PASS V10 headings sme.loan late 390
+PASS V10 reflow sme.loan late 390
+PASS V10 axe sme.payments settled 390
+PASS V10 control contrast sme.payments settled 390
+PASS V10 target height sme.payments settled 390
+PASS V10 text size sme.payments settled 390
+PASS V10 headings sme.payments settled 390
+PASS V10 reflow sme.payments settled 390
+PASS V10 axe sme demo controls 390
+PASS V10 control contrast sme demo controls 390
+PASS V10 target height sme demo controls 390
+PASS V10 text size sme demo controls 390
+PASS V10 headings sme demo controls 390
+PASS V10 reflow sme demo controls 390
+PASS V10 axe cedar.queue review 390
+PASS V10 control contrast cedar.queue review 390
+PASS V10 target height cedar.queue review 390
+PASS V10 text size cedar.queue review 390
+PASS V10 headings cedar.queue review 390
+PASS V10 reflow cedar.queue review 390
+PASS V10 axe cedar.evidence review 390
+PASS V10 control contrast cedar.evidence review 390
+PASS V10 target height cedar.evidence review 390
+PASS V10 text size cedar.evidence review 390
+PASS V10 headings cedar.evidence review 390
+PASS V10 reflow cedar.evidence review 390
+PASS V10 axe cedar.offers review 390
+PASS V10 control contrast cedar.offers review 390
+PASS V10 target height cedar.offers review 390
+PASS V10 text size cedar.offers review 390
+PASS V10 headings cedar.offers review 390
+PASS V10 reflow cedar.offers review 390
+PASS V10 axe cedar.releases accepted 390
+PASS V10 control contrast cedar.releases accepted 390
+PASS V10 target height cedar.releases accepted 390
+PASS V10 text size cedar.releases accepted 390
+PASS V10 headings cedar.releases accepted 390
+PASS V10 reflow cedar.releases accepted 390
+PASS V10 axe cedar.collections late 390
+PASS V10 control contrast cedar.collections late 390
+PASS V10 target height cedar.collections late 390
+PASS V10 text size cedar.collections late 390
+PASS V10 headings cedar.collections late 390
+PASS V10 reflow cedar.collections late 390
+PASS V10 axe cedar demo controls 390
+PASS V10 control contrast cedar demo controls 390
+PASS V10 target height cedar demo controls 390
+PASS V10 text size cedar demo controls 390
+PASS V10 headings cedar demo controls 390
+PASS V10 reflow cedar demo controls 390
+PASS V10 axe fund.capital late 390
+PASS V10 control contrast fund.capital late 390
+PASS V10 target height fund.capital late 390
+PASS V10 text size fund.capital late 390
+PASS V10 headings fund.capital late 390
+PASS V10 reflow fund.capital late 390
+PASS V10 axe fund.exposure late 390
+PASS V10 control contrast fund.exposure late 390
+PASS V10 target height fund.exposure late 390
+PASS V10 text size fund.exposure late 390
+PASS V10 headings fund.exposure late 390
+PASS V10 reflow fund.exposure late 390
+PASS V10 axe fund.receipts late 390
+PASS V10 control contrast fund.receipts late 390
+PASS V10 target height fund.receipts late 390
+PASS V10 text size fund.receipts late 390
+PASS V10 headings fund.receipts late 390
+PASS V10 reflow fund.receipts late 390
+PASS V10 axe fund.losses late 390
+PASS V10 control contrast fund.losses late 390
+PASS V10 target height fund.losses late 390
+PASS V10 text size fund.losses late 390
+PASS V10 headings fund.losses late 390
+PASS V10 reflow fund.losses late 390
+PASS V10 axe fund.evidence late 390
+PASS V10 control contrast fund.evidence late 390
+PASS V10 target height fund.evidence late 390
+PASS V10 text size fund.evidence late 390
+PASS V10 headings fund.evidence late 390
+PASS V10 reflow fund.evidence late 390
+PASS V10 axe fund demo controls 390
+PASS V10 control contrast fund demo controls 390
+PASS V10 target height fund demo controls 390
+PASS V10 text size fund demo controls 390
+PASS V10 headings fund demo controls 390
+PASS V10 reflow fund demo controls 390
+PASS V10 axe ops.queue dispute 390
+PASS V10 control contrast ops.queue dispute 390
+PASS V10 target height ops.queue dispute 390
+PASS V10 text size ops.queue dispute 390
+PASS V10 headings ops.queue dispute 390
+PASS V10 reflow ops.queue dispute 390
+PASS V10 axe ops.complaints dispute 390
+PASS V10 control contrast ops.complaints dispute 390
+PASS V10 target height ops.complaints dispute 390
+PASS V10 text size ops.complaints dispute 390
+PASS V10 headings ops.complaints dispute 390
+PASS V10 reflow ops.complaints dispute 390
+PASS V10 axe ops.reconciliation dispute 390
+PASS V10 control contrast ops.reconciliation dispute 390
+PASS V10 target height ops.reconciliation dispute 390
+PASS V10 text size ops.reconciliation dispute 390
+PASS V10 headings ops.reconciliation dispute 390
+PASS V10 reflow ops.reconciliation dispute 390
+PASS V10 axe ops.access dispute 390
+PASS V10 control contrast ops.access dispute 390
+PASS V10 target height ops.access dispute 390
+PASS V10 text size ops.access dispute 390
+PASS V10 headings ops.access dispute 390
+PASS V10 reflow ops.access dispute 390
+PASS V10 axe ops.verification dispute 390
+PASS V10 control contrast ops.verification dispute 390
+PASS V10 target height ops.verification dispute 390
+PASS V10 text size ops.verification dispute 390
+PASS V10 headings ops.verification dispute 390
+PASS V10 reflow ops.verification dispute 390
+PASS V10 axe ops demo controls 390
+PASS V10 control contrast ops demo controls 390
+PASS V10 target height ops demo controls 390
+PASS V10 text size ops demo controls 390
+PASS V10 headings ops demo controls 390
+PASS V10 reflow ops demo controls 390
+PASS V10 axe tour stop 2 390
+PASS V10 control contrast tour stop 2 390
+PASS V10 target height tour stop 2 390
+PASS V10 text size tour stop 2 390
+PASS V10 headings tour stop 2 390
+PASS V10 reflow tour stop 2 390
+PASS V10 axe tour stop 3 390
+PASS V10 control contrast tour stop 3 390
+PASS V10 target height tour stop 3 390
+PASS V10 text size tour stop 3 390
+PASS V10 headings tour stop 3 390
+PASS V10 reflow tour stop 3 390
+PASS V10 axe tour stop 4 390
+PASS V10 control contrast tour stop 4 390
+PASS V10 target height tour stop 4 390
+PASS V10 text size tour stop 4 390
+PASS V10 headings tour stop 4 390
+PASS V10 reflow tour stop 4 390
+PASS V10 a chosen tab or chip stays readable under the pointer 390
+PASS V10 Escape returns focus to the button that opened the dialog 390
+PASS V10 keyboard focus is always on screen after an action 390
+PASS V10 closing a dialog keeps the control and the place on the page 390
+accessibility: 286 passed, 0 failed

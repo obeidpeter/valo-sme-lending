@@ -1,0 +1,7 @@
+# Commits that only reformat. Tell git blame to skip them:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the code with Prettier
+46aa08dd891f996e2c51a412e6cc5b286b537d6a
+# Split declarations and prefer const
+7740a943fb1aa71335e9ebbdfb3efdf14e377715
