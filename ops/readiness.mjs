@@ -1,6 +1,7 @@
 // Read-only acceptance checks for the single-host deployment. Run on the host
 // from the reviewed operator checkout, without access to any database secrets.
 import { register } from '../ui/decisions.mjs'
+import { oncallConfigured } from './monitoring/exercise.mjs'
 
 const requiredAlerts = [
   'ValoUnavailable',
@@ -11,6 +12,9 @@ const requiredAlerts = [
   'ValoAccessDenials',
   'ValoBackupStale',
   'ValoReplicaStale',
+  'ValoRetentionUnverified',
+  'ValoIndependentRestoreOverdue',
+  'ValoOnCallUnverified',
   'ValoRestoreOverdue',
   'ValoRestoreSlow',
   'ValoAlertDelivery',
@@ -48,7 +52,8 @@ export async function readiness(read = localJSON, now = Date.now() / 1000) {
   const blocked = []
   const query = encodeURIComponent(
     '{__name__=~"up|valo_ready|valo_hardened|valo_replica_last_success_timestamp_seconds|' +
-      'valo_backup_last_success_timestamp_seconds|' +
+      'valo_backup_last_success_timestamp_seconds|valo_immutable_replica_last_success_timestamp_seconds|' +
+      'valo_independent_recovery_last_success_timestamp_seconds|valo_oncall_last_success_timestamp_seconds|' +
       'valo_recovery_last_success_timestamp_seconds|valo_recovery_duration_seconds|prometheus_notifications_alertmanagers_discovered",' +
       matcher +
       '}',
@@ -61,8 +66,9 @@ export async function readiness(read = localJSON, now = Date.now() / 1000) {
     '9090/api/v1/query?query=' + query,
     '9090/api/v1/rules?type=alert',
     '9090/api/v1/query?query=' + timestamps,
+    '9093/api/v2/status',
   ]
-  const [probe, metrics, rules, scrapes] = await Promise.all(
+  const [probe, metrics, rules, scrapes, manager] = await Promise.all(
     paths.map(async path => {
       try {
         return await read(path)
@@ -72,6 +78,8 @@ export async function readiness(read = localJSON, now = Date.now() / 1000) {
     }),
   )
   if (probe?.ready !== true) blocked.push('Local readiness probe failed')
+  const oncall = oncallConfigured(manager?.config?.original)
+  if (!oncall) blocked.push('External on-call route is missing or unrecognised')
   const values = vector(metrics)
   const times = vector(scrapes)
   if (!values || !times) blocked.push('Prometheus unavailable')
@@ -93,15 +101,26 @@ export async function readiness(read = localJSON, now = Date.now() / 1000) {
       blocked.push('Hardened runtime missing or unready')
     const discovered = 'prometheus_notifications_alertmanagers_discovered'
     if (!(sample(values, 'prometheus', discovered) >= 1)) blocked.push('No Alertmanager discovered')
-    for (const [name, limit] of [
-      ['backup', 7200],
-      ['replica', 7200],
-      ['recovery', 35 * 86400],
+    for (const [name, limit, label] of [
+      ['backup', 7200, 'backup'],
+      ['replica', 7200, 'replica'],
+      ['immutable_replica', 7200, 'immutable retention'],
+      ['recovery', 35 * 86400, 'recovery'],
+      ['independent_recovery', 35 * 86400, 'independent recovery'],
+      ['oncall', 35 * 86400, 'responder acknowledgement and resolution'],
     ]) {
       const metric = 'valo_' + name + '_last_success_timestamp_seconds'
       const age = now - sample(values, 'valo-recovery', metric)
-      if (!(age >= -60 && age <= limit)) blocked.push('Missing or stale ' + name + ' evidence')
+      if (!(age >= -60 && age <= limit)) blocked.push('Missing or stale ' + label + ' evidence')
     }
+    const replica = sample(values, 'valo-recovery', 'valo_replica_last_success_timestamp_seconds')
+    const locked = sample(
+      values,
+      'valo-recovery',
+      'valo_immutable_replica_last_success_timestamp_seconds',
+    )
+    if (Number.isFinite(locked) && Number.isFinite(replica) && locked !== replica)
+      blocked.push('Immutable retention refers to a different replica')
     const duration = sample(values, 'valo-recovery', 'valo_recovery_duration_seconds')
     if (!(duration > 0 && duration <= 7200))
       blocked.push('Restore duration missing or over two hours')
@@ -125,6 +144,7 @@ export async function readiness(read = localJSON, now = Date.now() / 1000) {
   return {
     checkedAt: new Date(now * 1000).toISOString(),
     technicalChecksPassed: blocked.length === 0,
+    oncallRouteRecognised: oncall,
     blocked,
     liveAuthorised: false,
     scope: 'Fictional-data rehearsal only',

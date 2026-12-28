@@ -13,10 +13,12 @@ import { constants, createReadStream } from 'node:fs'
 import {
   chmod,
   copyFile,
+  lstat,
   mkdir,
   mkdtemp,
   open,
   readFile,
+  readdir,
   realpath,
   rename,
   rm,
@@ -24,7 +26,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, isAbsolute, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { openPool } from '../../backend/db.mjs'
 import { migrationFiles } from '../../backend/schema.mjs'
@@ -253,7 +255,8 @@ async function backup() {
         await output.close()
       }
       await client.query('COMMIT')
-      return { at, catalog, sha256: await checksum(archive) }
+      const bundle = 'valo-' + at.toISOString().replaceAll(':', '-') + '-' + randomUUID()
+      return { bundle, at, catalog, sha256: await checksum(archive) }
     })
     stage = 'signed manifest and publication'
     const encrypted = run('age', ['--encrypt', '--recipient', recipient], JSON.stringify(manifest))
@@ -263,7 +266,7 @@ async function backup() {
       mode: 0o600,
       flush: true,
     })
-    const bundle = 'valo-' + manifest.at.toISOString().replaceAll(':', '-') + '-' + randomUUID()
+    const bundle = manifest.bundle
     await sync(partial)
     await rename(partial, join(archives, bundle))
     await sync(archives)
@@ -272,6 +275,48 @@ async function backup() {
       valo_backup_last_success_timestamp_seconds: timestamp,
     })
     const replica = settings.BACKUP_REPLICA_DIRECTORY
+    const remote = settings.VALO_S3_CONFIG
+    let receipt
+    stage = 'replication configuration after successful local publication'
+    ensure(replica === undefined || remote === undefined)
+    if (remote !== undefined) {
+      stage = 'locked off-site publication and version read-back'
+      ensure(isAbsolute(remote))
+      // Never pass database credentials, the age identity or the signing key to the uploader.
+      const result = spawnSync(
+        'python3',
+        ['-IB', join(import.meta.dirname, 'offsite.py'), 'put', join(archives, bundle)],
+        {
+          env: { ...tools, VALO_S3_CONFIG: remote },
+          timeout: 2400000,
+          maxBuffer: 16384,
+          encoding: 'utf8',
+        },
+      )
+      ensure(result.status === 0)
+      receipt = JSON.parse(result.stdout)
+      ensure(
+        receipt.event === 'locked_replica_verified' &&
+          receipt.bundle === bundle &&
+          /^[a-f0-9]{64}$/.test(receipt.sha256) &&
+          receipt.versionId &&
+          receipt.versionId !== 'null' &&
+          Date.parse(receipt.retainUntil) > Date.now(),
+      )
+      const receipts = join(state, 'receipts')
+      await mkdir(receipts, { recursive: true, mode: 0o700 })
+      ensure((await realpath(receipts)) === receipts && !((await stat(receipts)).mode & 0o077))
+      await writeFile(join(receipts, bundle + '.json'), JSON.stringify(receipt) + '\n', {
+        flag: 'wx',
+        mode: 0o600,
+        flush: true,
+      })
+      await sync(receipts)
+      await publishMetrics(state, 'valo-replica', {
+        valo_replica_last_success_timestamp_seconds: timestamp,
+        valo_immutable_replica_last_success_timestamp_seconds: timestamp,
+      })
+    }
     if (replica !== undefined) {
       stage = 'off-site replication after successful local publication'
       // Reject a missing mount, a fallback to a directory on the local disk or
@@ -290,7 +335,8 @@ async function backup() {
         event: 'backup_complete',
         bundle,
         at: manifest.at,
-        replicated: replica !== undefined,
+        replicated: replica !== undefined || !!receipt,
+        receipt,
       }),
     )
   } finally {
@@ -307,10 +353,19 @@ async function restore(bundle, name) {
   const identity = settings.RESTORE_IDENTITY_FILE
   ensure((await secret(identity)).includes('AGE-SECRET-KEY-1'))
   const verificationKey = createPublicKey(await readFile(settings.RESTORE_VERIFY_KEY_FILE))
-  const dir = await stat(bundle)
+  const dir = await lstat(bundle)
   ensure(
     dir.isDirectory() && !(dir.mode & 0o022) && (dir.uid === process.getuid() || dir.uid === 0),
   )
+  ensure((await readdir(bundle)).sort().join(',') === 'manifest.age,manifest.sig,pilot.dump.age')
+  for (const name of ['manifest.age', 'manifest.sig', 'pilot.dump.age']) {
+    const item = await lstat(join(bundle, name))
+    ensure(
+      item.isFile() && !(item.mode & 0o022) && (item.uid === process.getuid() || item.uid === 0),
+    )
+    if (name === 'manifest.age') ensure(item.size <= 1048576)
+    if (name === 'manifest.sig') ensure(item.size === 64)
+  }
   const archive = join(bundle, 'pilot.dump.age')
   stage = 'signature, archive integrity and release check'
   const sealed = await readFile(join(bundle, 'manifest.age'))
@@ -320,8 +375,15 @@ async function restore(bundle, name) {
       verify(null, sealed, verificationKey, signature),
   )
   const manifest = JSON.parse(run('age', ['--decrypt', '--identity', identity], sealed).toString())
-  const file = await stat(archive)
-  ensure(file.isFile() && !(file.mode & 0o022) && (file.uid === process.getuid() || file.uid === 0))
+  // Old manifests predate the signed bundle ID. Keep them recoverable.
+  if (manifest.bundle !== undefined) {
+    ensure(manifest.bundle === basename(bundle))
+    ensure(
+      manifest.bundle.startsWith(
+        'valo-' + new Date(manifest.at).toISOString().replaceAll(':', '-') + '-',
+      ),
+    )
+  }
   ensure(manifest.sha256 === (await checksum(archive)))
   ensure(JSON.stringify(manifest.catalog.history) === JSON.stringify(await releaseHistory()))
 

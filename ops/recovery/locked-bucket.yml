@@ -1,0 +1,167 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private Valo recovery account. Retention is irreversible for locked versions.
+Parameters:
+  WriterRole:
+    Type: String
+    Description: Existing cross-account role used only by the snapshot service
+    AllowedPattern: 'arn:aws:iam::[0-9]{12}:role/[a-zA-Z0-9+=,.@_/-]+'
+  ReaderRole:
+    Type: String
+    Description: Existing independent recovery role
+    AllowedPattern: 'arn:aws:iam::[0-9]{12}:role/[a-zA-Z0-9+=,.@_/-]+'
+  Prefix:
+    Type: String
+    AllowedPattern: '[a-zA-Z0-9_-]{1,60}(/[a-zA-Z0-9_-]{1,60}){0,3}'
+  LockDays:
+    Type: Number
+    MinValue: 1
+    MaxValue: 36500
+    Description: Approved COMPLIANCE retention period in whole days
+  IncidentTopic:
+    Type: String
+    AllowedPattern: 'arn:aws:sns:[a-z0-9-]+:[0-9]{12}:[a-zA-Z0-9_-]+'
+    Description: Existing private SNS topic in the recovery region, routed to a staffed service
+Rules:
+  SeparateAccess:
+    Assertions:
+      - Assert: !Not [!Equals [!Ref WriterRole, !Ref ReaderRole]]
+        AssertDescription: Use different writer and recovery roles.
+Resources:
+  Vault:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      VersioningConfiguration:
+        Status: Enabled
+      ObjectLockEnabled: true
+      ObjectLockConfiguration:
+        ObjectLockEnabled: Enabled
+        Rule:
+          DefaultRetention:
+            Mode: COMPLIANCE
+            Days: !Ref LockDays
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      MetricsConfigurations:
+        - Id: ValoUploads
+          Prefix: !Sub '${Prefix}/'
+  Policy:
+    Type: AWS::S3::BucketPolicy
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Bucket: !Ref Vault
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: RequireTLS
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt Vault.Arn
+              - !Sub '${Vault.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+          - Sid: InspectSafeguards
+            Effect: Allow
+            Principal:
+              AWS: !Ref WriterRole
+            Action:
+              - s3:GetBucketObjectLockConfiguration
+              - s3:GetBucketVersioning
+              - s3:GetBucketPublicAccessBlock
+            Resource: !GetAtt Vault.Arn
+          - Sid: VerifyRegion
+            Effect: Allow
+            Principal:
+              AWS: [!Ref WriterRole, !Ref ReaderRole]
+            Action: s3:GetBucketLocation
+            Resource: !GetAtt Vault.Arn
+          - Sid: WriteAndVerifyEncryptedVersions
+            Effect: Allow
+            Principal:
+              AWS: !Ref WriterRole
+            Action:
+              - s3:PutObject
+              - s3:GetObject
+              - s3:GetObjectVersion
+              - s3:GetObjectRetention
+            Resource: !Sub '${Vault.Arn}/${Prefix}/valo-*.zip'
+          - Sid: RequireCreateOnly
+            Effect: Deny
+            Principal: '*'
+            Action: s3:PutObject
+            Resource: !Sub '${Vault.Arn}/${Prefix}/*'
+            Condition:
+              'Null':
+                s3:if-none-match: 'true'
+          - Sid: SeparateVersionReader
+            Effect: Allow
+            Principal:
+              AWS: !Ref ReaderRole
+            Action: [s3:GetObjectVersion, s3:GetObjectRetention]
+            Resource: !Sub '${Vault.Arn}/${Prefix}/valo-*.zip'
+          - Sid: NoRecoveryWrites
+            Effect: Deny
+            Principal:
+              AWS: !Ref ReaderRole
+            Action: s3:PutObject
+            Resource: !Sub '${Vault.Arn}/*'
+          - Sid: NoWriterOrReaderDeletionOrAdministration
+            Effect: Deny
+            Principal:
+              AWS: [!Ref WriterRole, !Ref ReaderRole]
+            Action:
+              - s3:Delete*
+              - s3:PutObjectRetention
+              - s3:PutObjectLegalHold
+              - s3:PutObjectAcl
+              - s3:PutBucket*
+              - s3:PutLifecycleConfiguration
+              - s3:BypassGovernanceRetention
+            Resource:
+              - !GetAtt Vault.Arn
+              - !Sub '${Vault.Arn}/*'
+  MissingUploads:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Valo recovery received no upload requests for two hours. Check the primary host and retained versions.
+      AlarmActions: [!Ref IncidentTopic]
+      OKActions: [!Ref IncidentTopic]
+      Namespace: AWS/S3
+      MetricName: PutRequests
+      Dimensions:
+        - Name: BucketName
+          Value: !Ref Vault
+        - Name: FilterId
+          Value: ValoUploads
+      Statistic: Sum
+      Period: 900
+      EvaluationPeriods: 8
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+Outputs:
+  Bucket:
+    Value: !Ref Vault
+  Owner:
+    Value: !Ref AWS::AccountId
+  Region:
+    Value: !Ref AWS::Region
+  Prefix:
+    Value: !Ref Prefix
+  MinimumDays:
+    Value: !Ref LockDays

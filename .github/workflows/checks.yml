@@ -51,6 +51,7 @@ jobs:
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
       - run: npm run test:deployment
       - run: npm run test:monitoring
+      - run: npm run test:offsite
       - run: npm run test:backend
         env:
           TEST_DATABASE_URL: postgresql://postgres:ephemeral-test-only@127.0.0.1:5432/valo_test

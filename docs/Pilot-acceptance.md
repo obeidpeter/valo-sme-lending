@@ -42,7 +42,7 @@ Keep the original A1–A9 results with the release they tested. The additional c
 | A17 | Compare a selected SME’s dated report, printed summary and two CSVs with an all-business report. Follow the chart link for the same month. | Business and dates match across outputs. Posted entries reconcile to the kobo. The summary excludes names, payment references and private notes. |
 | A18 | Leave a statement open while a different reviewer posts a receipt. Try printing or downloading the stale statement. Refresh and compare the owner and lender copies. | The stale export stops. Both refreshed copies agree and omit pending receipts, private reasons and collection notes. |
 | A19 | Withdraw an assignment while a reviewer has the report open. Return to that tab and try the saved scoped link. | On recheck the old figures clear. The revoked business cannot be exported. Other assignments remain accessible. |
-| A20 | Review a fresh [readiness result](Pilot-readiness.md), receive an exercise alert and verify an [isolated restore](Pilot-recovery.md) from an independent copy. | Record the precise time and evidence for each check. Missing, stale or ambiguous evidence blocks sign-off. Even a technical pass leaves live lending unauthorised. |
+| A20 | Follow the [A20 procedure](Pilot-A20.md). Review fresh readiness, confirm an acknowledged and resolved on-call alert, then verify an isolated restore from an independently retained copy. | Record the precise time and evidence for each check. Missing, stale or ambiguous evidence blocks sign-off. Even a technical pass leaves live lending unauthorised. |
 
 ## Record the decision
 

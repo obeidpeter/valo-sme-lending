@@ -19,8 +19,8 @@ Environment=BACKUP_DATABASE_URL_FILE=%d/database-url
 Environment=BACKUP_RECIPIENT_FILE=%d/recipient
 Environment=BACKUP_SIGNING_KEY_FILE=%d/signing-key
 Environment=BACKUP_DIRECTORY=/var/lib/valo-backup
-# Optional off-site target requires a mounted, private destination, a writable
-# path exception and an explicit drop-in. See docs/Pilot-recovery.md.
+# Configure either a locked S3 destination or a private mounted replica
+# through an operator drop-in. See docs/Pilot-recovery.md.
 Environment=PATH=/usr/lib/postgresql/17/bin:/usr/bin:/bin
 ExecStart=/usr/bin/node ops/recovery/recovery.mjs backup
 TimeoutStartSec=45min

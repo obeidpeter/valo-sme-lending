@@ -18,6 +18,8 @@ The [loan servicing guide](docs/Pilot-servicing.md) covers the lender portfolio,
 
 [Lender operations](docs/Pilot-operations.md) brings together the work queue, six months of portfolio performance, arrears and business exposure. Lenders can assign collection work, track payment promises, compare arrears over time, print a summary and export dated reports for one or all assigned businesses. Separately authorised administrators can pause lending or set principal limits for individual businesses.
 
+Use the [A20 recovery and paging procedure](docs/Pilot-A20.md) for locked off-site backups, independent restore checks and on-call exercises.
+
 Start with the [pilot readiness checklist and monitoring runbook](docs/Pilot-readiness.md) before staging the service. Follow the [Linux deployment](docs/Pilot-deployment.md), [operator access](docs/Pilot-access.md) and [encrypted backup and recovery](docs/Pilot-recovery.md) guides for a private rehearsal. A technical pass does not authorise live lending.
 
 Read the [site assessment](docs/Pilot-site-review.md) for the revised workflows, testing limits and outstanding decisions. Run the [20 private staging cases](docs/Pilot-acceptance.md) on each candidate release using separate fictional accounts.

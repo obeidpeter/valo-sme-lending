@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -130,7 +130,38 @@ async function drill() {
   run(['restore', archive, 'postgres'], false)
   await store('source', url.href)
   const replica = await replicaChecks(bundle)
-  assert.equal(run(['restore', replica, target]).event, 'restore_verified')
+  const last = await readFile(file('valo-replica.prom'), 'utf8')
+  env.VALO_S3_CONFIG = file('absent-s3-config')
+  run(['backup'], false)
+  delete env.VALO_S3_CONFIG
+  assert.equal((await readdir(file('archives'))).length, 3)
+  assert.equal(await readFile(file('valo-replica.prom'), 'utf8'), last)
+  const transport = fileURLToPath(new URL('./offsite.py', import.meta.url))
+  const zip = file(bundle + '.zip')
+  const retrieve = await mkdtemp(file('retrieved-'))
+  const offsite = args =>
+    JSON.parse(
+      execFileSync('python3', ['-IB', transport, ...args], {
+        env: { PATH: env.PATH },
+        encoding: 'utf8',
+        timeout: 60000,
+      }),
+    )
+  const record = offsite(['pack', replica, zip])
+  assert.equal(record.bundle, bundle)
+  assert.equal(
+    offsite(['unpack', zip, record.sha256, retrieve]).event,
+    'retrieved_for_verification',
+  )
+  const returned = join(retrieve, bundle)
+  const unexpected = join(retrieve, 'wrong-name')
+  await rename(returned, unexpected)
+  run(['restore', unexpected, target], false)
+  await rename(unexpected, returned)
+  const link = file('linked-archive')
+  await symlink(returned, link)
+  run(['restore', link, target], false)
+  assert.equal(run(['restore', returned, target]).event, 'restore_verified')
   run(command, false)
   assert.match(
     await readFile(file('valo-recovery.prom'), 'utf8'),

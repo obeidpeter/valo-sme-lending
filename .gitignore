@@ -14,3 +14,5 @@ __pycache__/
 .pgpass
 *.tar.gz
 *.prom
+valo-*.zip
+valo-*.json

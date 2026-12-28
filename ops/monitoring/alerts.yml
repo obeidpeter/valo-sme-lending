@@ -78,3 +78,32 @@ groups:
         labels: { service: valo-pilot, severity: critical }
         annotations:
           summary: Check Alertmanager delivery and the independent on-call route
+      - alert: ValoRetentionUnverified
+        expr: |
+          absent(valo_immutable_replica_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_immutable_replica_last_success_timestamp_seconds{job="valo-recovery"} > 7200
+          or valo_immutable_replica_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+          or (valo_immutable_replica_last_success_timestamp_seconds{job="valo-recovery"}
+            != valo_replica_last_success_timestamp_seconds{job="valo-recovery"})
+        for: 2m
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Verify retained object version and read-back for the most recent replica
+      - alert: ValoIndependentRestoreOverdue
+        expr: |
+          absent(valo_independent_recovery_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_independent_recovery_last_success_timestamp_seconds{job="valo-recovery"} > 3024000
+          or valo_independent_recovery_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+        for: 5m
+        labels: { service: valo-pilot, severity: warning }
+        annotations:
+          summary: Verify a signed recovery exercise from independent storage on a separate host
+      - alert: ValoOnCallUnverified
+        expr: |
+          absent(valo_oncall_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_oncall_last_success_timestamp_seconds{job="valo-recovery"} > 3024000
+          or valo_oncall_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+        for: 5m
+        labels: { service: valo-pilot, severity: warning }
+        annotations:
+          summary: Check the last acknowledged and resolved external on-call exercise
