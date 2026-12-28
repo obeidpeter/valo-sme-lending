@@ -1,0 +1,41 @@
+[Unit]
+Description=Encrypted Valo pilot database snapshot
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/var/lib/valo-backup
+
+[Service]
+Type=oneshot
+User=valo-backup
+Group=valo-backup
+WorkingDirectory=/opt/valo/current
+StateDirectory=valo-backup
+StateDirectoryMode=0750
+UMask=0077
+LoadCredential=database-url:/etc/valo/backup/database-url
+LoadCredential=recipient:/etc/valo/backup/recipient
+LoadCredential=signing-key:/etc/valo/backup/signing-key
+Environment=BACKUP_DATABASE_URL_FILE=%d/database-url
+Environment=BACKUP_RECIPIENT_FILE=%d/recipient
+Environment=BACKUP_SIGNING_KEY_FILE=%d/signing-key
+Environment=BACKUP_DIRECTORY=/var/lib/valo-backup
+# Configure either a locked S3 destination or a private mounted replica
+# through an operator drop-in. See docs/Pilot-recovery.md.
+Environment=PATH=/usr/lib/postgresql/17/bin:/usr/bin:/bin
+ExecStart=/usr/bin/node ops/recovery/recovery.mjs backup
+TimeoutStartSec=45min
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+LimitCORE=0

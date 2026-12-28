@@ -196,7 +196,7 @@ export default [
   },
   {
     // Everything that reaches a browser through bundle.mjs.
-    files: ['ui/**/*.mjs', 'engine.mjs', 'portfolio.mjs'],
+    files: ['ui/**/*.mjs', 'engine.mjs', 'portfolio.mjs', 'pilot-terms.mjs'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     plugins: { bundler },
     rules: {

@@ -919,6 +919,17 @@ def money(s, b):
         "This receipt is already recorded: ₦100,000 on 1 Jun 2027." in text(p, "#e-ref")
         and len(saved(p)["case"]["receipts"]) == 2,
     )
+    p.fill("#f-amount", "10,00,00")
+    s.check(
+        "V11 a malformed amount clears the preview and cannot post a receipt",
+        text(p, "#own-split") == "" and "Enter an amount" in text(p, "#own-left"),
+    )
+    submit(p, "ownPay")
+    s.check(
+        "V11 a misplaced separator leaves all receipts untouched",
+        "Enter an amount in naira" in text(p, "#e-amount")
+        and len(saved(p)["case"]["receipts"]) == 2,
+    )
     p.fill("#f-amount", "9,000,000")
     s.check(
         "V11 too much is explained while typing",

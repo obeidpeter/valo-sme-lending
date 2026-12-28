@@ -1,0 +1,41 @@
+# Dedicated pilot Alertmanager. Deploy only after approval of the roster and
+# exact integration. The routing key is mounted by the operator, never in Git.
+route:
+  receiver: unrelated
+  group_by: [alertname, service]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 1h
+  routes:
+    - receiver: valo-oncall
+      matchers:
+        - 'service="valo-pilot"'
+        - 'severity=~"warning|critical"'
+        - 'alertname=~"Valo[A-Za-z0-9]{1,64}"'
+    - receiver: valo-oncall
+      matchers:
+        - 'service="valo-pilot"'
+        - 'severity="exercise"'
+        - 'alertname=~"ValoPilotExercise[0-9a-f]{16}"'
+      group_wait: 5s
+receivers:
+  - name: unrelated
+  - name: valo-oncall
+    pagerduty_configs:
+      - routing_key_file: /etc/valo/alertmanager/routing-key
+        send_resolved: true
+        client: Valo SME
+        client_url: 'https://app.pagerduty.com/'
+        description: '{{ if eq .GroupLabels.alertname "" }}Valo pilot{{ else }}Valo SME / {{ .GroupLabels.alertname }}{{ end }}'
+        severity: '{{ if eq .CommonLabels.severity "critical" }}critical{{ else if eq .CommonLabels.severity "warning" }}warning{{ else }}info{{ end }}'
+        source: valo-pilot
+        component: pilot
+        class: '{{ .GroupLabels.alertname }}'
+        details:
+          firing: '{{ len .Alerts.Firing }}'
+          resolved: '{{ len .Alerts.Resolved }}'
+          num_firing: '{{ len .Alerts.Firing }}'
+          num_resolved: '{{ len .Alerts.Resolved }}'
+          action: '{{ if eq .CommonLabels.severity "exercise" }}TEST ONLY. Acknowledge and confirm recovery.{{ else }}Follow the Valo pilot incident runbook.{{ end }}'
+        http_config:
+          follow_redirects: false

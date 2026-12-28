@@ -1,6 +1,7 @@
 # Working on the code
 
 How to change Valo without breaking either edition. `README.md` says what the project is and how to run it.
+For the separate PostgreSQL service see [Pilot backend](Pilot-backend.md). Its integration and browser tests need a disposable database. The hosted browser bundle uses the shared widgets, access screens and table styles. Its accounts, permissions, loan data and decisions come from the pilot API.
 
 ## Set up
 
@@ -15,6 +16,7 @@ Node.js 24, and Python 3.10 or later. Python runs the browser checks, Ruff as th
 | You changed | Run | Why |
 | --- | --- | --- |
 | Anything | `npm run lint` and `node --test` | Layout, lint rules, types and the rules of the case. The tests also fail when the built demo no longer matches its sources |
+| `backend/` | `npm run test:backend` | Real PostgreSQL policies, transactions, account administration and authenticated loan workflows |
 | `ui/`, `engine.mjs`, `portfolio.mjs`, `assets/`, or saved results in `analytics/` and `ethereum/evidence.json` | `node bundle.mjs` | Rebuilds `Valo-Demo.html` and `Valo-Evidence.js` |
 | `engine.mjs` | In `ethereum/`: `npm ci`, `node build.mjs`, `node run.mjs` | The lab carries its own copy of the engine inside `Valo-Ethereum-Lab.html` and `run.mjs` |
 | The lab in `ethereum/src/`, on purpose | In `ethereum/`, after the build: `node run.mjs --json > evidence.json` | `evidence.json` is the lab's saved output. A test compares a new run with it, value for value, so it changes only when the lab's results are meant to |
@@ -87,7 +89,11 @@ The demo is written for Safari 15.4, Chrome and Edge 105, and Firefox 121. Those
 - The styles hold to the same floor. Chrome and Edge know the `dvh` unit only from version 108, so `ui/base.css` keeps it in one variable that is `1vh` in an older browser. Write `calc(100 * var(--dvh))`, never the unit itself. A test fails otherwise.
 - Before using a newer feature, compare it with this floor. Either add a fallback, as the code does for `checkVisibility`, or raise the floor on purpose. Six places state it: `needs` and `browsers` in `bundle.mjs`, the message for an old browser in `ui/page.html`, the check of that message in `browser/test_landing.py`, `README.md` and this page.
 - Pictures are AVIF, with a WebP copy in `assets/` for a browser that cannot show AVIF.
-- The full checks run in Chromium. `VALO_ENGINE=firefox python3 browser/test_engines.py` runs the core journey in Firefox, and `webkit` runs it in the engine behind Safari.
+- The full demo and local checks run in Chromium. `VALO_ENGINE=firefox python3 browser/test_engines.py` runs the core journey in Firefox, and `webkit` runs it in the engine behind Safari.
+
+The hosted pilot also runs the complete PostgreSQL browser journey in Chromium, Firefox and WebKit. Use `PILOT_ENGINES=chromium,firefox,webkit npm run test:pilot` after the [pilot test setup](Pilot-backend.md#try-the-tests-first). For one engine, set `PILOT_ENGINES` to just its name.
+
+The labelled rows in `ui/stacked-table.css` are shared by the phone media query and the container query in `bundle.mjs`. The container uses the width available for the current text size. `python3 browser/run.py large_text` doubles the table text at six viewport widths. The pilot browser journey uses the same `browser/large-table-text.js` measurement in each engine. It checks that the text actually doubles and flags clipped cells. Keep both the phone fallback and the original unscaled reflow tests.
 
 ## Long lines
 

@@ -2,4 +2,17 @@ node_modules/
 *.sqlite*
 *.db*
 .env
+.env.*
+!.env.example
 __pycache__/
+# Deployment secrets and database snapshots stay outside the checkout.
+*.pem
+*.key
+*.age
+*.dump
+*.pgpass
+.pgpass
+*.tar.gz
+*.prom
+valo-*.zip
+valo-*.json

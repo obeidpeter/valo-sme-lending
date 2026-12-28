@@ -198,6 +198,9 @@ http
         'Content-Type': type + (/^(text|application)/.test(type) ? '; charset=utf-8' : ''),
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
+        'X-Robots-Tag': 'noindex, nofollow, noarchive',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
         'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy': csp,
       }

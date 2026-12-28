@@ -11,5 +11,13 @@
     "strict": false,
     "skipLibCheck": true
   },
-  "include": ["engine.mjs", "portfolio.mjs", "server.mjs", "bundle.mjs", "ui/**/*.mjs"]
+  "include": [
+    "engine.mjs",
+    "portfolio.mjs",
+    "pilot-terms.mjs",
+    "server.mjs",
+    "bundle.mjs",
+    "ui/**/*.mjs",
+    "backend/*.mjs"
+  ]
 }

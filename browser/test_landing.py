@@ -229,6 +229,8 @@ with chromium() as b:
         "breaks even" in out(p, "say") and out(p, "profit") == "₦0",
         out(p, "say"),
     )
+    put(p, "amount", "₦ 1 000 000")
+    s.check("V02 valid groups of three with spaces", out(p, "total") == "₦1,090,000")
     put(p, "amount", "1000000")
     s.check(
         "V02 a new order value updates every figure",
@@ -241,6 +243,10 @@ with chromium() as b:
         ("amount", "99,999", "₦100,000"),
         ("amount", "10,000,001", "₦10,000,000"),
         ("amount", "2000000.50", "whole naira"),
+        ("amount", "250,00,0", "whole naira"),
+        ("amount", "2₦000000", "whole naira"),
+        ("sales", "2 240,000", "Enter an amount"),
+        ("costs", "8,00", "Enter an amount"),
         ("sales", "", "Enter an amount"),
         ("sales", "-5", "Enter an amount"),
         ("costs", "1e9", "Enter an amount"),

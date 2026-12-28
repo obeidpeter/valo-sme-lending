@@ -1,0 +1,125 @@
+.credit,
+.credit-source,
+.credit .card {
+  min-width: 0;
+}
+.credit-source .pairs .entry {
+  flex-direction: column;
+}
+.credit-source .pairs dd {
+  margin: 0;
+  text-align: left;
+}
+.credit .credit-terms {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.credit .card .figure {
+  font: 400 clamp(30px, 3.8vw, 42px)/1.12 var(--serif);
+}
+.credit .figure + h2 {
+  margin-top: 8px;
+}
+.credit ul li + li {
+  margin-top: 6px;
+}
+.cash-grid {
+  display: grid;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.cash-row {
+  display: grid;
+  grid-template-columns: 78px repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+.cash-row label {
+  min-width: 0;
+}
+.cash-grid .cash-row input {
+  min-height: 44px;
+  padding: 8px;
+  font-size: 15px;
+  text-align: right;
+}
+.cash-head {
+  font-weight: 600;
+  text-align: right;
+  align-items: end;
+}
+.cash-head span:first-child {
+  text-align: left;
+}
+.cash-row label span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.stress-lines {
+  font-variant-numeric: tabular-nums;
+}
+.stress-line {
+  display: grid;
+  grid-template-columns: minmax(0, 0.76fr) repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.stress-line span:first-child {
+  text-align: left;
+}
+.stress-line.binding {
+  background: var(--mint);
+  color: var(--pine);
+}
+.shortfall {
+  color: var(--loss);
+}
+@media (max-width: 960px) {
+  .credit-source.source-first {
+    grid-row: 1;
+  }
+}
+@media (max-width: 680px) {
+  .cash-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    gap: 10px 12px;
+    padding: 12px 0 4px;
+  }
+  .cash-head {
+    display: none;
+  }
+  .cash-row b {
+    grid-column: 1 / -1;
+    font: 600 16px var(--sans);
+  }
+  .cash-row label span {
+    display: block;
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+    margin-bottom: 4px;
+    color: var(--soft);
+  }
+  .credit .credit-terms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cash-grid .cash-row input {
+    font-size: 16px;
+    text-align: left;
+  }
+  .stress-line {
+    margin-inline: -6px;
+    padding: 10px 6px;
+    font-size: 13px;
+    grid-template-columns: minmax(0, 0.65fr) repeat(2, minmax(0, 1fr));
+  }
+}

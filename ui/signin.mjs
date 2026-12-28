@@ -1,6 +1,6 @@
 // Sign-in for the authenticated local edition. The server checks every password. Nothing here is filled in for the visitor.
 import { app } from './app.mjs'
-import { logo, picture, eyebrow, field, form, card, notice, simulation } from './kit.mjs'
+import { accessLayout, field, form, card, notice, simulation } from './kit.mjs'
 const pass = (name, label, use, o = {}) =>
   field(label, name, '', {
     ...o,
@@ -38,23 +38,21 @@ const enrol = () =>
   )
 const home = () => ({
   title: 'Sign in',
-  html:
-    `<div class="access"><aside class="access-art" aria-label="About this edition">${picture(
-      'podium',
-      'width="720" height="900" alt="" loading="lazy"',
-    )}<div class="dark">${eyebrow(
-      'Local edition',
-      'Fictional data',
-    )}<p class="access-line">One order, four perspectives.</p><p>No real application. No transfers. No wallet.</p></div></aside>
-<div class="access-side"><header>${logo()}</header><main id="workspace"><p>` +
-    `<span class="pill">Local edition · ${simulation}</span></p>` +
-    `<h1 tabindex="-1">Sign in to Valo</h1>` +
-    `<p class="sub">Demo credentials are in the project README. Use invented data only.</p>
-${app.told ? notice(app.told, '', 'role="status"') : ''}${
-      app.state.enrol
+  html: accessLayout(
+    `<p><span class="pill">Local edition · ${simulation}</span></p>` +
+      `<h1 tabindex="-1">Sign in to Valo</h1>` +
+      `<p class="sub">Demo credentials are in the project README. Use invented data only.</p>` +
+      (app.told ? notice(app.told, '', 'role="status"') : '') +
+      (app.state.enrol
         ? enrol() + '<h3>Sign in to another account</h3>' + signin('light')
-        : signin('')
-    }</main></div></div>`,
+        : signin('')),
+    {
+      edition: 'Local edition',
+      label: 'Fictional data',
+      line: 'One order, four perspectives.',
+      note: 'No real application. No transfers. No wallet.',
+    },
+  ),
 })
 // A signed-out workspace link lands here. Its address must change too, or opening that page would look like no move.
 const after = () => {

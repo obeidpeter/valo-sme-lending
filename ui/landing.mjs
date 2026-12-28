@@ -46,9 +46,8 @@ const entry = { amount: '2,000,000', loan: 'cedar', sales: '2,240,000', costs: '
 let timer
 // Kobo, or null when the entry cannot be used.
 function read(name) {
-  const text = entry[name].replace(/[₦,\s]/g, '')
-  const k = kobo(text)
-  return /^\d+(\.\d\d?)?$/.test(text) &&
+  const k = kobo(entry[name])
+  return Number.isSafeInteger(k) &&
     (name === 'amount' ? k % 100 === 0 && k >= minAmount && k <= 1e9 : k <= 1e11)
     ? k
     : null

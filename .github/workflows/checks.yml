@@ -15,6 +15,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backend:
+    name: Pilot API on PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: valo_test
+          POSTGRES_PASSWORD: ephemeral-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d valo_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - name: Check production dependencies for high and critical advisories
+        run: npm run audit:runtime
+      - name: Install deployment and recovery tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils util-linux age nginx prometheus postgresql-common
+          if ! command -v promtool >/dev/null; then sudo apt-get install -y promtool; fi
+          if ! apt-cache show postgresql-client-17 >/dev/null 2>&1; then
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          fi
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - run: npm run test:deployment
+      - run: npm run test:monitoring
+      - run: npm run test:offsite
+      - run: npm run test:backend
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:ephemeral-test-only@127.0.0.1:5432/valo_test
+      - name: Restore a signed encrypted snapshot and verify the recovered database
+        run: npm run test:recovery
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:ephemeral-test-only@127.0.0.1:5432/valo_test
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium firefox webkit
+      - run: npm run test:pilot
+        env:
+          PILOT_ENGINES: chromium,firefox,webkit
+          TEST_DATABASE_URL: postgresql://postgres:ephemeral-test-only@127.0.0.1:5432/valo_test
+
   code:
     name: Format, lint, types, rule tests and builds
     runs-on: ubuntu-24.04
@@ -35,7 +89,15 @@ jobs:
       - run: npm ci --no-fund --no-audit
       - run: pip install -r requirements-dev.txt
       - name: Format, lint and types
+        id: lint
         run: npm run lint
+      - name: Show formatter differences in the temporary checkout
+        if: failure() && steps.lint.outcome == 'failure'
+        run: |
+          npm run format > /dev/null
+          git diff --stat
+          git diff -U1 -- '*.mjs' '*.css' 'browser/*.js' '*.py' | cut -c 1-180 | sed -n '1,200p'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils util-linux
       - name: Rule tests, and the built demo matches its sources
         run: node --test
       - name: Valo-Tour.js matches its sources

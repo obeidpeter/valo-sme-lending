@@ -1,0 +1,109 @@
+groups:
+  - name: valo-pilot
+    rules:
+      - alert: ValoUnavailable
+        expr: up{job="valo-pilot"} == 0 or absent(up{job="valo-pilot"}) or valo_ready{job="valo-pilot"} == 0 or absent(valo_ready{job="valo-pilot"})
+        for: 1m
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Check the pilot listener, database privileges and migration history
+      - alert: ValoUnsafeConfiguration
+        expr: valo_hardened{job="valo-pilot"} != 1 or absent(valo_hardened{job="valo-pilot"})
+        for: 1m
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Close public ingress and check the hardened service configuration
+      - alert: ValoServerErrors
+        expr: sum(increase(valo_http_requests_total{job="valo-pilot",status=~"5.."}[5m])) >= 3
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Repeated server errors in the past five minutes
+      - alert: ValoSlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(valo_http_request_duration_seconds_bucket{job="valo-pilot"}[5m]))) > 2
+        for: 5m
+        labels: { service: valo-pilot, severity: warning }
+        annotations:
+          summary: Pilot response time exceeds two seconds at the 95th percentile
+      - alert: ValoDatabaseQueue
+        expr: valo_db_waiting{job="valo-pilot"} > 0
+        for: 2m
+        labels: { service: valo-pilot, severity: warning }
+        annotations:
+          summary: Requests are waiting for PostgreSQL connections
+      - alert: ValoAccessDenials
+        expr: increase(valo_access_denials_total{job="valo-pilot"}[5m]) >= 20
+        labels: { service: valo-pilot, severity: warning }
+        annotations:
+          summary: Review failed sign-ins and access denials with the identity provider
+      - alert: ValoBackupStale
+        expr: |
+          absent(valo_backup_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_backup_last_success_timestamp_seconds{job="valo-recovery"} > 7200
+          or valo_backup_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+          or up{job="valo-recovery"} == 0
+        for: 2m
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Verify the hourly snapshot, storage, clock and backup exporter
+      - alert: ValoReplicaStale
+        expr: |
+          absent(valo_replica_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_replica_last_success_timestamp_seconds{job="valo-recovery"} > 7200
+          or valo_replica_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+        for: 2m
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Check independent storage for a recent complete encrypted copy
+      - alert: ValoRestoreOverdue
+        expr: |
+          absent(valo_recovery_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_recovery_last_success_timestamp_seconds{job="valo-recovery"} > 3024000
+          or valo_recovery_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+        for: 5m
+        labels: { service: valo-pilot, severity: warning }
+        annotations:
+          summary: Check the latest successful isolated restore rehearsal
+      - alert: ValoRestoreSlow
+        expr: valo_recovery_duration_seconds{job="valo-recovery"} > 7200
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Database restore alone exceeded the proposed two hour recovery target
+      - alert: ValoAlertDelivery
+        expr: |
+          up{job="alertmanager"} == 0 or absent(up{job="alertmanager"})
+          or prometheus_notifications_alertmanagers_discovered < 1
+          or increase(prometheus_notifications_errors_total[5m]) > 0
+          or increase(alertmanager_notifications_failed_total[5m]) > 0
+        for: 2m
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Check Alertmanager delivery and the independent on-call route
+      - alert: ValoRetentionUnverified
+        expr: |
+          absent(valo_immutable_replica_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_immutable_replica_last_success_timestamp_seconds{job="valo-recovery"} > 7200
+          or valo_immutable_replica_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+          or (valo_immutable_replica_last_success_timestamp_seconds{job="valo-recovery"}
+            != valo_replica_last_success_timestamp_seconds{job="valo-recovery"})
+        for: 2m
+        labels: { service: valo-pilot, severity: critical }
+        annotations:
+          summary: Verify retained object version and read-back for the most recent replica
+      - alert: ValoIndependentRestoreOverdue
+        expr: |
+          absent(valo_independent_recovery_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_independent_recovery_last_success_timestamp_seconds{job="valo-recovery"} > 3024000
+          or valo_independent_recovery_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+        for: 5m
+        labels: { service: valo-pilot, severity: warning }
+        annotations:
+          summary: Verify a signed recovery exercise from independent storage on a separate host
+      - alert: ValoOnCallUnverified
+        expr: |
+          absent(valo_oncall_last_success_timestamp_seconds{job="valo-recovery"})
+          or time() - valo_oncall_last_success_timestamp_seconds{job="valo-recovery"} > 3024000
+          or valo_oncall_last_success_timestamp_seconds{job="valo-recovery"} > time() + 60
+        for: 5m
+        labels: { service: valo-pilot, severity: warning }
+        annotations:
+          summary: Check the last acknowledged and resolved external on-call exercise

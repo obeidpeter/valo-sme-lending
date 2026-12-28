@@ -6,7 +6,27 @@ Valo helps a small shop answer one question before it borrows: will the next sto
 
 ![The Valo landing page: Will the next stock order pay off?](qa/screenshots/landing-desktop.webp)
 
-## Try it
+## Private pilot with PostgreSQL
+
+The [pilot setup guide](docs/Pilot-backend.md) covers the API and its optional browser workspace. Invited SME owners sign in through an identity provider, set up a profile, add businesses, explore example repayment costs and submit applications. Assigned lenders use multi-factor authentication to review applications and record decisions.
+
+The [business verification guide](docs/Pilot-verification.md) covers registration, representative ID, proof of address and each application's supplier invoice and financial statement. Assigned lenders use [credit assessment and underwriting](docs/Pilot-underwriting.md) to review six months of cash flow, earlier commitments and repayment risk. Approval requires all five verified documents and the deciding lender's current assessment passing the 10% sales stress test.
+
+After approval, follow [Offers, agreements and simulated supplier payments](docs/Pilot-funding.md). The lender offers the approved terms, the SME accepts and signs, and two separate lender accounts prepare and authorise the simulated payment. The resulting receipt gives the reference and repayment dates.
+
+The [loan servicing guide](docs/Pilot-servicing.md) covers the lender portfolio, repayment entry, independent statement matching, correction and arrears follow-up. SME owners can check what is due now and over the next 30 days. They can print or download a statement with the remaining principal, flat charge, due dates, confirmed payments and reversals.
+
+[Lender operations](docs/Pilot-operations.md) brings together the work queue, six months of portfolio performance, arrears and business exposure. Lenders can assign collection work, track payment promises, compare arrears over time, print a summary and export dated reports for one or all assigned businesses. Separately authorised administrators can pause lending or set principal limits for individual businesses.
+
+Use the [A20 recovery and paging procedure](docs/Pilot-A20.md) for locked off-site backups, independent restore checks and on-call exercises.
+
+Start with the [pilot readiness checklist and monitoring runbook](docs/Pilot-readiness.md) before staging the service. Follow the [Linux deployment](docs/Pilot-deployment.md), [operator access](docs/Pilot-access.md) and [encrypted backup and recovery](docs/Pilot-recovery.md) guides for a private rehearsal. A technical pass does not authorise live lending.
+
+Read the [site assessment](docs/Pilot-site-review.md) for the revised workflows, testing limits and outstanding decisions. Run the [20 private staging cases](docs/Pilot-acceptance.md) on each candidate release using separate fictional accounts.
+
+**Use fictional details and sample documents only.** PostgreSQL saves the scans, agreements and review history. No money moves. The offline demo and local SQLite edition below remain separate. Their sample passwords and invitation do not grant pilot access.
+
+## Try the offline demo
 
 [Download the project ZIP](https://github.com/obeidpeter/valo-sme-lending/archive/refs/heads/main.zip), extract it and open **Valo-Demo.html**. It works offline. Leave it in the extracted folder: the evidence and research pages are in `Valo-Evidence.js`, the 3D scene is in `Valo-Tour.js` and the full receipt lab is in the `ethereum` folder. Without the first two the page still opens and says which file it could not find.
 
@@ -76,9 +96,10 @@ The affordability rule is not a probability of default. A person makes every dec
 
 | Path | Contents |
 | --- | --- |
-| `engine.mjs` | Every rule and calculation: money, lifecycle, permissions, what each role can see, samples |
-| `ui/` | Screens, one file per area. `demo.mjs` starts the browser demo, `local.mjs` the authenticated edition |
+| `engine.mjs` | Simulation rules, money calculations, permissions and sample cases |
+| `ui/` | Screens for the browser demo, local edition and separate pilot workspace in `pilot.mjs` |
 | `server.mjs`, `schema.sql` | Loopback service, sessions, idempotent requests, journal pairs |
+| `backend/` | PostgreSQL API, optional browser sign-in, session handling, migrations and account administration |
 | `bundle.mjs` | Builds the browser demo and the pages the server sends. No dependencies when the server uses it |
 | `Valo-Demo.html`, `Valo-Evidence.js` | The built browser demo: the page, and the evidence and research pages it reads when one is opened |
 | `portfolio.mjs` | Three isolated sample facilities and their totals |
@@ -91,7 +112,7 @@ The affordability rule is not a probability of default. A person makes every dec
 
 ## Check it
 
-Opening the demo or starting the local edition needs no install. Building and checking them does: Node.js 24 with `npm ci`, and Python 3.10+ with the two commands below. Python runs the browser checks, the last step of `npm run lint` and two reruns inside `node --test`.
+Opening the demo or starting the local edition needs no install. Building and checking the project requires Node.js 24 and Python 3.10+. The [pilot server and PDF tests](docs/Pilot-backend.md#try-the-tests-first) use Linux with `poppler-utils` and `util-linux`. Python runs the browser checks, the last step of `npm run lint` and two reruns inside `node --test`.
 
     npm ci
     python3 -m pip install -r requirements-dev.txt
@@ -107,15 +128,17 @@ Then:
 
 `npm run lint` checks formatting, lint rules and types. `node --test` runs the rules and confirms that `Valo-Demo.html` and `Valo-Evidence.js` match the sources. `node bundle.mjs` rebuilds both. `browser/run.py loading` runs one suite. `CHROME_BIN` names a Chromium to use instead of the one Playwright installs. `VALO_ENGINE=firefox python3 browser/test_engines.py` runs the core journey in Firefox, and `webkit` in the engine behind Safari. Recorded results are in `qa/`.
 
-GitHub runs all of this on every pull request: see `.github/workflows/checks.yml`. `docs/Development.md` says what to rebuild after a change and which rules the code follows.
+For the pilot, [configure a disposable PostgreSQL cluster](docs/Pilot-backend.md#try-the-tests-first) and set `TEST_DATABASE_URL`. Run `npm run test:backend` for HTTP and database checks and `npm run test:pilot` for Chromium. CI runs the pilot with `PILOT_ENGINES=chromium,firefox,webkit`. All use test identities.
+
+GitHub runs the checks on every pull request. See `.github/workflows/checks.yml`. `docs/Development.md` says what to rebuild after a change and which rules the code follows.
 
 ## What has not been shown
 
 - No first-time user has been observed. The kit is ready in `docs/First-user-study.md`. No results are claimed.
 - No manual screen reader session and no real phone has been used. Automated checks do not replace them.
 - Loading and frame times come from a throttled desktop browser, not from devices on a Nigerian network.
-- The full checks run in Chromium only. A short core journey also runs in Firefox and in WebKit, the engine behind Safari, on GitHub's Linux machines. No iPhone, iPad or Mac was used, so support for older iPhones rests on published browser support tables and on tests that switch features off in Chromium. On the Linux machine Firefox had no 3D support, so the 3D scene itself was not exercised there.
-- Enlarging text alone to 200%, without zooming the page, still crowds some tables on wide screens and on phones.
+- The full demo and local suites run in Chromium. The core demo journey and the PostgreSQL pilot journey run in Chromium, Firefox and WebKit on GitHub's Linux machines. No iPhone, iPad or Mac was used, so support for older iPhones rests on published browser support tables and on tests that switch features off in Chromium. On the Linux machine Firefox had no 3D support, so the 3D scene itself was not exercised there.
+- The browser checks double text on selected financial and research tables at six widths. The pilot runs the same table check in all three engines. Check system text scaling and remaining screens on physical devices, including older browsers without container queries.
 - Every decision in `docs/Decision-register.md` is open. A live pilot needs fresh approval and professional legal and regulatory review.
 
 ## Limits of the sandbox
